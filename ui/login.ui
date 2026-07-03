@@ -1,0 +1,705 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>MainWindow</class>
+ <widget class="QMainWindow" name="MainWindow">
+  <property name="geometry">
+   <rect>
+    <x>0</x>
+    <y>0</y>
+    <width>1071</width>
+    <height>834</height>
+   </rect>
+  </property>
+  <property name="windowTitle">
+   <string>MainWindow</string>
+  </property>
+  <property name="styleSheet">
+   <string notr="true">/*=====================================================
+                MAIN WINDOW
+=====================================================*/
+QMainWindow {
+    background: #F6F1EA;
+}
+
+/*=====================================================
+        AUTH CARD &amp; GUIDE CARD (MAIN FRAMES)
+=====================================================*/
+/* Khung đăng nhập bên trái */
+QFrame#frame_auth_card {
+    background: #FFFFFF;
+    border-top-left-radius: 22px;
+    border-bottom-left-radius: 22px;
+}
+
+/* Khung hướng dẫn bên phải */
+QFrame#frame_guide_card {
+    background: #FCF8F3;
+    border-top-right-radius: 22px;
+    border-bottom-right-radius: 22px;
+}
+
+/*=====================================================
+                    LABELS
+=====================================================*/
+QLabel {
+    background: transparent;
+    color: #5B4A3C;
+    font-size: 12px;
+}
+
+/* Tiêu đề chính &quot;ĐĂNG NHẬP THÀNH VIÊN&quot; */
+QLabel#lbl_title_main {
+    font-size: 16px;
+    font-weight: 700;
+    color: #4B392C;
+    padding-bottom: 10px;
+}
+
+/* Tiêu đề góc hướng dẫn &quot;HƯỚNG DẪN SỬ DỤNG DỊCH VỤ&quot; */
+QLabel#lbl_guide_title {
+    font-size: 13px;
+    font-weight: 700;
+    color: #4B392C;
+}
+
+/* Các tiêu đề mục nhỏ trong phần hướng dẫn (Gửi tại cửa hàng, ship, lưu ý) */
+QLabel#lblStore, QLabel#lblShip, QLabel#lblWarn {
+    font-weight: 700;
+    color: #8B5E3C;
+    margin-top: 5px;
+}
+
+/*=====================================================
+                LINE EDIT (INPUT FIELDS)
+=====================================================*/
+QLineEdit {
+    background: #FFFFFF;
+    border: 2px solid #D9CFC4;
+    border-radius: 10px;
+    padding-left: 12px;
+    padding-right: 12px;
+    color: #3E342B;
+    font-size: 12px;
+    min-height: 36px;
+}
+
+QLineEdit:hover {
+    border: 2px solid #C7B7A8;
+}
+
+QLineEdit:focus {
+    border: 2px solid #8B5E3C;
+}
+
+/*=====================================================
+                PRIMARY BUTTON (ĐĂNG NHẬP)
+=====================================================*/
+QPushButton#btn_kh_login {
+    background: qlineargradient(
+        x1:0, y1:0,
+        x2:0, y2:1,
+        stop:0 #8B5E3C,
+        stop:1 #6F462A
+    );
+    color: white;
+    border: none;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    min-height: 40px;
+}
+
+QPushButton#btn_kh_login:hover {
+    background: qlineargradient(
+        x1:0, y1:0,
+        x2:0, y2:1,
+        stop:0 #9D6C47,
+        stop:1 #7D5131
+    );
+}
+
+QPushButton#btn_kh_login:pressed {
+    background: #5B3820;
+}
+
+/*=====================================================
+            LINK BUTTONS (CHUYỂN TRANG / NỘI BỘ)
+=====================================================*/
+QPushButton#btn_goto_register, 
+QPushButton#btn_switch_nhanvien {
+    background: transparent;
+    border: none;
+    color: #8B5E3C;
+    font-size: 12px;
+    font-weight: 600;
+    text-align: center;
+    padding: 4px;
+}
+
+QPushButton#btn_goto_register:hover, 
+QPushButton#btn_switch_nhanvien:hover {
+    color: #5B3820;
+    text-decoration: underline;
+}
+
+QPushButton#btn_goto_register:pressed, 
+QPushButton#btn_switch_nhanvien:pressed {
+    color: #3E2413;
+}
+
+/*=====================================================
+                COMMON UI COMPONENTS
+=====================================================*/
+/* Trạng thái nút bị vô hiệu hóa */
+QPushButton:disabled {
+    background: #D8D1CB;
+    color: #9D9D9D;
+}
+
+/* Tooltip hiển thị khi rê chuột */
+QToolTip {
+    background: #FFFFFF;
+    color: #4B392C;
+    border: 1px solid #D7CABE;
+    padding: 5px;
+    font-size: 12px;
+}
+
+/* SAFE LOGIN POLISH OVERRIDES - objectName unchanged */
+QMainWindow, QWidget#centralwidget{
+    background:#F7F3EC;
+    color:#1F1A17;
+    font-family:"Segoe UI";
+}
+QFrame#frame_auth_card{
+    background:#FFFDF8;
+    border:1px solid #DED4C8;
+    border-top-left-radius:18px;
+    border-bottom-left-radius:18px;
+}
+QFrame#frame_guide_card{
+    background:#F4ECE2;
+    border:1px solid #DED4C8;
+    border-top-right-radius:18px;
+    border-bottom-right-radius:18px;
+}
+QLabel{
+    color:#1F1A17;
+    background:transparent;
+    font-size:12px;
+}
+QLabel#lbl_title_main{
+    color:#1F1A17;
+    font-size:18px;
+    font-weight:750;
+    padding-bottom:12px;
+}
+QLabel#lbl_guide_title{
+    color:#1F1A17;
+    font-size:14px;
+    font-weight:750;
+}
+QLabel#lblStore, QLabel#lblShip, QLabel#lblWarn{
+    color:#6B4F3F;
+    font-size:12px;
+    font-weight:700;
+}
+QLabel#lblShipRules, QLabel#lblStoreRules, QLabel#lblRules{
+    color:#6E625B;
+    font-size:11px;
+}
+QLineEdit{
+    background:#FFFDF8;
+    color:#1F1A17;
+    border:1px solid #DED4C8;
+    border-radius:8px;
+    min-height:34px;
+    padding-left:12px;
+    padding-right:12px;
+    selection-background-color:#6B4F3F;
+    selection-color:#FFFFFF;
+}
+QLineEdit:focus{
+    background:#FFFFFF;
+    border:1px solid #6B4F3F;
+}
+QCheckBox#checkbox_nv_login{
+    color:#1F1A17;
+    spacing:8px;
+}
+QPushButton#btn_kh_login{
+    background:#6B4F3F;
+    color:#FFFFFF;
+    border:1px solid #6B4F3F;
+    border-radius:8px;
+    min-height:38px;
+    font-size:13px;
+    font-weight:700;
+}
+QPushButton#btn_kh_login:hover{
+    background:#5A4032;
+    color:#FFFFFF;
+}
+QPushButton#btn_goto_register{
+    background:transparent;
+    border:none;
+    color:#6B4F3F;
+    font-size:12px;
+    font-weight:650;
+    padding:6px;
+}
+QPushButton#btn_goto_register:hover{
+    color:#1F1A17;
+    text-decoration:underline;
+}</string>
+  </property>
+  <widget class="QWidget" name="centralwidget">
+   <layout class="QVBoxLayout" name="verticalLayout_8">
+    <item>
+     <spacer name="verticalSpacer_6">
+      <property name="orientation">
+       <enum>Qt::Vertical</enum>
+      </property>
+      <property name="sizeHint" stdset="0">
+       <size>
+        <width>20</width>
+        <height>40</height>
+       </size>
+      </property>
+     </spacer>
+    </item>
+    <item>
+     <layout class="QHBoxLayout" name="horizontalLayout_5">
+      <item>
+       <widget class="QFrame" name="frame_2">
+        <property name="frameShape">
+         <enum>QFrame::StyledPanel</enum>
+        </property>
+        <property name="frameShadow">
+         <enum>QFrame::Raised</enum>
+        </property>
+        <layout class="QHBoxLayout" name="horizontalLayout_7">
+         <item>
+          <spacer name="horizontalSpacer">
+           <property name="orientation">
+            <enum>Qt::Horizontal</enum>
+           </property>
+           <property name="sizeHint" stdset="0">
+            <size>
+             <width>40</width>
+             <height>20</height>
+            </size>
+           </property>
+          </spacer>
+         </item>
+         <item>
+          <widget class="QFrame" name="frame_auth_card">
+           <property name="minimumSize">
+            <size>
+             <width>400</width>
+             <height>300</height>
+            </size>
+           </property>
+           <property name="maximumSize">
+            <size>
+             <width>16777215</width>
+             <height>1000</height>
+            </size>
+           </property>
+           <property name="frameShape">
+            <enum>QFrame::StyledPanel</enum>
+           </property>
+           <property name="frameShadow">
+            <enum>QFrame::Raised</enum>
+           </property>
+           <layout class="QVBoxLayout" name="verticalLayout_4">
+            <item>
+             <spacer name="verticalSpacer_2">
+              <property name="orientation">
+               <enum>Qt::Vertical</enum>
+              </property>
+              <property name="sizeHint" stdset="0">
+               <size>
+                <width>20</width>
+                <height>40</height>
+               </size>
+              </property>
+             </spacer>
+            </item>
+            <item>
+             <layout class="QHBoxLayout" name="horizontalLayout">
+              <item>
+               <spacer name="horizontalSpacer_3">
+                <property name="orientation">
+                 <enum>Qt::Horizontal</enum>
+                </property>
+                <property name="sizeHint" stdset="0">
+                 <size>
+                  <width>40</width>
+                  <height>20</height>
+                 </size>
+                </property>
+               </spacer>
+              </item>
+              <item>
+               <widget class="QLabel" name="lbl_logo">
+                <property name="maximumSize">
+                 <size>
+                  <width>70</width>
+                  <height>70</height>
+                 </size>
+                </property>
+                <property name="text">
+                 <string/>
+                </property>
+                <property name="pixmap">
+                 <pixmap>C:/Users/sunn/Downloads/logo.png</pixmap>
+                </property>
+                <property name="scaledContents">
+                 <bool>true</bool>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <spacer name="horizontalSpacer_4">
+                <property name="orientation">
+                 <enum>Qt::Horizontal</enum>
+                </property>
+                <property name="sizeHint" stdset="0">
+                 <size>
+                  <width>40</width>
+                  <height>20</height>
+                 </size>
+                </property>
+               </spacer>
+              </item>
+             </layout>
+            </item>
+            <item>
+             <widget class="QFrame" name="frame">
+              <property name="frameShape">
+               <enum>QFrame::StyledPanel</enum>
+              </property>
+              <property name="frameShadow">
+               <enum>QFrame::Raised</enum>
+              </property>
+              <layout class="QVBoxLayout" name="verticalLayout">
+               <item>
+                <widget class="QLabel" name="lbl_title_main">
+                 <property name="text">
+                  <string>ĐĂNG NHẬP THÀNH VIÊN</string>
+                 </property>
+                 <property name="alignment">
+                  <set>Qt::AlignCenter</set>
+                 </property>
+                </widget>
+               </item>
+               <item>
+                <widget class="QCheckBox" name="checkbox_nv_login">
+                 <property name="text">
+                  <string>Nhân viên/Admin</string>
+                 </property>
+                </widget>
+               </item>
+               <item>
+                <layout class="QHBoxLayout" name="horizontalLayout_3">
+                 <item>
+                  <widget class="QLabel" name="lbl_Phone">
+                   <property name="minimumSize">
+                    <size>
+                     <width>80</width>
+                     <height>0</height>
+                    </size>
+                   </property>
+                   <property name="maximumSize">
+                    <size>
+                     <width>100</width>
+                     <height>16777215</height>
+                    </size>
+                   </property>
+                   <property name="text">
+                    <string>Email/SĐT:</string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item>
+                  <widget class="QLineEdit" name="txt_kh_phone_login">
+                   <property name="placeholderText">
+                    <string>Nhập email hoặc SĐT</string>
+                   </property>
+                  </widget>
+                 </item>
+                </layout>
+               </item>
+               <item>
+                <layout class="QHBoxLayout" name="horizontalLayout_4">
+                 <item>
+                  <widget class="QLabel" name="lbl_Pass">
+                   <property name="minimumSize">
+                    <size>
+                     <width>80</width>
+                     <height>0</height>
+                    </size>
+                   </property>
+                   <property name="maximumSize">
+                    <size>
+                     <width>100</width>
+                     <height>16777215</height>
+                    </size>
+                   </property>
+                   <property name="text">
+                    <string>Mật khẩu:   </string>
+                   </property>
+                  </widget>
+                 </item>
+                 <item>
+                  <widget class="QLineEdit" name="txt_kh_password_login">
+                   <property name="echoMode">
+                    <enum>QLineEdit::Password</enum>
+                   </property>
+                   <property name="placeholderText">
+                    <string>Nhập mật khẩu</string>
+                   </property>
+                  </widget>
+                 </item>
+                </layout>
+               </item>
+               <item>
+                <widget class="QPushButton" name="btn_kh_login">
+                 <property name="text">
+                  <string>Đăng nhập</string>
+                 </property>
+                </widget>
+               </item>
+               <item>
+                <widget class="Line" name="line">
+                 <property name="orientation">
+                  <enum>Qt::Horizontal</enum>
+                 </property>
+                </widget>
+               </item>
+               <item>
+                <widget class="QPushButton" name="btn_goto_register">
+                 <property name="text">
+                  <string>Chưa có tài khoản? Nhấn vào đây để đăng ký mới</string>
+                 </property>
+                </widget>
+               </item>
+              </layout>
+             </widget>
+            </item>
+            <item>
+             <spacer name="verticalSpacer">
+              <property name="orientation">
+               <enum>Qt::Vertical</enum>
+              </property>
+              <property name="sizeHint" stdset="0">
+               <size>
+                <width>20</width>
+                <height>40</height>
+               </size>
+              </property>
+             </spacer>
+            </item>
+           </layout>
+          </widget>
+         </item>
+         <item>
+          <widget class="QFrame" name="frame_guide_card">
+           <property name="minimumSize">
+            <size>
+             <width>300</width>
+             <height>400</height>
+            </size>
+           </property>
+           <property name="frameShape">
+            <enum>QFrame::StyledPanel</enum>
+           </property>
+           <property name="frameShadow">
+            <enum>QFrame::Raised</enum>
+           </property>
+           <layout class="QVBoxLayout" name="verticalLayout_2">
+            <item>
+             <layout class="QVBoxLayout" name="verticalLayout_6">
+              <item>
+               <spacer name="verticalSpacer_4">
+                <property name="orientation">
+                 <enum>Qt::Vertical</enum>
+                </property>
+                <property name="sizeHint" stdset="0">
+                 <size>
+                  <width>20</width>
+                  <height>40</height>
+                 </size>
+                </property>
+               </spacer>
+              </item>
+              <item>
+               <widget class="QLabel" name="lbl_guide_title">
+                <property name="styleSheet">
+                 <string notr="true">font-weight:bold</string>
+                </property>
+                <property name="text">
+                 <string>HƯỚNG DẪN SỬ DỤNG DỊCH VỤ</string>
+                </property>
+                <property name="alignment">
+                 <set>Qt::AlignCenter</set>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <widget class="QLabel" name="lblStore">
+                <property name="styleSheet">
+                 <string notr="true">font-weight:bold</string>
+                </property>
+                <property name="text">
+                 <string>Gửi TẠI CỬA HÀNG</string>
+                </property>
+                <property name="wordWrap">
+                 <bool>true</bool>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <widget class="QLabel" name="lblShipRules">
+                <property name="text">
+                 <string>1. Đăng ký hoặc đăng nhập tài khoản trên hệ thống.
+2. Tạo đơn gửi film và ghi đúng họ tên, số điện thoại đã đăng ký.
+3. Đóng gói film cẩn thận, ghi rõ mã đơn hàng bên ngoài kiện hàng.
+4. Gửi kiện hàng qua đơn vị vận chuyển (ví dụ: Viettel Post).
+5. Sau khi Lab nhận được film, đơn hàng sẽ được xác nhận và bắt đầu xử lý.
+6. Theo dõi tiến độ trên website và nhận link ảnh scan khi hoàn thành.</string>
+                </property>
+                <property name="wordWrap">
+                 <bool>true</bool>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <widget class="QLabel" name="lblShip">
+                <property name="styleSheet">
+                 <string notr="true">font-weight:bold</string>
+                </property>
+                <property name="text">
+                 <string>Gửi qua SHIP</string>
+                </property>
+                <property name="wordWrap">
+                 <bool>true</bool>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <widget class="QLabel" name="lblStoreRules">
+                <property name="text">
+                 <string>1. Đăng ký hoặc đăng nhập tài khoản trên hệ thống.
+2. Mang film đến cửa hàng và cung cấp họ tên hoặc số điện thoại đã đăng ký.
+3. Nhân viên tiếp nhận, xác nhận dịch vụ và tạo đơn hàng.
+4. Theo dõi trạng thái xử lý trực tiếp trên website.
+5. Khi hoàn tất, hệ thống gửi thông báo và bạn nhận link tải ảnh scan.</string>
+                </property>
+                <property name="wordWrap">
+                 <bool>true</bool>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <widget class="Line" name="line_2">
+                <property name="lineWidth">
+                 <number>4</number>
+                </property>
+                <property name="orientation">
+                 <enum>Qt::Horizontal</enum>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <widget class="QLabel" name="lblWarn">
+                <property name="styleSheet">
+                 <string notr="true">font-weight:bold;</string>
+                </property>
+                <property name="text">
+                 <string>Lưu ý</string>
+                </property>
+                <property name="wordWrap">
+                 <bool>true</bool>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <widget class="QLabel" name="lblRules">
+                <property name="text">
+                 <string>- Giữ lại mã đơn hàng để tiện tra cứu.
+- Nếu chọn nhận lại âm bản, vui lòng cung cấp địa chỉ giao hàng khi tạo đơn.
+- Thời gian xử lý thông thường từ 24–48 giờ kể từ khi Lab nhận được film.</string>
+                </property>
+                <property name="wordWrap">
+                 <bool>true</bool>
+                </property>
+               </widget>
+              </item>
+             </layout>
+            </item>
+            <item>
+             <spacer name="verticalSpacer_5">
+              <property name="orientation">
+               <enum>Qt::Vertical</enum>
+              </property>
+              <property name="sizeHint" stdset="0">
+               <size>
+                <width>20</width>
+                <height>40</height>
+               </size>
+              </property>
+             </spacer>
+            </item>
+           </layout>
+          </widget>
+         </item>
+         <item>
+          <spacer name="horizontalSpacer_2">
+           <property name="orientation">
+            <enum>Qt::Horizontal</enum>
+           </property>
+           <property name="sizeHint" stdset="0">
+            <size>
+             <width>40</width>
+             <height>20</height>
+            </size>
+           </property>
+          </spacer>
+         </item>
+        </layout>
+       </widget>
+      </item>
+     </layout>
+    </item>
+    <item>
+     <spacer name="verticalSpacer_7">
+      <property name="orientation">
+       <enum>Qt::Vertical</enum>
+      </property>
+      <property name="sizeHint" stdset="0">
+       <size>
+        <width>20</width>
+        <height>40</height>
+       </size>
+      </property>
+     </spacer>
+    </item>
+   </layout>
+  </widget>
+  <widget class="QMenuBar" name="menubar">
+   <property name="geometry">
+    <rect>
+     <x>0</x>
+     <y>0</y>
+     <width>1071</width>
+     <height>26</height>
+    </rect>
+   </property>
+  </widget>
+  <widget class="QStatusBar" name="statusbar"/>
+ </widget>
+ <resources/>
+ <connections/>
+</ui>

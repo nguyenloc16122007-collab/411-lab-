@@ -1,0 +1,1160 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>MainWindow</class>
+ <widget class="QMainWindow" name="MainWindow">
+  <property name="geometry">
+   <rect>
+    <x>0</x>
+    <y>0</y>
+    <width>1930</width>
+    <height>1086</height>
+   </rect>
+  </property>
+  <property name="windowTitle">
+   <string>MainWindow</string>
+  </property>
+  <property name="styleSheet">
+   <string notr="true">background-color:#F9F6F0;</string>
+  </property>
+  <widget class="QWidget" name="centralwidget">
+   <widget class="QScrollArea" name="scrollArea">
+    <property name="geometry">
+     <rect>
+      <x>-10</x>
+      <y>-10</y>
+      <width>1931</width>
+      <height>1091</height>
+     </rect>
+    </property>
+    <property name="styleSheet">
+     <string notr="true">QScrollBar:vertical {
+    background: grey;
+    border: none;
+}
+</string>
+    </property>
+    <property name="widgetResizable">
+     <bool>true</bool>
+    </property>
+    <widget class="QWidget" name="scrollAreaWidgetContents">
+     <property name="geometry">
+      <rect>
+       <x>0</x>
+       <y>0</y>
+       <width>1908</width>
+       <height>1322</height>
+      </rect>
+     </property>
+     <layout class="QVBoxLayout" name="verticalLayout">
+      <item>
+       <widget class="QWidget" name="widget" native="true">
+        <property name="minimumSize">
+         <size>
+          <width>1000</width>
+          <height>1300</height>
+         </size>
+        </property>
+        <property name="styleSheet">
+         <string notr="true">background-color: #F9F6F0;</string>
+        </property>
+        <widget class="QWidget" name="widget_2" native="true">
+         <property name="geometry">
+          <rect>
+           <x>-10</x>
+           <y>0</y>
+           <width>1891</width>
+           <height>61</height>
+          </rect>
+         </property>
+         <property name="styleSheet">
+          <string notr="true">background:#4E3A2F;</string>
+         </property>
+         <widget class="QPushButton" name="pushButtonDangNhap">
+          <property name="geometry">
+           <rect>
+            <x>1622</x>
+            <y>10</y>
+            <width>111</width>
+            <height>41</height>
+           </rect>
+          </property>
+          <property name="styleSheet">
+           <string notr="true">QPushButton{
+font: 10pt &quot;Times New Roman&quot;;
+    background:#D4AE5E;
+    color:white;
+    border:none;
+    border-radius:5px;
+    padding:8px 16px;
+}
+
+QPushButton:hover{
+    background:#C69B45;
+}</string>
+          </property>
+          <property name="text">
+           <string>Đăng nhập</string>
+          </property>
+         </widget>
+         <widget class="QPushButton" name="pushButtonDangXuat">
+          <property name="geometry">
+           <rect>
+            <x>1742</x>
+            <y>10</y>
+            <width>101</width>
+            <height>41</height>
+           </rect>
+          </property>
+          <property name="styleSheet">
+           <string notr="true">QPushButton{
+font: 10pt &quot;Times New Roman&quot;;
+    background:transparent;
+    color:white;
+    border:1px solid #A88C75;
+    border-radius:5px;
+    padding:8px 16px;
+}
+
+QPushButton:hover{
+    background:#665044;
+}</string>
+          </property>
+          <property name="text">
+           <string>Đăng xuất</string>
+          </property>
+         </widget>
+         <widget class="QToolButton" name="toolButtonGuiFilm">
+          <property name="geometry">
+           <rect>
+            <x>1290</x>
+            <y>10</y>
+            <width>121</width>
+            <height>41</height>
+           </rect>
+          </property>
+          <property name="styleSheet">
+           <string notr="true">QToolButton{
+color: rgb(255, 255, 255);
+font: 10pt &quot;Times New Roman&quot;;
+    border:none;
+    background:transparent;
+    padding:8px 12px;
+}
+
+QToolButton:hover{
+    background:#665044;
+    border-radius:6px;
+}
+
+QToolButton:pressed{
+    background:#7B6355;
+}</string>
+          </property>
+          <property name="text">
+           <string>Gửi film</string>
+          </property>
+         </widget>
+         <widget class="QToolButton" name="toolButtonDonGuiFilm">
+          <property name="geometry">
+           <rect>
+            <x>1440</x>
+            <y>10</y>
+            <width>121</width>
+            <height>41</height>
+           </rect>
+          </property>
+          <property name="styleSheet">
+           <string notr="true">QToolButton{
+color: rgb(255, 255, 255);
+font: 10pt &quot;Times New Roman&quot;;
+    border:none;
+    background:transparent;
+    padding:8px 12px;
+}
+
+QToolButton:hover{
+    background:#665044;
+    border-radius:6px;
+}
+
+QToolButton:pressed{
+    background:#7B6355;
+}</string>
+          </property>
+          <property name="text">
+           <string>Đơn gửi film</string>
+          </property>
+         </widget>
+        </widget>
+        <widget class="QGroupBox" name="groupBox">
+         <property name="geometry">
+          <rect>
+           <x>490</x>
+           <y>190</y>
+           <width>881</width>
+           <height>151</height>
+          </rect>
+         </property>
+         <property name="styleSheet">
+          <string notr="true">background-color: rgb(218, 218, 218);</string>
+         </property>
+         <property name="title">
+          <string/>
+         </property>
+         <widget class="QFrame" name="frameTongCuon">
+          <property name="geometry">
+           <rect>
+            <x>50</x>
+            <y>20</y>
+            <width>171</width>
+            <height>111</height>
+           </rect>
+          </property>
+          <property name="styleSheet">
+           <string notr="true">background-color: rgb(255, 255, 255);
+ border-radius:8px;</string>
+          </property>
+          <property name="frameShape">
+           <enum>QFrame::StyledPanel</enum>
+          </property>
+          <property name="frameShadow">
+           <enum>QFrame::Raised</enum>
+          </property>
+          <widget class="QLabel" name="label_5">
+           <property name="geometry">
+            <rect>
+             <x>40</x>
+             <y>70</y>
+             <width>91</width>
+             <height>31</height>
+            </rect>
+           </property>
+           <property name="styleSheet">
+            <string notr="true">font: 12pt &quot;Times New Roman&quot;;</string>
+           </property>
+           <property name="text">
+            <string>Tổng cuộn </string>
+           </property>
+          </widget>
+          <widget class="QLabel" name="labelTongCuon">
+           <property name="geometry">
+            <rect>
+             <x>50</x>
+             <y>20</y>
+             <width>61</width>
+             <height>41</height>
+            </rect>
+           </property>
+           <property name="styleSheet">
+            <string notr="true">font: 75 24pt &quot;Times New Roman&quot;; font-weight: bold;</string>
+           </property>
+           <property name="text">
+            <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+           </property>
+           <property name="alignment">
+            <set>Qt::AlignCenter</set>
+           </property>
+          </widget>
+         </widget>
+         <widget class="QFrame" name="frameChoGui">
+          <property name="geometry">
+           <rect>
+            <x>250</x>
+            <y>20</y>
+            <width>171</width>
+            <height>111</height>
+           </rect>
+          </property>
+          <property name="styleSheet">
+           <string notr="true">background-color: rgb(255, 255, 255);
+ border-radius:8px;</string>
+          </property>
+          <property name="frameShape">
+           <enum>QFrame::StyledPanel</enum>
+          </property>
+          <property name="frameShadow">
+           <enum>QFrame::Raised</enum>
+          </property>
+          <widget class="QLabel" name="label_13">
+           <property name="geometry">
+            <rect>
+             <x>50</x>
+             <y>70</y>
+             <width>71</width>
+             <height>31</height>
+            </rect>
+           </property>
+           <property name="styleSheet">
+            <string notr="true">font: 12pt &quot;Times New Roman&quot;;</string>
+           </property>
+           <property name="text">
+            <string>Chờ gửi </string>
+           </property>
+          </widget>
+          <widget class="QLabel" name="labelChoGui">
+           <property name="geometry">
+            <rect>
+             <x>50</x>
+             <y>20</y>
+             <width>61</width>
+             <height>41</height>
+            </rect>
+           </property>
+           <property name="styleSheet">
+            <string notr="true">font: 75 24pt &quot;Times New Roman&quot;; font-weight: bold;</string>
+           </property>
+           <property name="text">
+            <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+           </property>
+           <property name="alignment">
+            <set>Qt::AlignCenter</set>
+           </property>
+          </widget>
+         </widget>
+         <widget class="QFrame" name="frameDangXuLy">
+          <property name="geometry">
+           <rect>
+            <x>450</x>
+            <y>20</y>
+            <width>171</width>
+            <height>111</height>
+           </rect>
+          </property>
+          <property name="styleSheet">
+           <string notr="true">background-color: rgb(255, 255, 255);
+ border-radius:8px;</string>
+          </property>
+          <property name="frameShape">
+           <enum>QFrame::StyledPanel</enum>
+          </property>
+          <property name="frameShadow">
+           <enum>QFrame::Raised</enum>
+          </property>
+          <widget class="QLabel" name="label11_2">
+           <property name="geometry">
+            <rect>
+             <x>40</x>
+             <y>70</y>
+             <width>91</width>
+             <height>31</height>
+            </rect>
+           </property>
+           <property name="styleSheet">
+            <string notr="true">font: 12pt &quot;Times New Roman&quot;;</string>
+           </property>
+           <property name="text">
+            <string>Đang xử lý </string>
+           </property>
+          </widget>
+          <widget class="QLabel" name="labelDangXuLy">
+           <property name="geometry">
+            <rect>
+             <x>50</x>
+             <y>20</y>
+             <width>61</width>
+             <height>41</height>
+            </rect>
+           </property>
+           <property name="styleSheet">
+            <string notr="true">font: 75 24pt &quot;Times New Roman&quot;;font-weight: bold;</string>
+           </property>
+           <property name="text">
+            <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+           </property>
+           <property name="alignment">
+            <set>Qt::AlignCenter</set>
+           </property>
+          </widget>
+         </widget>
+         <widget class="QFrame" name="frameHoanThanh">
+          <property name="geometry">
+           <rect>
+            <x>650</x>
+            <y>20</y>
+            <width>171</width>
+            <height>111</height>
+           </rect>
+          </property>
+          <property name="styleSheet">
+           <string notr="true">background-color: rgb(255, 255, 255);
+ border-radius:8px;</string>
+          </property>
+          <property name="frameShape">
+           <enum>QFrame::StyledPanel</enum>
+          </property>
+          <property name="frameShadow">
+           <enum>QFrame::Raised</enum>
+          </property>
+          <widget class="QLabel" name="label24_2">
+           <property name="geometry">
+            <rect>
+             <x>40</x>
+             <y>70</y>
+             <width>101</width>
+             <height>31</height>
+            </rect>
+           </property>
+           <property name="styleSheet">
+            <string notr="true">font: 12pt &quot;Times New Roman&quot;;</string>
+           </property>
+           <property name="text">
+            <string>Hoàn thành </string>
+           </property>
+          </widget>
+          <widget class="QLabel" name="labelHoanThanh">
+           <property name="geometry">
+            <rect>
+             <x>50</x>
+             <y>20</y>
+             <width>61</width>
+             <height>41</height>
+            </rect>
+           </property>
+           <property name="styleSheet">
+            <string notr="true">font: 75 24pt &quot;Times New Roman&quot;;font-weight: bold;</string>
+           </property>
+           <property name="text">
+            <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+           </property>
+           <property name="alignment">
+            <set>Qt::AlignCenter</set>
+           </property>
+          </widget>
+         </widget>
+        </widget>
+        <widget class="QLabel" name="label">
+         <property name="geometry">
+          <rect>
+           <x>740</x>
+           <y>90</y>
+           <width>441</width>
+           <height>61</height>
+          </rect>
+         </property>
+         <property name="styleSheet">
+          <string notr="true">font: 75 20pt &quot;Times New Roman&quot;;
+color: rgb(170, 85, 0);</string>
+         </property>
+         <property name="text">
+          <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:600;&quot;&gt;ĐƠN GỬI FILM CỦA TÔI&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+         </property>
+        </widget>
+        <widget class="QLabel" name="label_2">
+         <property name="geometry">
+          <rect>
+           <x>770</x>
+           <y>140</y>
+           <width>341</width>
+           <height>41</height>
+          </rect>
+         </property>
+         <property name="styleSheet">
+          <string notr="true">font: 14pt &quot;Times New Roman&quot;;
+color: rgb(170, 85, 0);</string>
+         </property>
+         <property name="text">
+          <string>Theo dõi trạng thái từng cuộn film </string>
+         </property>
+        </widget>
+        <widget class="QWidget" name="widgetDanhSachDon" native="true">
+         <property name="geometry">
+          <rect>
+           <x>490</x>
+           <y>360</y>
+           <width>261</width>
+           <height>801</height>
+          </rect>
+         </property>
+         <property name="styleSheet">
+          <string notr="true">background-color: white;
+ border: 2px solid #D8CCB8;
+    border-radius: 15px;</string>
+         </property>
+         <widget class="QLabel" name="label_3">
+          <property name="geometry">
+           <rect>
+            <x>10</x>
+            <y>20</y>
+            <width>241</width>
+            <height>21</height>
+           </rect>
+          </property>
+          <property name="styleSheet">
+           <string notr="true">font: 75 11pt &quot;Times New Roman&quot;;
+font-weight:bold;
+color:#5A4030;
+ border: none;
+</string>
+          </property>
+          <property name="text">
+           <string>DANH SÁCH ĐƠN GỬI FILM</string>
+          </property>
+          <property name="alignment">
+           <set>Qt::AlignCenter</set>
+          </property>
+         </widget>
+         <widget class="QLineEdit" name="lineEditTimMaDon">
+          <property name="geometry">
+           <rect>
+            <x>10</x>
+            <y>50</y>
+            <width>241</width>
+            <height>31</height>
+           </rect>
+          </property>
+          <property name="styleSheet">
+           <string notr="true">font: 75 11pt &quot;Times New Roman&quot;;
+font-weight:bold;
+background:white;
+    border:1px solid #D8CCB8;
+    border-radius:10px;
+    padding-left:10px;</string>
+          </property>
+          <property name="placeholderText">
+           <string>Tìm mã đơn...</string>
+          </property>
+         </widget>
+         <widget class="QListWidget" name="listWidgetDanhSachDon">
+          <property name="geometry">
+           <rect>
+            <x>10</x>
+            <y>100</y>
+            <width>241</width>
+            <height>681</height>
+           </rect>
+          </property>
+          <property name="styleSheet">
+           <string notr="true">QListWidget{
+   background-color: #EFE5D6;
+	font: 12pt &quot;Times New Roman&quot;; font-weight:bold;
+	  border: 2px solid #D8CCB8;
+    border-radius: 15px;
+}
+
+QListWidget::item{ 
+    padding:15px;
+    margin:5px;
+}
+</string>
+          </property>
+         </widget>
+        </widget>
+        <widget class="QWidget" name="widgetChiTietDonHang" native="true">
+         <property name="geometry">
+          <rect>
+           <x>770</x>
+           <y>360</y>
+           <width>599</width>
+           <height>801</height>
+          </rect>
+         </property>
+         <property name="styleSheet">
+          <string notr="true">background-color: white;
+  border: 2px solid #D8CCB8;
+    border-radius: 15px;</string>
+         </property>
+         <widget class="QLabel" name="label_14">
+          <property name="geometry">
+           <rect>
+            <x>180</x>
+            <y>20</y>
+            <width>251</width>
+            <height>31</height>
+           </rect>
+          </property>
+          <property name="styleSheet">
+           <string notr="true">font: 75 13pt &quot;Times New Roman&quot;;
+font-weight:bold;
+color:#5A4030;
+border: none;
+</string>
+          </property>
+          <property name="text">
+           <string>CHI TIẾT ĐƠN HÀNG</string>
+          </property>
+         </widget>
+         <widget class="Line" name="line_2">
+          <property name="geometry">
+           <rect>
+            <x>140</x>
+            <y>130</y>
+            <width>71</width>
+            <height>3</height>
+           </rect>
+          </property>
+          <property name="styleSheet">
+           <string notr="true">background:#d8cdbd;
+max-height:3px;</string>
+          </property>
+          <property name="orientation">
+           <enum>Qt::Horizontal</enum>
+          </property>
+         </widget>
+         <widget class="QLabel" name="labelDaHoanThanh">
+          <property name="geometry">
+           <rect>
+            <x>410</x>
+            <y>110</y>
+            <width>34</width>
+            <height>34</height>
+           </rect>
+          </property>
+          <property name="styleSheet">
+           <string notr="true">background-color:#E9E1D1;
+    color: #B79F6B;
+    border-radius: 15px;
+    min-width: 30px;
+    max-width: 30px;
+    min-height: 30px;
+    max-height: 30px;
+    font-size: 12px;
+    font-weight: 600;</string>
+          </property>
+          <property name="text">
+           <string>3</string>
+          </property>
+          <property name="alignment">
+           <set>Qt::AlignCenter</set>
+          </property>
+         </widget>
+         <widget class="QLabel" name="label_20">
+          <property name="geometry">
+           <rect>
+            <x>50</x>
+            <y>110</y>
+            <width>91</width>
+            <height>31</height>
+           </rect>
+          </property>
+          <property name="styleSheet">
+           <string notr="true">color: #6F654D;
+font: 12pt &quot;Times New Roman&quot;;
+border: none;</string>
+          </property>
+          <property name="text">
+           <string>Đã tạo đơn</string>
+          </property>
+         </widget>
+         <widget class="QLabel" name="label_24">
+          <property name="geometry">
+           <rect>
+            <x>450</x>
+            <y>100</y>
+            <width>121</width>
+            <height>51</height>
+           </rect>
+          </property>
+          <property name="styleSheet">
+           <string notr="true">color: #6F654D;
+font: 12pt &quot;Times New Roman&quot;;
+border: none;</string>
+          </property>
+          <property name="text">
+           <string>Đã hoàn thành</string>
+          </property>
+         </widget>
+         <widget class="QLabel" name="labelDaNhan">
+          <property name="geometry">
+           <rect>
+            <x>220</x>
+            <y>110</y>
+            <width>34</width>
+            <height>34</height>
+           </rect>
+          </property>
+          <property name="styleSheet">
+           <string notr="true">background-color:#E9E1D1;
+    color: #B79F6B;
+    border-radius: 15px;
+    min-width: 30px;
+    max-width: 30px;
+    min-height: 30px;
+    max-height: 30px;
+    font-size: 12px;
+    font-weight: 600;</string>
+          </property>
+          <property name="text">
+           <string>2</string>
+          </property>
+          <property name="alignment">
+           <set>Qt::AlignCenter</set>
+          </property>
+         </widget>
+         <widget class="QLabel" name="labelDaTaoDon">
+          <property name="geometry">
+           <rect>
+            <x>10</x>
+            <y>110</y>
+            <width>34</width>
+            <height>34</height>
+           </rect>
+          </property>
+          <property name="styleSheet">
+           <string notr="true">background:#4a3528;
+color:white;
+border-radius:15px;
+min-width:30px;
+max-width:30px;
+min-height:30px;
+max-height:30px;</string>
+          </property>
+          <property name="text">
+           <string>1</string>
+          </property>
+          <property name="alignment">
+           <set>Qt::AlignCenter</set>
+          </property>
+         </widget>
+         <widget class="QLabel" name="label_23">
+          <property name="geometry">
+           <rect>
+            <x>260</x>
+            <y>100</y>
+            <width>81</width>
+            <height>51</height>
+           </rect>
+          </property>
+          <property name="styleSheet">
+           <string notr="true">color: #6F654D;
+font: 12pt &quot;Times New Roman&quot;;
+border: none;</string>
+          </property>
+          <property name="text">
+           <string>Đã nhận </string>
+          </property>
+         </widget>
+         <widget class="Line" name="line_3">
+          <property name="geometry">
+           <rect>
+            <x>330</x>
+            <y>130</y>
+            <width>71</width>
+            <height>3</height>
+           </rect>
+          </property>
+          <property name="styleSheet">
+           <string notr="true">background:#d8cdbd;
+max-height:3px;</string>
+          </property>
+          <property name="orientation">
+           <enum>Qt::Horizontal</enum>
+          </property>
+         </widget>
+         <widget class="QLabel" name="label_9">
+          <property name="geometry">
+           <rect>
+            <x>360</x>
+            <y>270</y>
+            <width>91</width>
+            <height>21</height>
+           </rect>
+          </property>
+          <property name="styleSheet">
+           <string notr="true">color: rgb(111, 111, 111);
+    font-weight: 400;
+    border: none;
+font: 12pt &quot;Times New Roman&quot;;</string>
+          </property>
+          <property name="text">
+           <string>Thành tiền</string>
+          </property>
+         </widget>
+         <widget class="QLineEdit" name="lineEditThanhTien">
+          <property name="geometry">
+           <rect>
+            <x>360</x>
+            <y>300</y>
+            <width>211</width>
+            <height>41</height>
+           </rect>
+          </property>
+          <property name="styleSheet">
+           <string notr="true">font: 10pt &quot;Times New Roman&quot;;
+    border: 2px solid #BDBDBD;
+    border-radius: 8px;
+    padding: 6px 10px;;
+</string>
+          </property>
+         </widget>
+         <widget class="QLabel" name="label_10">
+          <property name="geometry">
+           <rect>
+            <x>20</x>
+            <y>480</y>
+            <width>141</width>
+            <height>21</height>
+           </rect>
+          </property>
+          <property name="styleSheet">
+           <string notr="true">color: rgb(111, 111, 111);
+    font-weight: 400;
+    border: none;
+font: 12pt &quot;Times New Roman&quot;;</string>
+          </property>
+          <property name="text">
+           <string>Ghi chú của bạn </string>
+          </property>
+         </widget>
+         <widget class="QTextEdit" name="textEditGhiChu">
+          <property name="geometry">
+           <rect>
+            <x>20</x>
+            <y>510</y>
+            <width>551</width>
+            <height>71</height>
+           </rect>
+          </property>
+          <property name="styleSheet">
+           <string notr="true">font: 10pt &quot;Times New Roman&quot;;
+    border: 2px solid #BDBDBD;
+    border-radius: 8px;
+    padding: 6px 10px;;
+	background-color:#F0EDE5</string>
+          </property>
+         </widget>
+         <widget class="QLabel" name="label_18">
+          <property name="geometry">
+           <rect>
+            <x>20</x>
+            <y>620</y>
+            <width>71</width>
+            <height>31</height>
+           </rect>
+          </property>
+          <property name="styleSheet">
+           <string notr="true">color: rgb(111, 111, 111);
+    font-weight: 400;
+    border: none;
+font: 12pt &quot;Times New Roman&quot;;</string>
+          </property>
+          <property name="text">
+           <string>Mã đơn:</string>
+          </property>
+         </widget>
+         <widget class="QLineEdit" name="lineEditMaDon">
+          <property name="geometry">
+           <rect>
+            <x>90</x>
+            <y>620</y>
+            <width>181</width>
+            <height>41</height>
+           </rect>
+          </property>
+          <property name="styleSheet">
+           <string notr="true">font: 10pt &quot;Times New Roman&quot;;
+    border: 2px solid #BDBDBD;
+    border-radius: 8px;
+    padding: 6px 10px;;
+</string>
+          </property>
+         </widget>
+         <widget class="QLabel" name="label_17">
+          <property name="geometry">
+           <rect>
+            <x>300</x>
+            <y>620</y>
+            <width>81</width>
+            <height>31</height>
+           </rect>
+          </property>
+          <property name="styleSheet">
+           <string notr="true">color: rgb(111, 111, 111);
+    font-weight: 400;
+    border: none;
+font: 12pt &quot;Times New Roman&quot;;</string>
+          </property>
+          <property name="text">
+           <string>Ngày gửi:</string>
+          </property>
+         </widget>
+         <widget class="QLineEdit" name="lineEditNgayGui">
+          <property name="geometry">
+           <rect>
+            <x>380</x>
+            <y>620</y>
+            <width>191</width>
+            <height>41</height>
+           </rect>
+          </property>
+          <property name="styleSheet">
+           <string notr="true">font: 10pt &quot;Times New Roman&quot;;
+    border: 2px solid #BDBDBD;
+    border-radius: 8px;
+    padding: 6px 10px;;
+</string>
+          </property>
+         </widget>
+         <widget class="QLineEdit" name="lineEditSoLuong">
+          <property name="geometry">
+           <rect>
+            <x>20</x>
+            <y>300</y>
+            <width>211</width>
+            <height>41</height>
+           </rect>
+          </property>
+          <property name="styleSheet">
+           <string notr="true">font: 10pt &quot;Times New Roman&quot;;
+    border: 2px solid #BDBDBD;
+    border-radius: 8px;
+    padding: 6px 10px;;
+</string>
+          </property>
+         </widget>
+         <widget class="QLabel" name="label_30">
+          <property name="geometry">
+           <rect>
+            <x>20</x>
+            <y>180</y>
+            <width>81</width>
+            <height>21</height>
+           </rect>
+          </property>
+          <property name="styleSheet">
+           <string notr="true">color: rgb(111, 111, 111);
+    font-weight: 400;
+    border: none;
+font: 12pt &quot;Times New Roman&quot;;</string>
+          </property>
+          <property name="text">
+           <string>Dịch vụ</string>
+          </property>
+         </widget>
+         <widget class="QLineEdit" name="lineEditDichVu">
+          <property name="geometry">
+           <rect>
+            <x>20</x>
+            <y>210</y>
+            <width>211</width>
+            <height>41</height>
+           </rect>
+          </property>
+          <property name="styleSheet">
+           <string notr="true">font: 10pt &quot;Times New Roman&quot;;
+    border: 2px solid #BDBDBD;
+    border-radius: 8px;
+    padding: 6px 10px;;
+</string>
+          </property>
+         </widget>
+         <widget class="QLineEdit" name="lineEditLoaiFilm">
+          <property name="geometry">
+           <rect>
+            <x>360</x>
+            <y>210</y>
+            <width>211</width>
+            <height>41</height>
+           </rect>
+          </property>
+          <property name="styleSheet">
+           <string notr="true">font: 10pt &quot;Times New Roman&quot;;
+    border: 2px solid #BDBDBD;
+    border-radius: 8px;
+    padding: 6px 10px;;
+</string>
+          </property>
+         </widget>
+         <widget class="QLabel" name="label_15">
+          <property name="geometry">
+           <rect>
+            <x>360</x>
+            <y>180</y>
+            <width>81</width>
+            <height>21</height>
+           </rect>
+          </property>
+          <property name="styleSheet">
+           <string notr="true">color: rgb(111, 111, 111);
+    font-weight: 400;
+    border: none;
+font: 12pt &quot;Times New Roman&quot;;</string>
+          </property>
+          <property name="text">
+           <string>Loại film</string>
+          </property>
+         </widget>
+         <widget class="QLabel" name="label_16">
+          <property name="geometry">
+           <rect>
+            <x>20</x>
+            <y>270</y>
+            <width>81</width>
+            <height>21</height>
+           </rect>
+          </property>
+          <property name="styleSheet">
+           <string notr="true">color: rgb(111, 111, 111);
+    font-weight: 400;
+    border: none;
+font: 12pt &quot;Times New Roman&quot;;</string>
+          </property>
+          <property name="text">
+           <string>Số lượng </string>
+          </property>
+         </widget>
+         <widget class="QLabel" name="label_6">
+          <property name="geometry">
+           <rect>
+            <x>30</x>
+            <y>70</y>
+            <width>121</width>
+            <height>31</height>
+           </rect>
+          </property>
+          <property name="styleSheet">
+           <string notr="true">font: 75 11pt &quot;Times New Roman&quot;;
+background-color: #f8f4e8;
+    color: #7d6a3f;
+    border: 1.5px solid #b89c63;
+    border-radius: 12px;
+    padding: 4px 12px;
+    font-weight: bold;</string>
+          </property>
+          <property name="text">
+           <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Trạng thái&lt;/p&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+          </property>
+          <property name="alignment">
+           <set>Qt::AlignCenter</set>
+          </property>
+         </widget>
+         <widget class="Line" name="line_4">
+          <property name="geometry">
+           <rect>
+            <x>20</x>
+            <y>600</y>
+            <width>551</width>
+            <height>3</height>
+           </rect>
+          </property>
+          <property name="styleSheet">
+           <string notr="true">background:#d8cdbd;
+max-height:3px;</string>
+          </property>
+          <property name="orientation">
+           <enum>Qt::Horizontal</enum>
+          </property>
+         </widget>
+         <widget class="QLabel" name="label_21">
+          <property name="geometry">
+           <rect>
+            <x>20</x>
+            <y>360</y>
+            <width>161</width>
+            <height>21</height>
+           </rect>
+          </property>
+          <property name="styleSheet">
+           <string notr="true">color: rgb(111, 111, 111);
+    font-weight: 400;
+    border: none;
+font: 12pt &quot;Times New Roman&quot;;</string>
+          </property>
+          <property name="text">
+           <string>Dịch vụ cộng thêm</string>
+          </property>
+         </widget>
+         <widget class="QLineEdit" name="lineEditDichVuCongThem">
+          <property name="geometry">
+           <rect>
+            <x>20</x>
+            <y>390</y>
+            <width>551</width>
+            <height>71</height>
+           </rect>
+          </property>
+          <property name="styleSheet">
+           <string notr="true">font: 10pt &quot;Times New Roman&quot;;
+    border: 2px solid #BDBDBD;
+    border-radius: 8px;
+    padding: 6px 10px;;
+</string>
+          </property>
+         </widget>
+         <widget class="QLabel" name="label_22">
+          <property name="geometry">
+           <rect>
+            <x>20</x>
+            <y>680</y>
+            <width>161</width>
+            <height>21</height>
+           </rect>
+          </property>
+          <property name="styleSheet">
+           <string notr="true">color: rgb(111, 111, 111);
+    font-weight: 400;
+    border: none;
+font: 12pt &quot;Times New Roman&quot;;</string>
+          </property>
+          <property name="text">
+           <string>Link ảnh </string>
+          </property>
+         </widget>
+         <widget class="QLineEdit" name="lineEditLinkAnh">
+          <property name="geometry">
+           <rect>
+            <x>20</x>
+            <y>710</y>
+            <width>401</width>
+            <height>41</height>
+           </rect>
+          </property>
+          <property name="styleSheet">
+           <string notr="true">font: 10pt &quot;Times New Roman&quot;;
+    border: 2px solid #BDBDBD;
+    border-radius: 8px;
+    padding: 6px 10px;;
+</string>
+          </property>
+         </widget>
+         <widget class="QPushButton" name="pushButtonTaiAnhXuong">
+          <property name="geometry">
+           <rect>
+            <x>440</x>
+            <y>710</y>
+            <width>131</width>
+            <height>41</height>
+           </rect>
+          </property>
+          <property name="styleSheet">
+           <string notr="true">QPushButton{
+font: 75 10pt &quot;Times New Roman&quot;; font-weight: bold;
+background-color:#EC870E;
+color: white;
+border-radius: 10px;
+}
+
+QPushButton:pressed{
+	padding-left: 5px;
+	padding-top: 5px;
+	background-color: #F9CC76
+}
+QPushButton: hover{
+	background-color: #FCE0A6
+}</string>
+          </property>
+          <property name="text">
+           <string>Tải ảnh xuống </string>
+          </property>
+         </widget>
+        </widget>
+       </widget>
+      </item>
+     </layout>
+    </widget>
+   </widget>
+  </widget>
+  <widget class="QMenuBar" name="menubar">
+   <property name="geometry">
+    <rect>
+     <x>0</x>
+     <y>0</y>
+     <width>1930</width>
+     <height>26</height>
+    </rect>
+   </property>
+  </widget>
+  <widget class="QStatusBar" name="statusbar"/>
+ </widget>
+ <resources/>
+ <connections/>
+</ui>

@@ -1,0 +1,2530 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>MainWindow</class>
+ <widget class="QMainWindow" name="MainWindow">
+  <property name="geometry">
+   <rect>
+    <x>0</x>
+    <y>0</y>
+    <width>1002</width>
+    <height>739</height>
+   </rect>
+  </property>
+  <property name="windowTitle">
+   <string>MainWindow</string>
+  </property>
+  <property name="styleSheet">
+   <string notr="true">QMainWindow{
+    background:#F6F1EA;
+}
+
+QWidget#centralwidget{
+    background:#F6F1EA;
+    color:#4B392C;
+    font-family:&quot;Montserrat&quot;;
+    font-size:11px;
+}
+
+QFrame#frameSidebar{
+
+    background:#4B392C;
+
+    border:none;
+}
+
+QLabel#lblLogo{
+
+    color:white;
+
+    font-size:16px;
+
+    font-weight:700;
+}
+
+QLabel#lblEmployee{
+
+    color:#E9D9C9;
+
+    font-size:12px;
+
+    font-weight:600;
+}
+
+
+QPushButton#btnReceive,
+QPushButton#btnOrders,
+QPushButton#btnProcess,
+QPushButton#btnLogout,
+QPushButton#btnDelivery{
+    border:none;
+    border-radius:10px;
+    background:transparent;
+    color:#F2E8DE;
+    text-align:left;
+    padding-left:18px;
+    min-height:40px;
+    max-height:40px;
+    font-size:13px;
+    font-weight:600;
+}
+
+QPushButton#btnReceive:hover,
+QPushButton#btnOrders:hover,
+QPushButton#btnProcess:hover,
+QPushButton#btnLogout:hover,
+QPushButton#btnDelivery:hover{
+    background:#654732;
+}
+QPushButton#btnReceive:checked,
+QPushButton#btnOrders:checked,
+QPushButton#btnProcess:checked,
+QPushButton#btnLogout:checked,
+QPushButton#btnDelivery:checked{
+    background:#8B5E3C;
+    color:white;
+}
+
+QLabel#lblReceive,
+QLabel#lblMyOrders,
+QLabel#lblProcess,
+QLabel#lblDelivery{
+    background:transparent;
+    color:#4B392C;
+    font-size:15px;
+    font-weight:700;
+    min-height:24px;
+}
+
+/*==================================================
+                GROUPBOX
+==================================================*/
+
+QGroupBox{
+
+    background:white;
+
+    border:2px solid #E6D8CA;
+
+    border-radius:12px;
+
+    margin-top:10px;
+
+    font-size:12px;
+
+    font-weight:600;
+
+    color:#5B3A22;
+}
+
+QGroupBox::title{
+
+    subcontrol-origin:margin;
+
+    left:14px;
+
+    padding:0 6px;
+}
+
+/*==================================================
+                LABEL
+==================================================*/
+
+QLabel{
+
+    background:transparent;
+
+    color:#5C4A3B;
+
+    font-size:11px;
+
+    min-height:18px;
+}
+
+/*==================================================
+        LABEL VALUE (READ ONLY)
+==================================================*/
+
+QLabel#lblOrderIDValue,
+QLabel#lblCustomerValue,
+QLabel#lblPhoneValue,
+QLabel#lblAddressValue,
+QLabel#lblDeliveryValue,
+QLabel#lblVoucherValue,
+QLabel#lblStatusValue,
+QLabel#lblReceiveDateValue{
+    background:#FCFAF8;
+    border:2px solid #DDD2C6;
+    border-radius:8px;
+    color:#3E342B;
+    padding:3px 8px;
+    min-height:22px;
+    max-height:24px;
+    font-size:11px;
+    font-weight:500;
+}
+
+/*==================================================
+                LINE EDIT
+==================================================*/
+
+QLineEdit{
+
+    background:white;
+
+    border:2px solid #DDD2C6;
+
+    border-radius:8px;
+
+    padding-left:10px;
+
+    padding-right:10px;
+
+    min-height:28px;
+
+    max-height:30px;
+
+    font-size:11px;
+
+    color:#3E342B;
+}
+
+QLineEdit:hover{
+
+    border:2px solid #C9B8A9;
+}
+
+QLineEdit:focus{
+
+    border:2px solid #8B5E3C;
+}
+
+/*==================================================
+                TEXT EDIT
+==================================================*/
+
+QTextEdit{
+
+    background:white;
+
+    border:2px solid #DDD2C6;
+
+    border-radius:8px;
+
+    padding:6px;
+
+    font-size:11px;
+
+    color:#3E342B;
+}
+
+QTextEdit:focus{
+
+    border:2px solid #8B5E3C;
+}
+
+/*==================================================
+                COMBOBOX
+==================================================*/
+
+QComboBox{
+
+    background:white;
+
+    border:2px solid #DDD2C6;
+
+    border-radius:8px;
+
+    padding-left:10px;
+
+    min-height:28px;
+
+    max-height:30px;
+
+    font-size:11px;
+}
+
+QComboBox:hover{
+
+    border:2px solid #C9B8A9;
+}
+
+QComboBox:focus{
+
+    border:2px solid #8B5E3C;
+}
+
+QComboBox::drop-down{
+
+    border:none;
+
+    width:24px;
+}
+
+/*==================================================
+            DEFAULT BUTTON
+==================================================*/
+
+QPushButton{
+
+    border:none;
+
+    border-radius:8px;
+
+    background:#8B5E3C;
+
+    color:white;
+
+    min-height:34px;
+
+    max-height:34px;
+
+    font-size:11px;
+
+    font-weight:600;
+
+    padding:0 14px;
+}
+
+QPushButton:hover{
+
+    background:#A16F49;
+}
+
+QPushButton:pressed{
+
+    background:#70462B;
+}
+
+QPushButton:disabled{
+
+    background:#D8D3CC;
+
+    color:#8A8A8A;
+}
+
+/*==================================================
+        SEARCH &amp; REFRESH
+==================================================*/
+
+QPushButton#btnRefresh,
+QPushButton#btnSearch{
+
+    background:white;
+
+    border:2px solid #8B5E3C;
+
+    color:#8B5E3C;
+}
+
+QPushButton#btnRefresh:hover,
+QPushButton#btnSearch:hover{
+
+    background:#F6EFE8;
+}
+
+/*==================================================
+        RECEIVE PAGE BUTTONS
+==================================================*/
+
+QPushButton#btnAddFilm{
+
+    background:#A06D45;
+}
+
+QPushButton#btnAddFilm:hover{
+
+    background:#B67A4C;
+}
+
+QPushButton#btnEditFilm{
+
+    background:white;
+
+    color:#8B5E3C;
+
+    border:2px solid #8B5E3C;
+}
+
+QPushButton#btnEditFilm:hover{
+
+    background:#F5ECE4;
+}
+
+QPushButton#btnDeleteFilm{
+
+    background:#C65A54;
+}
+
+QPushButton#btnDeleteFilm:hover{
+
+    background:#D96A63;
+}
+
+QPushButton#btnReceiveOrder{
+
+    background:#6B4327;
+
+    font-weight:700;
+}
+
+QPushButton#btnReceiveOrder:hover{
+
+    background:#835235;
+}
+
+QPushButton#btnPrintBarcode{
+
+    background:#8A7768;
+}
+
+QPushButton#btnPrintBarcode:hover{
+
+    background:#9D8B7C;
+}
+
+/*==================================================
+                TABLE
+==================================================*/
+
+QTableWidget{
+
+    background:white;
+
+    alternate-background-color:#FBF8F4;
+
+    border:2px solid #E8DDD2;
+
+    border-radius:10px;
+
+    gridline-color:#ECE2D8;
+
+    selection-background-color:#D8C2AF;
+
+    selection-color:#3E342B;
+
+    font-size:11px;
+}
+
+QHeaderView::section{
+
+    background:#8B5E3C;
+
+    color:white;
+
+    border:none;
+
+    padding:5px;
+
+    min-height:24px;
+
+    font-size:11px;
+
+    font-weight:600;
+}
+
+QTableCornerButton::section{
+
+    background:#8B5E3C;
+
+    border:none;
+}
+
+/*==================================================
+                SCROLLBAR
+==================================================*/
+
+QScrollBar:vertical{
+
+    background:transparent;
+
+    width:8px;
+
+    margin:0;
+}
+
+QScrollBar::handle:vertical{
+
+    background:#C9B8A9;
+
+    border-radius:4px;
+}
+
+QScrollBar::handle:vertical:hover{
+
+    background:#B49C89;
+}
+
+QScrollBar::add-line:vertical,
+QScrollBar::sub-line:vertical{
+
+    height:0;
+}
+
+QScrollBar:horizontal{
+
+    background:transparent;
+
+    height:8px;
+
+    margin:0;
+}
+
+QScrollBar::handle:horizontal{
+
+    background:#C9B8A9;
+
+    border-radius:4px;
+}
+
+QScrollBar::add-line:horizontal,
+QScrollBar::sub-line:horizontal{
+
+    width:0;
+}
+
+/*==================================================
+                TOTAL LABEL
+==================================================*/
+
+QLabel#lblTotalValue{
+
+    color:#8B5E3C;
+
+    font-size:14px;
+
+    font-weight:700;
+}
+
+QLabel#lblOrderCount{
+
+    color:#7A6A5D;
+
+    font-weight:600;
+}
+
+/*==================================================
+                TAB
+==================================================*/
+
+QTabWidget::pane{
+
+    background:white;
+
+    border:2px solid #E8DDD2;
+
+    border-radius:10px;
+}
+
+QTabBar::tab{
+
+    background:#F6F1EA;
+
+    color:#6A5648;
+
+    padding:8px 18px;
+
+    border-top-left-radius:8px;
+
+    border-top-right-radius:8px;
+
+    font-size:11px;
+}
+
+QTabBar::tab:selected{
+
+    background:#8B5E3C;
+
+    color:white;
+}
+
+/* SAFE STAFF UI POLISH OVERRIDES - keep objectName/status text unchanged */
+QMainWindow,
+QWidget#centralwidget{
+    background:#F7F3EC;
+    color:#1F1A17;
+    font-family:"Segoe UI";
+}
+
+QFrame#frameSidebar{
+    background:#2F241D;
+    border:none;
+}
+
+QFrame#frameSidebar QLabel{
+    color:#FFFDF8;
+    background:transparent;
+}
+
+QLabel#lblEmployee{
+    color:#EFE6DA;
+    font-size:12px;
+    font-weight:700;
+    padding:4px 8px;
+}
+
+QPushButton#btnReceive,
+QPushButton#btnOrders,
+QPushButton#btnProcess,
+QPushButton#btnLogout,
+QPushButton#btnDelivery{
+    background:transparent;
+    color:#FFFDF8;
+    border:1px solid transparent;
+    border-radius:8px;
+    text-align:left;
+    padding-left:14px;
+    padding-right:10px;
+    min-height:34px;
+    max-height:34px;
+    font-size:12px;
+    font-weight:650;
+}
+
+QPushButton#btnReceive:hover,
+QPushButton#btnOrders:hover,
+QPushButton#btnProcess:hover,
+QPushButton#btnLogout:hover,
+QPushButton#btnDelivery:hover,
+QPushButton#btnReceive:pressed,
+QPushButton#btnOrders:pressed,
+QPushButton#btnProcess:pressed,
+QPushButton#btnLogout:pressed,
+QPushButton#btnDelivery:pressed,
+QPushButton#btnReceive:checked,
+QPushButton#btnOrders:checked,
+QPushButton#btnProcess:checked,
+QPushButton#btnLogout:checked,
+QPushButton#btnDelivery:checked{
+    background:#6B4F3F;
+    color:#FFFFFF;
+    border-color:#8B6A55;
+}
+
+QLabel#lblReceive,
+QLabel#lblMyOrders,
+QLabel#lblProcess,
+QLabel#lblDelivery{
+    color:#1F1A17;
+    font-size:17px;
+    font-weight:750;
+    padding:4px 0;
+}
+
+QGroupBox{
+    background:#FFFDF8;
+    border:1px solid #DED4C8;
+    border-radius:8px;
+    margin-top:14px;
+    padding:10px;
+    color:#1F1A17;
+    font-weight:650;
+}
+
+QGroupBox::title{
+    background:#FFFDF8;
+    color:#1F1A17;
+    padding:0 8px;
+    left:12px;
+}
+
+QLabel{
+    color:#1F1A17;
+    background:transparent;
+}
+
+QLineEdit,
+QTextEdit,
+QComboBox,
+QDateEdit{
+    background:#FFFDF8;
+    color:#1F1A17;
+    border:1px solid #DED4C8;
+    border-radius:6px;
+    min-height:28px;
+    padding:4px 8px;
+    selection-background-color:#6B4F3F;
+    selection-color:#FFFFFF;
+}
+
+QLineEdit:focus,
+QTextEdit:focus,
+QComboBox:focus,
+QDateEdit:focus{
+    background:#FFFFFF;
+    border:1px solid #6B4F3F;
+}
+
+QLineEdit:read-only{
+    background:#F4ECE2;
+    color:#1F1A17;
+}
+
+QComboBox QAbstractItemView{
+    background:#FFFDF8;
+    color:#1F1A17;
+    border:1px solid #DED4C8;
+    selection-background-color:#6B4F3F;
+    selection-color:#FFFFFF;
+}
+
+QPushButton{
+    background:#FFFDF8;
+    color:#1F1A17;
+    border:1px solid #DED4C8;
+    border-radius:6px;
+    min-height:30px;
+    max-height:34px;
+    padding:0 12px;
+    font-size:12px;
+    font-weight:650;
+}
+
+QPushButton:hover{
+    background:#EFE6DA;
+    color:#1F1A17;
+    border-color:#6B4F3F;
+}
+
+QPushButton:pressed{
+    background:#6B4F3F;
+    color:#FFFFFF;
+    border-color:#6B4F3F;
+}
+
+QPushButton#btnReceiveOrder,
+QPushButton#btnUpdate,
+QPushButton#btnFinishProcess,
+QPushButton#btnFinishDelivery,
+QPushButton#btnSave{
+    background:#6B4F3F;
+    color:#FFFFFF;
+    border:1px solid #6B4F3F;
+}
+
+QPushButton#btnReceiveOrder:hover,
+QPushButton#btnUpdate:hover,
+QPushButton#btnFinishProcess:hover,
+QPushButton#btnFinishDelivery:hover,
+QPushButton#btnSave:hover{
+    background:#5A4032;
+    color:#FFFFFF;
+}
+
+QPushButton#btnSearch,
+QPushButton#btnRefresh,
+QPushButton#btnSearchFilm,
+QPushButton#btnRefresh_2,
+QPushButton#btnSearchOrder,
+QPushButton#btnRefreshOrder,
+QPushButton#btnFindCustomer{
+    background:#FFFDF8;
+    color:#6B4F3F;
+    border:1px solid #6B4F3F;
+}
+
+QPushButton#btnDelete{
+    background:#A9473F;
+    color:#FFFFFF;
+    border:1px solid #A9473F;
+}
+
+QTableWidget{
+    background:#FFFDF8;
+    alternate-background-color:#F7F3EC;
+    color:#1F1A17;
+    border:1px solid #DED4C8;
+    border-radius:6px;
+    gridline-color:#E8DDD2;
+    selection-background-color:#6B4F3F;
+    selection-color:#FFFFFF;
+    font-size:12px;
+}
+
+QTableWidget::item{
+    color:#1F1A17;
+    padding:6px;
+}
+
+QTableWidget::item:selected{
+    background:#6B4F3F;
+    color:#FFFFFF;
+}
+
+QHeaderView::section{
+    background:#EFE6DA;
+    color:#1F1A17;
+    border:1px solid #DED4C8;
+    padding:7px 8px;
+    min-height:28px;
+    font-size:12px;
+    font-weight:700;
+}
+
+QTableCornerButton::section{
+    background:#EFE6DA;
+    border:1px solid #DED4C8;
+}
+
+QRadioButton,
+QCheckBox{
+    color:#1F1A17;
+    background:transparent;
+    spacing:6px;
+}</string>
+  </property>
+  <widget class="QWidget" name="centralwidget">
+   <layout class="QHBoxLayout" name="horizontalLayout_5">
+    <item>
+     <widget class="QFrame" name="frameSidebar">
+      <property name="minimumSize">
+       <size>
+        <width>168</width>
+        <height>0</height>
+       </size>
+      </property>
+      <property name="maximumSize">
+       <size>
+        <width>180</width>
+        <height>16777215</height>
+       </size>
+      </property>
+      <property name="frameShape">
+       <enum>QFrame::StyledPanel</enum>
+      </property>
+      <property name="frameShadow">
+       <enum>QFrame::Raised</enum>
+      </property>
+      <layout class="QVBoxLayout" name="verticalLayout">
+       <item>
+        <layout class="QHBoxLayout" name="horizontalLayout_2">
+         <item>
+          <spacer name="horizontalSpacer_5">
+           <property name="orientation">
+            <enum>Qt::Horizontal</enum>
+           </property>
+           <property name="sizeHint" stdset="0">
+            <size>
+             <width>40</width>
+             <height>20</height>
+            </size>
+           </property>
+          </spacer>
+         </item>
+         <item>
+          <widget class="QLabel" name="lbl_logo_2">
+           <property name="maximumSize">
+            <size>
+             <width>70</width>
+             <height>70</height>
+            </size>
+           </property>
+           <property name="text">
+            <string/>
+           </property>
+           <property name="pixmap">
+            <pixmap>C:/Users/sunn/Downloads/logo.png</pixmap>
+           </property>
+           <property name="scaledContents">
+            <bool>true</bool>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <spacer name="horizontalSpacer_6">
+           <property name="orientation">
+            <enum>Qt::Horizontal</enum>
+           </property>
+           <property name="sizeHint" stdset="0">
+            <size>
+             <width>40</width>
+             <height>20</height>
+            </size>
+           </property>
+          </spacer>
+         </item>
+        </layout>
+       </item>
+       <item>
+        <widget class="QLabel" name="lblEmployee">
+         <property name="text">
+          <string>Nhân viên tiếp nhận</string>
+         </property>
+         <property name="alignment">
+          <set>Qt::AlignCenter</set>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QPushButton" name="btnReceive">
+         <property name="text">
+          <string>📦 Tiếp nhận đơn</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QPushButton" name="btnOrders">
+         <property name="text">
+          <string>📋 Đơn hàng của tôi</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QPushButton" name="btnProcess">
+         <property name="text">
+          <string>🎞️ Xử lý Film</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QPushButton" name="btnDelivery">
+         <property name="text">
+          <string>📦 Bàn giao khách</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <spacer name="verticalSpacer">
+         <property name="orientation">
+          <enum>Qt::Vertical</enum>
+         </property>
+         <property name="sizeHint" stdset="0">
+          <size>
+           <width>20</width>
+           <height>40</height>
+          </size>
+         </property>
+        </spacer>
+       </item>
+       <item>
+        <widget class="QPushButton" name="btnLogout">
+         <property name="text">
+          <string>🚪 Đăng xuất</string>
+         </property>
+        </widget>
+       </item>
+      </layout>
+     </widget>
+    </item>
+    <item>
+     <widget class="QWidget" name="widget" native="true">
+      <layout class="QVBoxLayout" name="verticalLayout_2">
+       <item>
+        <widget class="QStackedWidget" name="stackedWidget">
+         <property name="currentIndex">
+          <number>3</number>
+         </property>
+         <widget class="QWidget" name="pageReceive">
+          <layout class="QVBoxLayout" name="verticalLayout_4">
+           <item>
+            <widget class="QFrame" name="frame">
+             <property name="minimumSize">
+              <size>
+               <width>0</width>
+               <height>65</height>
+              </size>
+             </property>
+             <property name="frameShape">
+              <enum>QFrame::StyledPanel</enum>
+             </property>
+             <property name="frameShadow">
+              <enum>QFrame::Raised</enum>
+             </property>
+             <layout class="QVBoxLayout" name="verticalLayout_7">
+              <item>
+               <widget class="QLabel" name="lblReceive">
+                <property name="text">
+                 <string>TIẾP NHẬN ĐƠN</string>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <layout class="QHBoxLayout" name="horizontalLayout_4">
+                <item>
+                 <widget class="QLineEdit" name="txtPhoneSearch">
+                  <property name="placeholderText">
+                   <string>Nhập SĐT</string>
+                  </property>
+                 </widget>
+                </item>
+                <item>
+                 <widget class="QPushButton" name="btnFindCustomer">
+                  <property name="text">
+                   <string>🔍 Tìm khách hàng</string>
+                  </property>
+                 </widget>
+                </item>
+               </layout>
+              </item>
+              <item>
+               <widget class="QLabel" name="lblCustomerSearchStatus">
+                <property name="text">
+                 <string>Chưa tra cứu khách hàng.</string>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <layout class="QHBoxLayout" name="horizontalLayout_3">
+                <item>
+                 <widget class="QGroupBox" name="groupBox">
+                  <property name="title">
+                   <string>Đơn hàng chờ tiếp nhận</string>
+                  </property>
+                  <layout class="QVBoxLayout" name="verticalLayout_12">
+                   <item>
+                    <widget class="QTableWidget" name="tableWidget">
+                     <column>
+                      <property name="text">
+                       <string>Mã đơn</string>
+                      </property>
+                     </column>
+                     <column>
+                      <property name="text">
+                       <string>Tên khách hàng</string>
+                      </property>
+                     </column>
+                     <column>
+                      <property name="text">
+                       <string>SĐT</string>
+                      </property>
+                     </column>
+                     <column>
+                      <property name="text">
+                       <string>Ngày tạo</string>
+                      </property>
+                     </column>
+                     <column>
+                      <property name="text">
+                       <string>Số cuộn</string>
+                      </property>
+                     </column>
+                     <column>
+                      <property name="text">
+                       <string>Hình thức</string>
+                      </property>
+                     </column>
+                    </widget>
+                   </item>
+                   <item>
+                    <widget class="QPushButton" name="pushButton_2">
+                     <property name="text">
+                      <string>🔄️ Làm mới</string>
+                     </property>
+                    </widget>
+                   </item>
+                  </layout>
+                 </widget>
+                </item>
+                <item>
+                 <widget class="QGroupBox" name="grpCustomer">
+                  <property name="styleSheet">
+                   <string notr="true">QGroupBox{
+    background:white;
+    border:2px solid #E6DDD4;
+    border-radius:14px;
+    margin-top:12px;
+    font-size:13px;
+    font-weight:600;
+    color:#5C3A21;
+}
+QGroupBox::title{
+    subcontrol-origin: margin;
+    left:15px;
+    padding:0 8px;
+}</string>
+                  </property>
+                  <property name="title">
+                   <string>Thông tin đơn hàng</string>
+                  </property>
+                  <layout class="QVBoxLayout" name="verticalLayout_3">
+                   <item>
+                    <layout class="QVBoxLayout" name="verticalLayout_13">
+                     <item>
+                      <widget class="QLabel" name="lblOrderID_3">
+                       <property name="styleSheet">
+                        <string notr="true">font-size:12px; font-weight:bold</string>
+                       </property>
+                       <property name="text">
+                        <string>Mã đơn</string>
+                       </property>
+                       <property name="alignment">
+                        <set>Qt::AlignCenter</set>
+                       </property>
+                      </widget>
+                     </item>
+                     <item>
+                      <widget class="QFrame" name="frame_2">
+                       <property name="frameShape">
+                        <enum>QFrame::StyledPanel</enum>
+                       </property>
+                       <property name="frameShadow">
+                        <enum>QFrame::Raised</enum>
+                       </property>
+                       <layout class="QFormLayout" name="formLayout_4">
+                        <item row="1" column="0">
+                         <widget class="QLabel" name="lblCustomer_2">
+                          <property name="minimumSize">
+                           <size>
+                            <width>60</width>
+                            <height>18</height>
+                           </size>
+                          </property>
+                          <property name="maximumSize">
+                           <size>
+                            <width>60</width>
+                            <height>16777215</height>
+                           </size>
+                          </property>
+                          <property name="text">
+                           <string>Họ tên:</string>
+                          </property>
+                         </widget>
+                        </item>
+                        <item row="2" column="0">
+                         <widget class="QLabel" name="lblPhone_2">
+                          <property name="text">
+                           <string>SĐT:</string>
+                          </property>
+                         </widget>
+                        </item>
+                        <item row="3" column="0">
+                         <widget class="QLabel" name="lblVoucher">
+                          <property name="text">
+                           <string>Voucher:</string>
+                          </property>
+                         </widget>
+                        </item>
+                        <item row="4" column="0">
+                         <widget class="QLabel" name="lblStatus_3">
+                          <property name="text">
+                           <string>Trạng thái:</string>
+                          </property>
+                         </widget>
+                        </item>
+                        <item row="6" column="0">
+                         <widget class="QLabel" name="lblDeliveryType">
+                          <property name="maximumSize">
+                           <size>
+                            <width>80</width>
+                            <height>16777215</height>
+                           </size>
+                          </property>
+                          <property name="text">
+                           <string>Hình thức gửi:</string>
+                          </property>
+                         </widget>
+                        </item>
+                        <item row="7" column="0">
+                         <widget class="QLabel" name="lblAddress">
+                          <property name="text">
+                           <string>Địa chỉ:</string>
+                          </property>
+                         </widget>
+                        </item>
+                        <item row="8" column="0">
+                         <widget class="QLabel" name="lblReceiveDate">
+                          <property name="text">
+                           <string>Ngày nhận:</string>
+                          </property>
+                         </widget>
+                        </item>
+                        <item row="1" column="1">
+                         <widget class="QLabel" name="lblCustomerFullName">
+                          <property name="styleSheet">
+                           <string notr="true">background:#FCFAF7; border:1px solid #DDD2C6; border-radius:10px; color:#3E342B; font-size:12px; font-weight:500; min-height:10px;</string>
+                          </property>
+                          <property name="text">
+                           <string/>
+                          </property>
+                         </widget>
+                        </item>
+                        <item row="2" column="1">
+                         <widget class="QLabel" name="lblPhoneValue">
+                          <property name="styleSheet">
+                           <string notr="true">background:#FCFAF7; border:1px solid #DDD2C6; border-radius:10px; color:#3E342B; font-size:12px; font-weight:500; min-height:10px;</string>
+                          </property>
+                          <property name="text">
+                           <string/>
+                          </property>
+                         </widget>
+                        </item>
+                        <item row="3" column="1">
+                         <widget class="QLabel" name="lblVoucherValue">
+                          <property name="styleSheet">
+                           <string notr="true">background:#FCFAF7; border:1px solid #DDD2C6; border-radius:10px; color:#3E342B; font-size:12px; font-weight:500; min-height:10px;</string>
+                          </property>
+                          <property name="text">
+                           <string/>
+                          </property>
+                         </widget>
+                        </item>
+                        <item row="4" column="1">
+                         <widget class="QLabel" name="lblStatusValue">
+                          <property name="styleSheet">
+                           <string notr="true">background:#FCFAF7; border:1px solid #DDD2C6; border-radius:10px; color:#3E342B; font-size:12px; font-weight:500; min-height:10px;</string>
+                          </property>
+                          <property name="text">
+                           <string/>
+                          </property>
+                         </widget>
+                        </item>
+                        <item row="6" column="1">
+                         <widget class="QLabel" name="lblDeliveryValue">
+                          <property name="styleSheet">
+                           <string notr="true">background:#FCFAF7; border:1px solid #DDD2C6; border-radius:10px; color:#3E342B; font-size:12px; font-weight:500; min-height:10px;</string>
+                          </property>
+                          <property name="text">
+                           <string/>
+                          </property>
+                         </widget>
+                        </item>
+                        <item row="7" column="1">
+                         <widget class="QLabel" name="lblAddressValue">
+                          <property name="styleSheet">
+                           <string notr="true">background:#FCFAF7; border:1px solid #DDD2C6; border-radius:10px; color:#3E342B; font-size:12px; font-weight:500; min-height:10px;</string>
+                          </property>
+                          <property name="text">
+                           <string/>
+                          </property>
+                         </widget>
+                        </item>
+                        <item row="8" column="1">
+                         <widget class="QLabel" name="lblReceiveDateValue">
+                          <property name="styleSheet">
+                           <string notr="true">background:#FCFAF7; border:1px solid #DDD2C6; border-radius:10px; color:#3E342B; font-size:12px; font-weight:500; min-height:10px;</string>
+                          </property>
+                          <property name="text">
+                           <string/>
+                          </property>
+                         </widget>
+                        </item>
+                       </layout>
+                      </widget>
+                     </item>
+                    </layout>
+                   </item>
+                   <item>
+                    <widget class="QGroupBox" name="grpFilm">
+                     <property name="sizePolicy">
+                      <sizepolicy hsizetype="Preferred" vsizetype="Preferred">
+                       <horstretch>0</horstretch>
+                       <verstretch>4</verstretch>
+                      </sizepolicy>
+                     </property>
+                     <property name="styleSheet">
+                      <string notr="true">QGroupBox{
+    background:white;
+    border:2px solid #E6DDD4;
+    border-radius:14px;
+    margin-top:12px;
+    font-size:13px;
+    font-weight:600;
+    color:#5C3A21;
+}
+QGroupBox::title{
+    subcontrol-origin: margin;
+    left:15px;
+    padding:0 8px;
+}</string>
+                     </property>
+                     <property name="title">
+                      <string>Danh sách cuộn film</string>
+                     </property>
+                     <layout class="QVBoxLayout" name="verticalLayout_5">
+                      <item>
+                       <layout class="QHBoxLayout" name="horizontalLayout_10">
+                        <item>
+                         <widget class="QTableWidget" name="tableFilm">
+                          <property name="sizePolicy">
+                           <sizepolicy hsizetype="Expanding" vsizetype="Expanding">
+                            <horstretch>0</horstretch>
+                            <verstretch>4</verstretch>
+                           </sizepolicy>
+                          </property>
+                          <property name="editTriggers">
+                           <set>QAbstractItemView::NoEditTriggers</set>
+                          </property>
+                          <property name="alternatingRowColors">
+                           <bool>true</bool>
+                          </property>
+                          <property name="selectionMode">
+                           <enum>QAbstractItemView::SingleSelection</enum>
+                          </property>
+                          <property name="selectionBehavior">
+                           <enum>QAbstractItemView::SelectRows</enum>
+                          </property>
+                          <property name="sortingEnabled">
+                           <bool>true</bool>
+                          </property>
+                          <attribute name="horizontalHeaderStretchLastSection">
+                           <bool>false</bool>
+                          </attribute>
+                          <column>
+                           <property name="text">
+                            <string>STT</string>
+                           </property>
+                          </column>
+                          <column>
+                           <property name="text">
+                            <string>Tên film</string>
+                           </property>
+                          </column>
+                          <column>
+                           <property name="text">
+                            <string>Kiểu</string>
+                           </property>
+                          </column>
+                          <column>
+                           <property name="text">
+                            <string>Dịch vụ</string>
+                           </property>
+                          </column>
+                          <column>
+                           <property name="text">
+                            <string>DV Thêm</string>
+                           </property>
+                          </column>
+                          <column>
+                           <property name="text">
+                            <string>Âm bản</string>
+                           </property>
+                          </column>
+                          <column>
+                           <property name="text">
+                            <string>Mã vạch</string>
+                           </property>
+                          </column>
+                          <column>
+                           <property name="text">
+                            <string>Thành tiền</string>
+                           </property>
+                          </column>
+                         </widget>
+                        </item>
+                       </layout>
+                      </item>
+                     </layout>
+                    </widget>
+                   </item>
+                  </layout>
+                 </widget>
+                </item>
+                <item>
+                 <widget class="QGroupBox" name="grpActions">
+                  <property name="title">
+                   <string/>
+                  </property>
+                  <layout class="QVBoxLayout" name="verticalLayout_14">
+                   <item>
+                    <widget class="QGroupBox" name="grpPayment">
+                     <property name="minimumSize">
+                      <size>
+                       <width>0</width>
+                       <height>0</height>
+                      </size>
+                     </property>
+                     <property name="maximumSize">
+                      <size>
+                       <width>16777215</width>
+                       <height>150</height>
+                      </size>
+                     </property>
+                     <property name="title">
+                      <string>Thanh toán</string>
+                     </property>
+                     <layout class="QVBoxLayout" name="verticalLayout_16">
+                      <item>
+                       <widget class="QLabel" name="lblSubTotal">
+                        <property name="minimumSize">
+                         <size>
+                          <width>100</width>
+                          <height>18</height>
+                         </size>
+                        </property>
+                        <property name="maximumSize">
+                         <size>
+                          <width>100</width>
+                          <height>16777215</height>
+                         </size>
+                        </property>
+                        <property name="text">
+                         <string>Tạm tính:</string>
+                        </property>
+                       </widget>
+                      </item>
+                      <item>
+                       <widget class="QLabel" name="lblSubTotalValue">
+                        <property name="maximumSize">
+                         <size>
+                          <width>400</width>
+                          <height>16777215</height>
+                         </size>
+                        </property>
+                        <property name="styleSheet">
+                         <string notr="true">background:#FCFAF7; border:1px solid #DDD2C6; border-radius:10px; color:#3E342B; font-size:12px; font-weight:500; padding:8px 12px; min-height:5px;</string>
+                        </property>
+                        <property name="text">
+                         <string/>
+                        </property>
+                       </widget>
+                      </item>
+                      <item>
+                       <widget class="QLabel" name="lblDiscount">
+                        <property name="maximumSize">
+                         <size>
+                          <width>100</width>
+                          <height>16777215</height>
+                         </size>
+                        </property>
+                        <property name="text">
+                         <string>Giảm giá:</string>
+                        </property>
+                       </widget>
+                      </item>
+                      <item>
+                       <widget class="QLabel" name="lblDiscountValue">
+                        <property name="styleSheet">
+                         <string notr="true">background:#FCFAF7; border:1px solid #DDD2C6; border-radius:10px; color:#3E342B; font-size:12px; font-weight:500; padding:8px 12px; min-height:5px;</string>
+                        </property>
+                        <property name="text">
+                         <string/>
+                        </property>
+                       </widget>
+                      </item>
+                      <item>
+                       <widget class="QLabel" name="lblGrandTotal">
+                        <property name="maximumSize">
+                         <size>
+                          <width>140</width>
+                          <height>16777215</height>
+                         </size>
+                        </property>
+                        <property name="styleSheet">
+                         <string notr="true">font-weight:bold</string>
+                        </property>
+                        <property name="text">
+                         <string>Tổng thanh toán:</string>
+                        </property>
+                       </widget>
+                      </item>
+                      <item>
+                       <widget class="QLabel" name="lblGrandTotalValue">
+                        <property name="styleSheet">
+                         <string notr="true">background:#FCFAF7; border:1px solid #DDD2C6; border-radius:10px; color:#3E342B; padding:8px 12px; min-height:5px; font-size:15px; font-weight:bold</string>
+                        </property>
+                        <property name="text">
+                         <string/>
+                        </property>
+                       </widget>
+                      </item>
+                     </layout>
+                    </widget>
+                   </item>
+                   <item>
+                    <widget class="QGroupBox" name="grpActions_2">
+                     <property name="title">
+                      <string>Hành động</string>
+                     </property>
+                     <layout class="QVBoxLayout" name="verticalLayout_15">
+                      <item>
+                       <widget class="QPushButton" name="btnAddFilm">
+                        <property name="text">
+                         <string>+ Thêm cuộn</string>
+                        </property>
+                       </widget>
+                      </item>
+                      <item>
+                       <widget class="QPushButton" name="btnAdjust">
+                        <property name="text">
+                         <string>Sửa</string>
+                        </property>
+                       </widget>
+                      </item>
+                      <item>
+                       <widget class="QPushButton" name="btnDelete">
+                        <property name="text">
+                         <string>Xóa</string>
+                        </property>
+                       </widget>
+                      </item>
+                      <item>
+                       <widget class="QPushButton" name="btnReceiveOrder">
+                        <property name="text">
+                         <string>+ Tiếp nhận đơn</string>
+                        </property>
+                       </widget>
+                      </item>
+                      <item>
+                       <widget class="QPushButton" name="btnPrintBarcode">
+                        <property name="text">
+                         <string>𝄃𝄂𝄀𝄁𝄃𝄂𝄂𝄃 In mã vạch</string>
+                        </property>
+                       </widget>
+                      </item>
+                     </layout>
+                    </widget>
+                   </item>
+                  </layout>
+                 </widget>
+                </item>
+               </layout>
+              </item>
+             </layout>
+            </widget>
+           </item>
+          </layout>
+         </widget>
+         <widget class="QWidget" name="pageMyOrders">
+          <layout class="QVBoxLayout" name="verticalLayout_9">
+           <item>
+            <widget class="QLabel" name="lblMyOrders">
+             <property name="text">
+              <string>ĐƠN HÀNG CỦA TÔI</string>
+             </property>
+            </widget>
+           </item>
+           <item>
+            <widget class="QGroupBox" name="grpFilter">
+             <property name="title">
+              <string>TÌM KIẾM ĐƠN HÀNG</string>
+             </property>
+             <layout class="QHBoxLayout" name="horizontalLayout_6">
+              <item>
+               <widget class="QLabel" name="lblOrderID">
+                <property name="text">
+                 <string>Mã đơn: </string>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <widget class="QLineEdit" name="txtSearchOrder">
+                <property name="placeholderText">
+                 <string>VD: DH00001</string>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <widget class="QLabel" name="lblPhone">
+                <property name="text">
+                 <string>SĐT:</string>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <widget class="QLineEdit" name="txtSearchPhone">
+                <property name="placeholderText">
+                 <string>09xxxxxxxx</string>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <widget class="QLabel" name="lblStatus">
+                <property name="text">
+                 <string>Trạng thái:</string>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <widget class="QComboBox" name="comboBox">
+                <item>
+                 <property name="text">
+                  <string>Tất cả</string>
+                 </property>
+                </item>
+                <item>
+                 <property name="text">
+                  <string>Đã tiếp nhận</string>
+                 </property>
+                </item>
+                <item>
+                 <property name="text">
+                  <string>Đang xử lý</string>
+                 </property>
+                </item>
+                <item>
+                 <property name="text">
+                  <string>Chờ bàn giao</string>
+                 </property>
+                </item>
+                <item>
+                 <property name="text">
+                  <string>Đã giao ảnh</string>
+                 </property>
+                </item>
+                <item>
+                 <property name="text">
+                  <string>Đã hủy</string>
+                 </property>
+                </item>
+               </widget>
+              </item>
+              <item>
+               <widget class="QPushButton" name="btnSearch">
+                <property name="text">
+                 <string>Tìm kiếm</string>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <widget class="QPushButton" name="btnRefresh">
+                <property name="text">
+                 <string>Làm mới</string>
+                </property>
+               </widget>
+              </item>
+             </layout>
+            </widget>
+           </item>
+           <item>
+            <widget class="QGroupBox" name="groupBox_2">
+             <property name="title">
+              <string>Ngày nhận</string>
+             </property>
+             <layout class="QHBoxLayout" name="horizontalLayout_11">
+              <item>
+               <widget class="QLabel" name="lblDateFrom">
+                <property name="maximumSize">
+                 <size>
+                  <width>80</width>
+                  <height>16777215</height>
+                 </size>
+                </property>
+                <property name="text">
+                 <string>Từ ngày</string>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <widget class="QDateEdit" name="dateFrom"/>
+              </item>
+              <item>
+               <widget class="QLabel" name="lblDateTo">
+                <property name="maximumSize">
+                 <size>
+                  <width>80</width>
+                  <height>16777215</height>
+                 </size>
+                </property>
+                <property name="text">
+                 <string>Đến ngày</string>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <widget class="QDateEdit" name="dateTo"/>
+              </item>
+             </layout>
+            </widget>
+           </item>
+           <item>
+            <widget class="QGroupBox" name="grpOrders">
+             <property name="title">
+              <string>DANH SÁCH ĐƠN HÀNG</string>
+             </property>
+             <layout class="QVBoxLayout" name="verticalLayout_8">
+              <item>
+               <widget class="QTableWidget" name="tableOrders">
+                <property name="styleSheet">
+                 <string notr="true">alternate-background-color:#FAF6F2;</string>
+                </property>
+                <property name="editTriggers">
+                 <set>QAbstractItemView::NoEditTriggers</set>
+                </property>
+                <property name="alternatingRowColors">
+                 <bool>true</bool>
+                </property>
+                <property name="selectionMode">
+                 <enum>QAbstractItemView::SingleSelection</enum>
+                </property>
+                <property name="selectionBehavior">
+                 <enum>QAbstractItemView::SelectRows</enum>
+                </property>
+                <property name="textElideMode">
+                 <enum>Qt::ElideLeft</enum>
+                </property>
+                <property name="sortingEnabled">
+                 <bool>true</bool>
+                </property>
+                <attribute name="horizontalHeaderCascadingSectionResizes">
+                 <bool>false</bool>
+                </attribute>
+                <attribute name="verticalHeaderCascadingSectionResizes">
+                 <bool>false</bool>
+                </attribute>
+                <column>
+                 <property name="text">
+                  <string>STT</string>
+                 </property>
+                </column>
+                <column>
+                 <property name="text">
+                  <string>Mã đơn</string>
+                 </property>
+                </column>
+                <column>
+                 <property name="text">
+                  <string>Khách hàng</string>
+                 </property>
+                </column>
+                <column>
+                 <property name="text">
+                  <string>SĐT</string>
+                 </property>
+                </column>
+                <column>
+                 <property name="text">
+                  <string>Ngày tiếp nhận</string>
+                 </property>
+                </column>
+                <column>
+                 <property name="text">
+                  <string>Hình thức</string>
+                 </property>
+                </column>
+                <column>
+                 <property name="text">
+                  <string>Số cuộn</string>
+                 </property>
+                </column>
+                <column>
+                 <property name="text">
+                  <string>Tổng tiền</string>
+                 </property>
+                </column>
+                <column>
+                 <property name="text">
+                  <string>Thanh toán</string>
+                 </property>
+                </column>
+                <column>
+                 <property name="text">
+                  <string>Trạng thái đơn hàng</string>
+                 </property>
+                </column>
+               </widget>
+              </item>
+             </layout>
+            </widget>
+           </item>
+           <item>
+            <layout class="QHBoxLayout" name="horizontalLayout_7">
+             <item>
+              <widget class="QLabel" name="lblTutorial">
+               <property name="styleSheet">
+                <string notr="true">font-size:10px;color:#8A7A6D</string>
+               </property>
+               <property name="text">
+                <string>Click chuột 2 lần vào một đơn hàng để xem chi tiết</string>
+               </property>
+              </widget>
+             </item>
+            </layout>
+           </item>
+           <item>
+            <widget class="QLabel" name="lblOrderCount">
+             <property name="text">
+              <string>Tổng số đơn:</string>
+             </property>
+            </widget>
+           </item>
+          </layout>
+         </widget>
+         <widget class="QWidget" name="pageProcess">
+          <layout class="QVBoxLayout" name="verticalLayout_6">
+           <item>
+            <widget class="QLabel" name="lblProcess">
+             <property name="text">
+              <string>XỬ LÝ FILM</string>
+             </property>
+            </widget>
+           </item>
+           <item>
+            <layout class="QHBoxLayout" name="horizontalLayout_8">
+             <item>
+              <widget class="QGroupBox" name="grpQueue">
+               <property name="title">
+                <string>DANH SÁCH FILM XỬ LÝ</string>
+               </property>
+               <layout class="QVBoxLayout" name="verticalLayout_10">
+                <item>
+                 <layout class="QHBoxLayout" name="horizontalLayout_9">
+                  <item>
+                   <widget class="QLineEdit" name="txtSearchFilm">
+                    <property name="placeholderText">
+                     <string>Quét/Nhập mã vạch hoặc mã đơn...</string>
+                    </property>
+                   </widget>
+                  </item>
+                  <item>
+                   <widget class="QPushButton" name="btnSearchFilm">
+                    <property name="text">
+                     <string>Tìm</string>
+                    </property>
+                   </widget>
+                  </item>
+                  <item>
+                   <widget class="QPushButton" name="btnRefresh_2">
+                    <property name="text">
+                     <string>Làm mới</string>
+                    </property>
+                   </widget>
+                  </item>
+                 </layout>
+                </item>
+                <item>
+                 <widget class="QFrame" name="framecboStatusFilter">
+                  <property name="frameShape">
+                   <enum>QFrame::StyledPanel</enum>
+                  </property>
+                  <property name="frameShadow">
+                   <enum>QFrame::Raised</enum>
+                  </property>
+                  <layout class="QHBoxLayout" name="horizontalLayout_12">
+                   <item>
+                    <widget class="QLabel" name="lblStatusFilter">
+                     <property name="text">
+                      <string>Trạng thái xử lý:</string>
+                     </property>
+                    </widget>
+                   </item>
+                   <item>
+                    <widget class="QComboBox" name="cboStatusFilter">
+                     <item>
+                      <property name="text">
+                       <string>Tất cả</string>
+                      </property>
+                     </item>
+                     <item>
+                      <property name="text">
+                       <string>Chờ tráng</string>
+                      </property>
+                     </item>
+                     <item>
+                      <property name="text">
+                       <string>Đang tráng</string>
+                      </property>
+                     </item>
+                     <item>
+                      <property name="text">
+                       <string>Đang scan</string>
+                      </property>
+                     </item>
+                     <item>
+                      <property name="text">
+                       <string>Hoàn thành</string>
+                      </property>
+                     </item>
+                    </widget>
+                   </item>
+                  </layout>
+                 </widget>
+                </item>
+                <item>
+                 <widget class="QTableWidget" name="tableQueue">
+                  <property name="editTriggers">
+                   <set>QAbstractItemView::NoEditTriggers</set>
+                  </property>
+                  <property name="alternatingRowColors">
+                   <bool>true</bool>
+                  </property>
+                  <property name="selectionMode">
+                   <enum>QAbstractItemView::SingleSelection</enum>
+                  </property>
+                  <property name="selectionBehavior">
+                   <enum>QAbstractItemView::SelectRows</enum>
+                  </property>
+                  <property name="sortingEnabled">
+                   <bool>true</bool>
+                  </property>
+                  <column>
+                   <property name="text">
+                    <string>STT</string>
+                   </property>
+                  </column>
+                  <column>
+                   <property name="text">
+                    <string>Mã đơn</string>
+                   </property>
+                  </column>
+                  <column>
+                   <property name="text">
+                    <string>Mã vạch</string>
+                   </property>
+                  </column>
+                  <column>
+                   <property name="text">
+                    <string>Tên film</string>
+                   </property>
+                  </column>
+                  <column>
+                   <property name="text">
+                    <string>Loại film</string>
+                   </property>
+                  </column>
+                  <column>
+                   <property name="text">
+                    <string>Trạng thái xử lý</string>
+                   </property>
+                  </column>
+                 </widget>
+                </item>
+               </layout>
+              </widget>
+             </item>
+             <item>
+              <widget class="QGroupBox" name="grpDetail">
+               <property name="maximumSize">
+                <size>
+                 <width>500</width>
+                 <height>16777215</height>
+                </size>
+               </property>
+               <property name="title">
+                <string>CHI TIẾT FILM</string>
+               </property>
+               <layout class="QHBoxLayout" name="horizontalLayout_15">
+                <item>
+                 <widget class="QFrame" name="frame_5">
+                  <property name="frameShape">
+                   <enum>QFrame::StyledPanel</enum>
+                  </property>
+                  <property name="frameShadow">
+                   <enum>QFrame::Raised</enum>
+                  </property>
+                  <layout class="QFormLayout" name="formLayout_2">
+                   <item row="0" column="0">
+                    <widget class="QLabel" name="lblOrderDetails">
+                     <property name="styleSheet">
+                      <string notr="true">font-weight:bold</string>
+                     </property>
+                     <property name="text">
+                      <string>Thông tin đơn</string>
+                     </property>
+                    </widget>
+                   </item>
+                   <item row="1" column="0">
+                    <widget class="QLabel" name="lblOrderID_2">
+                     <property name="text">
+                      <string>Mã đơn:</string>
+                     </property>
+                    </widget>
+                   </item>
+                   <item row="1" column="1">
+                    <widget class="QLineEdit" name="txtOrderID">
+                     <property name="readOnly">
+                      <bool>true</bool>
+                     </property>
+                    </widget>
+                   </item>
+                   <item row="2" column="0">
+                    <widget class="QLabel" name="lblBarcode">
+                     <property name="text">
+                      <string>Mã vạch:</string>
+                     </property>
+                    </widget>
+                   </item>
+                   <item row="2" column="1">
+                    <widget class="QLineEdit" name="txtBarcode">
+                     <property name="readOnly">
+                      <bool>true</bool>
+                     </property>
+                    </widget>
+                   </item>
+                   <item row="3" column="0">
+                    <widget class="QLabel" name="lblCustomer">
+                     <property name="text">
+                      <string>Khách hàng:</string>
+                     </property>
+                    </widget>
+                   </item>
+                   <item row="3" column="1">
+                    <widget class="QLineEdit" name="txtCUstomer">
+                     <property name="readOnly">
+                      <bool>true</bool>
+                     </property>
+                    </widget>
+                   </item>
+                   <item row="4" column="0">
+                    <widget class="QLabel" name="lblOrderStatus">
+                     <property name="text">
+                      <string>Trạng thái đơn:</string>
+                     </property>
+                    </widget>
+                   </item>
+                   <item row="4" column="1">
+                    <widget class="QComboBox" name="cbOrderStatus">
+                     <item>
+                      <property name="text">
+                       <string>Đã tiếp nhận</string>
+                      </property>
+                     </item>
+                     <item>
+                      <property name="text">
+                       <string>Đang xử lý</string>
+                      </property>
+                     </item>
+                     <item>
+                      <property name="text">
+                       <string>Chờ bàn giao</string>
+                      </property>
+                     </item>
+                     <item>
+                      <property name="text">
+                       <string>Đã giao ảnh</string>
+                      </property>
+                     </item>
+                     <item>
+                      <property name="text">
+                       <string>Đã hủy</string>
+                      </property>
+                     </item>
+                    </widget>
+                   </item>
+                   <item row="5" column="0">
+                    <widget class="QLabel" name="lblReceiveDate_2">
+                     <property name="text">
+                      <string>Ngày tiếp nhận:</string>
+                     </property>
+                    </widget>
+                   </item>
+                   <item row="6" column="0">
+                    <widget class="QLabel" name="lblProcessDate">
+                     <property name="text">
+                      <string>Ngày xử lý:</string>
+                     </property>
+                    </widget>
+                   </item>
+                   <item row="5" column="1">
+                    <widget class="QLineEdit" name="txtReceiveDate">
+                     <property name="readOnly">
+                      <bool>true</bool>
+                     </property>
+                    </widget>
+                   </item>
+                   <item row="6" column="1">
+                    <widget class="QLineEdit" name="txtProcessDate">
+                     <property name="readOnly">
+                      <bool>true</bool>
+                     </property>
+                    </widget>
+                   </item>
+                   <item row="7" column="0">
+                    <widget class="QLabel" name="lblFilmDetails">
+                     <property name="styleSheet">
+                      <string notr="true">font-weight:bold</string>
+                     </property>
+                     <property name="text">
+                      <string>Thông tin film</string>
+                     </property>
+                    </widget>
+                   </item>
+                   <item row="8" column="0">
+                    <widget class="QLabel" name="lblFilm">
+                     <property name="text">
+                      <string>Tên film:</string>
+                     </property>
+                    </widget>
+                   </item>
+                   <item row="8" column="1">
+                    <widget class="QLineEdit" name="txtFilm">
+                     <property name="readOnly">
+                      <bool>true</bool>
+                     </property>
+                    </widget>
+                   </item>
+                   <item row="9" column="0">
+                    <widget class="QLabel" name="lblFilmType">
+                     <property name="text">
+                      <string>Loại film:</string>
+                     </property>
+                    </widget>
+                   </item>
+                   <item row="9" column="1">
+                    <widget class="QLineEdit" name="txtFilmType">
+                     <property name="readOnly">
+                      <bool>true</bool>
+                     </property>
+                    </widget>
+                   </item>
+                   <item row="10" column="0">
+                    <widget class="QLabel" name="lblService">
+                     <property name="text">
+                      <string>Dịch vụ:</string>
+                     </property>
+                    </widget>
+                   </item>
+                   <item row="10" column="1">
+                    <widget class="QLineEdit" name="txtService">
+                     <property name="readOnly">
+                      <bool>true</bool>
+                     </property>
+                    </widget>
+                   </item>
+                   <item row="11" column="0">
+                    <widget class="QLabel" name="lblSubService">
+                     <property name="text">
+                      <string>DV thêm:</string>
+                     </property>
+                    </widget>
+                   </item>
+                   <item row="11" column="1">
+                    <widget class="QLineEdit" name="txtSubService">
+                     <property name="readOnly">
+                      <bool>true</bool>
+                     </property>
+                    </widget>
+                   </item>
+                  </layout>
+                 </widget>
+                </item>
+                <item>
+                 <widget class="QFrame" name="frame_4">
+                  <property name="frameShape">
+                   <enum>QFrame::StyledPanel</enum>
+                  </property>
+                  <property name="frameShadow">
+                   <enum>QFrame::Raised</enum>
+                  </property>
+                  <layout class="QGridLayout" name="gridLayout">
+                   <item row="5" column="2">
+                    <widget class="QFrame" name="frame_3">
+                     <property name="frameShape">
+                      <enum>QFrame::StyledPanel</enum>
+                     </property>
+                     <property name="frameShadow">
+                      <enum>QFrame::Raised</enum>
+                     </property>
+                     <layout class="QVBoxLayout" name="verticalLayout_11">
+                      <item>
+                       <widget class="QPushButton" name="btnUpdate">
+                        <property name="text">
+                         <string>Cập nhật</string>
+                        </property>
+                       </widget>
+                      </item>
+                      <item>
+                       <widget class="QPushButton" name="btnFinishProcess">
+                        <property name="text">
+                         <string>Hoàn thành xử lý</string>
+                        </property>
+                       </widget>
+                      </item>
+                     </layout>
+                    </widget>
+                   </item>
+                   <item row="2" column="2">
+                    <widget class="QLineEdit" name="txtTechnician">
+                     <property name="readOnly">
+                      <bool>true</bool>
+                     </property>
+                    </widget>
+                   </item>
+                   <item row="4" column="1">
+                    <widget class="QLabel" name="lblNote">
+                     <property name="text">
+                      <string>Ghi chú:</string>
+                     </property>
+                    </widget>
+                   </item>
+                   <item row="3" column="1">
+                    <widget class="QLabel" name="lblDriveLink">
+                     <property name="text">
+                      <string>Link Drive:</string>
+                     </property>
+                    </widget>
+                   </item>
+                   <item row="3" column="2">
+                    <widget class="QLineEdit" name="txtDriveLink">
+                     <property name="placeholderText">
+                      <string>https://drive.google.com/...</string>
+                     </property>
+                    </widget>
+                   </item>
+                   <item row="2" column="1">
+                    <widget class="QLabel" name="lblTechnician">
+                     <property name="text">
+                      <string>Nhân viên xử lý:</string>
+                     </property>
+                    </widget>
+                   </item>
+                   <item row="4" column="2">
+                    <widget class="QTextEdit" name="txtNote">
+                     <property name="maximumSize">
+                      <size>
+                       <width>16777215</width>
+                       <height>80</height>
+                      </size>
+                     </property>
+                    </widget>
+                   </item>
+                   <item row="1" column="1">
+                    <widget class="QLabel" name="lblStatus_4">
+                     <property name="text">
+                      <string>Trạng thái xử lý:</string>
+                     </property>
+                    </widget>
+                   </item>
+                   <item row="0" column="1">
+                    <widget class="QLabel" name="lblProcessing">
+                     <property name="styleSheet">
+                      <string notr="true">font-weight:bold</string>
+                     </property>
+                     <property name="text">
+                      <string>Tiến trình xử lý:</string>
+                     </property>
+                    </widget>
+                   </item>
+                   <item row="1" column="2">
+                    <widget class="QComboBox" name="cbProcessStatus">
+                     <item>
+                      <property name="text">
+                       <string>Chờ tráng</string>
+                      </property>
+                     </item>
+                     <item>
+                      <property name="text">
+                       <string>Đang tráng</string>
+                      </property>
+                     </item>
+                     <item>
+                      <property name="text">
+                       <string>Đang scan</string>
+                      </property>
+                     </item>
+                     <item>
+                      <property name="text">
+                       <string>Hoàn thành</string>
+                      </property>
+                     </item>
+                    </widget>
+                   </item>
+                   <item row="6" column="2">
+                    <spacer name="verticalSpacer_2">
+                     <property name="orientation">
+                      <enum>Qt::Vertical</enum>
+                     </property>
+                     <property name="sizeHint" stdset="0">
+                      <size>
+                       <width>20</width>
+                       <height>40</height>
+                      </size>
+                     </property>
+                    </spacer>
+                   </item>
+                  </layout>
+                 </widget>
+                </item>
+               </layout>
+              </widget>
+             </item>
+            </layout>
+           </item>
+          </layout>
+         </widget>
+         <widget class="QWidget" name="pageDelivery">
+          <layout class="QVBoxLayout" name="verticalLayout_18">
+           <item>
+            <widget class="QLabel" name="lblDelivery">
+             <property name="text">
+              <string>BÀN GIAO KHÁCH</string>
+             </property>
+            </widget>
+           </item>
+           <item>
+            <widget class="QFrame" name="frame_6">
+             <property name="frameShape">
+              <enum>QFrame::StyledPanel</enum>
+             </property>
+             <property name="frameShadow">
+              <enum>QFrame::Raised</enum>
+             </property>
+             <layout class="QHBoxLayout" name="horizontalLayout_14">
+              <item>
+               <widget class="QGroupBox" name="grpDelivery">
+                <property name="title">
+                 <string>DANH SÁCH ĐƠN CHỜ BÀN GIAO</string>
+                </property>
+                <layout class="QVBoxLayout" name="verticalLayout_17">
+                 <item>
+                  <layout class="QHBoxLayout" name="horizontalLayout_13">
+                   <item>
+                    <widget class="QLineEdit" name="txtSearchOrders">
+                     <property name="placeholderText">
+                      <string>Nhập mã đơn/ SĐT...</string>
+                     </property>
+                    </widget>
+                   </item>
+                   <item>
+                    <widget class="QPushButton" name="btnSearchOrder">
+                     <property name="text">
+                      <string>Tìm</string>
+                     </property>
+                    </widget>
+                   </item>
+                   <item>
+                    <widget class="QPushButton" name="btnRefreshOrder">
+                     <property name="text">
+                      <string>Làm mới</string>
+                     </property>
+                    </widget>
+                   </item>
+                  </layout>
+                 </item>
+                 <item>
+                  <widget class="QTableWidget" name="tableDeliveryOrder">
+                   <property name="editTriggers">
+                    <set>QAbstractItemView::NoEditTriggers</set>
+                   </property>
+                   <property name="alternatingRowColors">
+                    <bool>true</bool>
+                   </property>
+                   <property name="selectionMode">
+                    <enum>QAbstractItemView::SingleSelection</enum>
+                   </property>
+                   <property name="selectionBehavior">
+                    <enum>QAbstractItemView::SelectRows</enum>
+                   </property>
+                   <property name="sortingEnabled">
+                    <bool>true</bool>
+                   </property>
+                   <column>
+                    <property name="text">
+                     <string>Mã đơn</string>
+                    </property>
+                   </column>
+                   <column>
+                    <property name="text">
+                     <string>Khách</string>
+                    </property>
+                   </column>
+                   <column>
+                    <property name="text">
+                     <string>SĐT</string>
+                    </property>
+                   </column>
+                   <column>
+                    <property name="text">
+                     <string>Ngày nhận</string>
+                    </property>
+                   </column>
+                   <column>
+                    <property name="text">
+                     <string>Tổng tiền</string>
+                    </property>
+                   </column>
+                   <column>
+                    <property name="text">
+                     <string>Thanh toán</string>
+                    </property>
+                   </column>
+                  </widget>
+                 </item>
+                </layout>
+               </widget>
+              </item>
+              <item>
+               <widget class="QGroupBox" name="grpOrderDetails">
+                <property name="maximumSize">
+                 <size>
+                  <width>500</width>
+                  <height>16777215</height>
+                 </size>
+                </property>
+                <property name="title">
+                 <string>Thông tin đơn</string>
+                </property>
+                <layout class="QHBoxLayout" name="horizontalLayout_16">
+                 <item>
+                  <widget class="QFrame" name="frameOrderDetails">
+                   <property name="frameShape">
+                    <enum>QFrame::StyledPanel</enum>
+                   </property>
+                   <property name="frameShadow">
+                    <enum>QFrame::Raised</enum>
+                   </property>
+                   <layout class="QFormLayout" name="formLayout_3">
+                    <item row="0" column="0">
+                     <widget class="QLabel" name="lblOrderID_4">
+                      <property name="text">
+                       <string>Mã đơn:</string>
+                      </property>
+                     </widget>
+                    </item>
+                    <item row="0" column="1">
+                     <widget class="QLineEdit" name="txtOrderIDValue">
+                      <property name="readOnly">
+                       <bool>true</bool>
+                      </property>
+                     </widget>
+                    </item>
+                    <item row="1" column="0">
+                     <widget class="QLabel" name="lblCusName">
+                      <property name="text">
+                       <string>Khách hàng:</string>
+                      </property>
+                     </widget>
+                    </item>
+                    <item row="1" column="1">
+                     <widget class="QLineEdit" name="txtCusNameValue">
+                      <property name="readOnly">
+                       <bool>true</bool>
+                      </property>
+                     </widget>
+                    </item>
+                    <item row="2" column="0">
+                     <widget class="QLabel" name="lblCusPhone">
+                      <property name="text">
+                       <string>SĐT:</string>
+                      </property>
+                     </widget>
+                    </item>
+                    <item row="2" column="1">
+                     <widget class="QLineEdit" name="txtCusPhone">
+                      <property name="readOnly">
+                       <bool>true</bool>
+                      </property>
+                     </widget>
+                    </item>
+                    <item row="3" column="0">
+                     <widget class="QLabel" name="lblReceiveDate_3">
+                      <property name="text">
+                       <string>Ngày tiếp nhận:</string>
+                      </property>
+                     </widget>
+                    </item>
+                    <item row="3" column="1">
+                     <widget class="QLineEdit" name="txtReceiveDateValue">
+                      <property name="readOnly">
+                       <bool>true</bool>
+                      </property>
+                     </widget>
+                    </item>
+                    <item row="4" column="0">
+                     <widget class="QLabel" name="lblTotal">
+                      <property name="text">
+                       <string>Tổng tiền:</string>
+                      </property>
+                     </widget>
+                    </item>
+                    <item row="4" column="1">
+                     <widget class="QLineEdit" name="txtTotalValue">
+                      <property name="readOnly">
+                       <bool>true</bool>
+                      </property>
+                     </widget>
+                    </item>
+                    <item row="5" column="0">
+                     <widget class="QLabel" name="lblDriveLink_2">
+                      <property name="text">
+                       <string>Link Drive:</string>
+                      </property>
+                     </widget>
+                    </item>
+                    <item row="5" column="1">
+                     <widget class="QLineEdit" name="txtDriveLinkValue">
+                      <property name="placeholderText">
+                       <string>https://drive.google.com/...</string>
+                      </property>
+                     </widget>
+                    </item>
+                    <item row="6" column="1">
+                     <widget class="QPushButton" name="btnUpdate_3">
+                      <property name="text">
+                       <string>Chọn thư mục</string>
+                      </property>
+                     </widget>
+                    </item>
+                    <item row="7" column="0">
+                     <widget class="QLabel" name="lblPayment">
+                      <property name="text">
+                       <string>Hình thức thanh toán:</string>
+                      </property>
+                     </widget>
+                    </item>
+                    <item row="7" column="1">
+                     <widget class="QComboBox" name="cbPayment">
+                      <item>
+                       <property name="text">
+                        <string>Tiền mặt</string>
+                       </property>
+                      </item>
+                      <item>
+                       <property name="text">
+                        <string>Chuyển khoản</string>
+                       </property>
+                      </item>
+                     </widget>
+                    </item>
+                    <item row="8" column="0">
+                     <widget class="QLabel" name="lblPayStatus">
+                      <property name="text">
+                       <string>Trạng thái thanh toán:</string>
+                      </property>
+                     </widget>
+                    </item>
+                    <item row="8" column="1">
+                     <widget class="QRadioButton" name="rdbUnpaid">
+                      <property name="styleSheet">
+                       <string notr="true">font-size:11pt</string>
+                      </property>
+                      <property name="text">
+                       <string>Chưa thanh toán</string>
+                      </property>
+                     </widget>
+                    </item>
+                    <item row="9" column="1">
+                     <widget class="QRadioButton" name="rdbPaid">
+                      <property name="styleSheet">
+                       <string notr="true">font-size:11pt</string>
+                      </property>
+                      <property name="text">
+                       <string>Đã thanh toán</string>
+                      </property>
+                     </widget>
+                    </item>
+                    <item row="10" column="1">
+                     <widget class="QPushButton" name="btnFinishDelivery">
+                      <property name="text">
+                       <string>Hoàn tất bàn giao</string>
+                      </property>
+                     </widget>
+                    </item>
+                    <item row="10" column="0">
+                     <widget class="QPushButton" name="btnSave">
+                      <property name="text">
+                       <string>Lưu thông tin</string>
+                      </property>
+                     </widget>
+                    </item>
+                   </layout>
+                  </widget>
+                 </item>
+                </layout>
+               </widget>
+              </item>
+             </layout>
+            </widget>
+           </item>
+          </layout>
+         </widget>
+        </widget>
+       </item>
+      </layout>
+     </widget>
+    </item>
+   </layout>
+  </widget>
+  <widget class="QMenuBar" name="menubar">
+   <property name="geometry">
+    <rect>
+     <x>0</x>
+     <y>0</y>
+     <width>1002</width>
+     <height>18</height>
+    </rect>
+   </property>
+  </widget>
+  <widget class="QStatusBar" name="statusbar"/>
+ </widget>
+ <resources/>
+ <connections/>
+</ui>
