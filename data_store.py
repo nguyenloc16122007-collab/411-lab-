@@ -1,3 +1,4 @@
+import hashlib
 import json
 from pathlib import Path
 
@@ -39,6 +40,28 @@ def as_int(value, default=0):
         return int(value)
     except (TypeError, ValueError):
         return default
+
+
+def as_list(value):
+    if value is None or value == "":
+        return []
+    if isinstance(value, list):
+        return value
+    if isinstance(value, tuple):
+        return list(value)
+    return [item.strip() for item in str(value).split(",") if item.strip()]
+
+
+def hash_password(password: str) -> str:
+    return hashlib.sha256(password.encode("utf-8")).hexdigest()
+
+
+def first_list_value(item, keys):
+    for key in keys:
+        values = as_list(item.get(key))
+        if values:
+            return values
+    return []
 
 
 def date_to_datetime(value):
@@ -136,21 +159,28 @@ def save_accounts(data):
         position = as_text(employee.get("position"))
         if not position:
             position = "Quản trị viên" if role == "admin" else "Nhân viên"
+        password_hash = as_text(employee.get("password_hash"))
+        legacy_password = as_text(employee.get("password"))
+        if not password_hash and legacy_password:
+            password_hash = hash_password(legacy_password)
+
         raw.update({
             "MaNV": as_text(employee.get("id")),
             "TenNV": as_text(employee.get("name")),
             "ChucVu": position,
             "TenDangNhap": as_text(employee.get("username")),
-            "MatKhau": as_text(employee.get("password")),
         })
+        if password_hash:
+            raw["password_hash"] = password_hash
+            raw.pop("MatKhau", None)
+        elif legacy_password:
+            raw["MatKhau"] = legacy_password
         if employee.get("phone"):
             raw["SoDienThoai"] = as_text(employee.get("phone"))
         if employee.get("email"):
             raw["Email"] = as_text(employee.get("email"))
         if employee.get("status"):
             raw["TrangThai"] = as_text(employee.get("status"))
-        if employee.get("password_hash"):
-            raw["password_hash"] = as_text(employee.get("password_hash"))
         raw_staffs.append(raw)
     save_staffs(raw_staffs)
 
@@ -184,6 +214,7 @@ def staff_to_account(staff):
         "name": as_text(staff.get("TenNV")),
         "username": username,
         "password": as_text(staff.get("MatKhau")),
+        "password_hash": as_text(staff.get("password_hash")),
         "phone": as_text(staff.get("SoDienThoai")),
         "email": as_text(staff.get("Email")),
         "status": as_text(staff.get("TrangThai")) or "active",
@@ -246,11 +277,37 @@ def load_orders():
     customers_by_id = build_lookup(load_customers(), "MaKH")
     staffs_by_id = build_lookup(load_staffs(), "MaNV")
     services_by_id = build_lookup(read_json(SERVICES_PATH, []), "MaDV")
+    extra_services_by_id = {
+        as_text(service.get("id")): service
+        for service in load_extra_services().get("extra_services", [])
+    }
 
     films_by_order = {}
     for film in raw_films:
         order_id = as_text(film.get("MaDH"))
         service = services_by_id.get(as_text(film.get("MaDV")), {})
+        extra_service_ids = first_list_value(film, [
+            "extra_service_ids",
+            "sub_service_ids",
+            "extra_services",
+            "sub_services",
+            "service_extras",
+            "MaDVCTs",
+            "MaDVCT",
+            "DichVuCongThemIds",
+        ])
+        extra_service_names = first_list_value(film, [
+            "extra_service_names",
+            "sub_service_names",
+            "TenDVCTs",
+            "TenDVCT",
+            "DichVuCongThemNames",
+        ])
+        if not extra_service_names and extra_service_ids:
+            extra_service_names = [
+                as_text(extra_services_by_id.get(as_text(extra_id), {}).get("name"))
+                for extra_id in extra_service_ids
+            ]
         films_by_order.setdefault(order_id, []).append({
             "id": as_text(film.get("MaChiTietFilm")),
             "barcode": as_text(film.get("MaVachRoll")),
@@ -258,8 +315,8 @@ def load_orders():
             "film_type": as_text(film.get("KieuFilm")),
             "service_id": as_text(film.get("MaDV")),
             "service_name": as_text(service.get("TenDV")) or as_text(film.get("MaDV")),
-            "extra_service_ids": [],
-            "extra_service_names": [],
+            "extra_service_ids": [as_text(extra_id) for extra_id in extra_service_ids if as_text(extra_id)],
+            "extra_service_names": [as_text(name) for name in extra_service_names if as_text(name)],
             "receive_negative": bool(as_int(film.get("NhanAmBan"))),
             "status": as_text(film.get("TrangThaiXuLy")),
             "drive_link": as_text(film.get("LinkAnhChiTiet")),
@@ -277,6 +334,16 @@ def load_orders():
         if staff_id and status == "Chờ tiếp nhận":
             status = "Đang xử lý"
         source = "customer_online" if status == "Chờ tiếp nhận" and not staff_id else "staff_counter"
+        films = films_by_order.get(as_text(order.get("MaDH")), [])
+        subtotal = as_int(order.get("TamTinh"))
+        discount = as_int(order.get("GiamGia"))
+        total = as_int(order.get("TongTien"))
+        film_total = sum(as_int(film.get("price")) for film in films)
+        if subtotal <= 0:
+            subtotal = film_total if film_total > 0 else total
+        if discount <= 0 and as_text(order.get("MaVoucher")) and subtotal > total:
+            discount = subtotal - total
+
         orders.append({
             "id": as_text(order.get("MaDH")),
             "customer_id": as_text(order.get("MaKH")),
@@ -289,18 +356,19 @@ def load_orders():
             "created_at": date_to_datetime(order.get("NgayNhan")),
             "received_at": date_to_datetime(order.get("NgayNhan")) if staff_id else "",
             "completed_at": date_to_datetime(order.get("NgayHoanThanh")),
-            "delivered_at": "",
+            "delivered_at": date_to_datetime(order.get("NgayBanGiao") or order.get("delivered_at")),
             "source": source,
             "status": status,
             "payment_status": as_text(order.get("TrangThaiThanhToan")),
             "payment_method": as_text(order.get("HinhThucThanhToan")),
             "delivery_type": as_text(order.get("HinhThucGuiFilm")),
             "voucher": as_text(order.get("MaVoucher")),
-            "discount": 0,
-            "total": as_int(order.get("TongTien")),
+            "subtotal": subtotal,
+            "discount": discount,
+            "total": total,
             "drive_link": as_text(order.get("LinkThuMucHinhAnh")),
             "note": "",
-            "films": films_by_order.get(as_text(order.get("MaDH")), []),
+            "films": films,
         })
     return {"orders": orders}
 
@@ -323,7 +391,10 @@ def save_orders(data):
             "HinhThucGuiFilm": as_text(order.get("delivery_type")) or "Gửi tại lab",
             "NgayNhan": datetime_to_storage(order.get("received_at") or order.get("created_at")),
             "NgayHoanThanh": datetime_to_date(order.get("completed_at")),
+            "NgayBanGiao": datetime_to_storage(order.get("delivered_at")),
             "MaVoucher": as_text(order.get("voucher")) or None,
+            "TamTinh": as_int(order.get("subtotal")) or sum(as_int(film.get("price")) for film in order.get("films", [])),
+            "GiamGia": as_int(order.get("discount")),
             "TongTien": as_int(order.get("total")),
             "TrangThaiThanhToan": as_text(order.get("payment_status")) or "Chưa thanh toán",
             "HinhThucThanhToan": as_text(order.get("payment_method")) or None,
@@ -332,6 +403,17 @@ def save_orders(data):
         })
 
         for film in order.get("films", []):
+            extra_service_ids = as_list(
+                film.get("extra_service_ids")
+                or film.get("sub_service_ids")
+                or film.get("extra_services")
+                or film.get("sub_services")
+                or film.get("service_extras")
+            )
+            extra_service_names = as_list(
+                film.get("extra_service_names")
+                or film.get("sub_service_names")
+            )
             raw_films.append({
                 "MaChiTietFilm": as_text(film.get("id")),
                 "MaDH": order_id,
@@ -344,6 +426,8 @@ def save_orders(data):
                 "TrangThaiXuLy": as_text(film.get("status")),
                 "LinkAnhChiTiet": as_text(film.get("drive_link")) or None,
                 "NhanAmBan": 1 if film.get("receive_negative") else 0,
+                "MaDVCTs": [as_text(extra_id) for extra_id in extra_service_ids if as_text(extra_id)],
+                "TenDVCTs": [as_text(name) for name in extra_service_names if as_text(name)],
             })
 
     write_json(ORDERS_PATH, raw_orders)

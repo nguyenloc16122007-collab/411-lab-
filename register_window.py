@@ -8,6 +8,7 @@ from PyQt6.QtCore import QEvent, Qt
 from PyQt6.QtWidgets import QMainWindow, QMessageBox, QLineEdit, QToolButton
 
 import data_store
+from ui_utils import apply_auth_window_size, open_window_with_geometry
 
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -94,6 +95,7 @@ class RegisterWindow(QMainWindow):
             raise FileNotFoundError(register_ui_path)
 
         uic.loadUi(str(register_ui_path), self)
+        apply_auth_window_size(self)
 
         self.setWindowTitle("411+ Lab - Đăng ký tài khoản")
 
@@ -385,5 +387,5 @@ class RegisterWindow(QMainWindow):
         from login_window import LoginWindow
 
         self.next_window = LoginWindow()
-        self.next_window.show()
+        open_window_with_geometry(self, self.next_window, mode="auth", transfer=True)
         self.close()

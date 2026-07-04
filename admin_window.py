@@ -1,5 +1,6 @@
 import hashlib
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -13,6 +14,7 @@ from PyQt6.QtWidgets import (
     QDialogButtonBox,
     QFileDialog,
     QFormLayout,
+    QHBoxLayout,
     QHeaderView,
     QLabel,
     QLineEdit,
@@ -20,12 +22,15 @@ from PyQt6.QtWidgets import (
     QMessageBox,
     QPushButton,
     QSizePolicy,
+    QTableWidget,
     QTableWidgetItem,
     QTextEdit,
     QVBoxLayout,
+    QWidget,
 )
 
 import data_store
+from ui_utils import apply_main_window_size, open_window_with_geometry
 
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -59,6 +64,16 @@ def as_int(value, default=0):
         return int(value)
     except (TypeError, ValueError):
         return default
+
+
+def as_list(value):
+    if value is None or value == "":
+        return []
+    if isinstance(value, list):
+        return value
+    if isinstance(value, tuple):
+        return list(value)
+    return [item.strip() for item in str(value).split(",") if item.strip()]
 
 
 def money(value):
@@ -125,8 +140,8 @@ class StaffDialog(QDialog):
         })
         password = self.password_edit.text().strip()
         if password:
-            result["password"] = password
             result["password_hash"] = hash_password(password)
+            result.pop("password", None)
         return result
 
 
@@ -277,6 +292,53 @@ class VoucherDialog(QDialog):
         }
 
 
+class CustomerDialog(QDialog):
+    def __init__(self, parent=None, customer_data=None):
+        super().__init__(parent)
+        self.customer_data = customer_data or {}
+        self.setWindowTitle("Khách hàng")
+
+        self.id_edit = QLineEdit(as_text(self.customer_data.get("id")))
+        self.id_edit.setReadOnly(True)
+        self.name_edit = QLineEdit(as_text(self.customer_data.get("name")))
+        self.phone_edit = QLineEdit(as_text(self.customer_data.get("phone")))
+        self.email_edit = QLineEdit(as_text(self.customer_data.get("email")))
+        self.address_edit = QLineEdit(as_text(self.customer_data.get("address")))
+
+        self.status_combo = QComboBox()
+        self.status_combo.addItems(["active", "inactive"])
+        status_index = self.status_combo.findText(as_text(self.customer_data.get("status")) or "active")
+        self.status_combo.setCurrentIndex(max(0, status_index))
+
+        form = QFormLayout()
+        form.addRow("Mã KH:", self.id_edit)
+        form.addRow("Họ tên:", self.name_edit)
+        form.addRow("SĐT:", self.phone_edit)
+        form.addRow("Email:", self.email_edit)
+        form.addRow("Địa chỉ:", self.address_edit)
+        form.addRow("Trạng thái:", self.status_combo)
+
+        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
+        buttons.accepted.connect(self.accept)
+        buttons.rejected.connect(self.reject)
+
+        layout = QVBoxLayout(self)
+        layout.addLayout(form)
+        layout.addWidget(buttons)
+
+    def data(self):
+        result = dict(self.customer_data)
+        result.update({
+            "id": self.id_edit.text().strip(),
+            "name": self.name_edit.text().strip(),
+            "phone": self.phone_edit.text().strip(),
+            "email": self.email_edit.text().strip(),
+            "address": self.address_edit.text().strip(),
+            "status": self.status_combo.currentText(),
+        })
+        return result
+
+
 class AdminWindow(QMainWindow):
     def __init__(self, current_user: dict | None = None):
         super().__init__()
@@ -289,16 +351,20 @@ class AdminWindow(QMainWindow):
         self.services_data = {"services": [], "extra_services": []}
         self.sub_services = []
         self.vouchers = []
+        self.customers_raw = []
 
         self.hr_rows = []
+        self.customer_rows = []
         self.service_rows = []
         self.sub_service_rows = []
         self.voucher_rows = []
         self.dashboard_order_rows = []
         self.selected_staff_id = ""
+        self.selected_customer_id = ""
         self.selected_service_id = ""
         self.selected_sub_service_id = ""
         self.selected_voucher_code = ""
+        self.customer_page_index = -1
 
         admin_ui_path = UI_DIR / "admin.ui"
         if not admin_ui_path.exists():
@@ -307,9 +373,11 @@ class AdminWindow(QMainWindow):
 
         uic.loadUi(str(admin_ui_path), self)
         self.setWindowTitle("411+ Lab - Giao diện quản trị")
+        apply_main_window_size(self)
 
         self.fix_sidebar_background()
         self.ensure_missing_action_buttons()
+        self.ensure_customer_management_page()
         self.polish_sidebar_buttons()
         self.load_data()
         self.setup_tables()
@@ -352,7 +420,7 @@ class AdminWindow(QMainWindow):
         self.fix_sidebar_background()
 
     def polish_sidebar_buttons(self):
-        nav_buttons = ["pushButtonOverview", "pushButtonHR", "pushButtonService", "btnSubService", "btnVoucher"]
+        nav_buttons = ["pushButtonOverview", "pushButtonHR", "pushButtonService", "btnSubService", "btnVoucher", "btnCustomer"]
         normal_style = """
             QPushButton {
                 background-color: transparent;
@@ -532,6 +600,73 @@ class AdminWindow(QMainWindow):
 
         self.btnAdminLogout = button
 
+    def ensure_customer_management_page(self):
+        if self.customer_page_index >= 0 or not hasattr(self, "stackedWidget_main"):
+            return
+
+        page = QWidget()
+        page.setObjectName("pageCustomers")
+        page_layout = QVBoxLayout(page)
+        page_layout.setContentsMargins(18, 18, 18, 18)
+        page_layout.setSpacing(12)
+
+        title = QLabel("Quản lý khách hàng")
+        title.setObjectName("lblCustomerPageTitle")
+        title.setStyleSheet("font-size: 18pt; font-weight: 800; color: #4A3329;")
+        page_layout.addWidget(title)
+
+        action_layout = QHBoxLayout()
+        self.customer_search_input = QLineEdit()
+        self.customer_search_input.setObjectName("customer_search_input")
+        self.customer_search_input.setPlaceholderText("Tìm theo mã, họ tên, SĐT hoặc email")
+        action_layout.addWidget(self.customer_search_input, 1)
+
+        self.customer_add_btn = QPushButton("Thêm")
+        self.customer_add_btn.setObjectName("customer_add_btn")
+        self.customer_edit_btn = QPushButton("Sửa")
+        self.customer_edit_btn.setObjectName("customer_edit_btn")
+        self.customer_delete_btn = QPushButton("Xóa/khóa")
+        self.customer_delete_btn.setObjectName("customer_delete_btn")
+        self.customer_refresh_btn = QPushButton("Làm mới")
+        self.customer_refresh_btn.setObjectName("customer_refresh_btn")
+
+        for button in (
+            self.customer_add_btn,
+            self.customer_edit_btn,
+            self.customer_delete_btn,
+            self.customer_refresh_btn,
+        ):
+            button.setMinimumHeight(36)
+            action_layout.addWidget(button)
+
+        page_layout.addLayout(action_layout)
+
+        self.customer_table = QTableWidget()
+        self.customer_table.setObjectName("customer_table")
+        page_layout.addWidget(self.customer_table, 1)
+
+        self.customer_page_index = self.stackedWidget_main.addWidget(page)
+        self.create_customer_sidebar_button()
+
+    def create_customer_sidebar_button(self):
+        if hasattr(self, "btnCustomer"):
+            return
+
+        sidebar = getattr(self, "frame_sidebar", self)
+        button = QPushButton("Khách hàng", sidebar)
+        button.setObjectName("btnCustomer")
+        button.setCursor(Qt.CursorShape.PointingHandCursor)
+        button.setMinimumHeight(46)
+
+        layout = getattr(self, "verticalLayout_2", None)
+        if layout is not None:
+            insert_index = max(0, layout.count() - 2)
+            layout.insertWidget(insert_index, button)
+        else:
+            button.show()
+
+        self.btnCustomer = button
+
     def create_button_if_missing(self, object_name, text, anchor_name, dx=0, dy=44):
         if hasattr(self, object_name):
             return
@@ -553,9 +688,10 @@ class AdminWindow(QMainWindow):
         self.services_data = data_store.load_services()
         self.sub_services = read_json(SUB_SERVICES_PATH, [])
         self.vouchers = data_store.load_vouchers()
+        self.customers_raw = data_store.load_customers()
 
     def setup_tables(self):
-        for table_name in ("table_recent_orders", "hr_table", "service_table", "tableSubServices", "tableVouchers"):
+        for table_name in ("table_recent_orders", "hr_table", "service_table", "tableSubServices", "tableVouchers", "customer_table"):
             table = getattr(self, table_name, None)
             if table is None:
                 continue
@@ -569,7 +705,7 @@ class AdminWindow(QMainWindow):
             table.setEditTriggers(table.EditTrigger.NoEditTriggers)
 
     def polish_table_geometry(self):
-        for table_name in ("hr_table", "service_table", "tableSubServices", "tableVouchers", "table_recent_orders"):
+        for table_name in ("hr_table", "service_table", "tableSubServices", "tableVouchers", "table_recent_orders", "customer_table"):
             table = getattr(self, table_name, None)
             if table is None or table.parent() is None:
                 continue
@@ -587,6 +723,8 @@ class AdminWindow(QMainWindow):
             "btnSubService": 3,
             "btnVoucher": 4,
         }
+        if self.customer_page_index >= 0:
+            page_buttons["btnCustomer"] = self.customer_page_index
         for button_name, index in page_buttons.items():
             button = getattr(self, button_name, None)
             if button is not None:
@@ -613,6 +751,10 @@ class AdminWindow(QMainWindow):
         self.connect_if_exists("btnNewVoucher", self.add_voucher)
         self.connect_if_exists("btnUpdateVoucher", self.edit_selected_voucher)
         self.connect_if_exists("btnDeleteVoucher", self.delete_selected_voucher)
+        self.connect_if_exists("customer_add_btn", self.add_customer)
+        self.connect_if_exists("customer_edit_btn", self.edit_selected_customer)
+        self.connect_if_exists("customer_delete_btn", self.delete_selected_customer)
+        self.connect_if_exists("customer_refresh_btn", self.refresh_customers)
 
         if hasattr(self, "txt_search_dashboard"):
             self.txt_search_dashboard.textChanged.connect(self.refresh_dashboard)
@@ -637,6 +779,10 @@ class AdminWindow(QMainWindow):
             self.tableSubServices.itemSelectionChanged.connect(self.on_sub_service_selected)
         if hasattr(self, "tableVouchers"):
             self.tableVouchers.itemSelectionChanged.connect(self.on_voucher_selected)
+        if hasattr(self, "customer_search_input"):
+            self.customer_search_input.textChanged.connect(self.refresh_customers)
+        if hasattr(self, "customer_table"):
+            self.customer_table.itemSelectionChanged.connect(self.on_customer_selected)
 
     def connect_if_exists(self, button_name, handler):
         button = getattr(self, button_name, None)
@@ -650,8 +796,15 @@ class AdminWindow(QMainWindow):
         self.polish_table_geometry()
 
     def set_active_nav(self, index):
-        buttons = ["pushButtonOverview", "pushButtonHR", "pushButtonService", "btnSubService", "btnVoucher"]
-        for button_index, button_name in enumerate(buttons):
+        buttons = [
+            ("pushButtonOverview", 0),
+            ("pushButtonHR", 1),
+            ("pushButtonService", 2),
+            ("btnSubService", 3),
+            ("btnVoucher", 4),
+            ("btnCustomer", self.customer_page_index),
+        ]
+        for button_name, button_index in buttons:
             button = getattr(self, button_name, None)
             if button is not None:
                 button.setProperty("active", button_index == index)
@@ -667,6 +820,7 @@ class AdminWindow(QMainWindow):
         self.refresh_services()
         self.refresh_sub_services()
         self.refresh_vouchers()
+        self.refresh_customers()
         self.polish_table_geometry()
 
     def refresh_dashboard(self):
@@ -692,6 +846,206 @@ class AdminWindow(QMainWindow):
         if not query:
             return orders
         return [order for order in orders if query in " ".join([as_text(order.get("id")), as_text(order.get("customer_name")), as_text(order.get("customer_phone")), as_text(order.get("status"))]).lower()]
+
+    def normalize_customer(self, customer):
+        return {
+            "id": as_text(customer.get("id") or customer.get("MaKH")),
+            "name": as_text(customer.get("name") or customer.get("HoTen")),
+            "phone": as_text(customer.get("phone") or customer.get("SoDienThoai")),
+            "email": as_text(customer.get("email") or customer.get("Email")),
+            "address": as_text(customer.get("address") or customer.get("DiaChi")),
+            "status": as_text(customer.get("status") or customer.get("TrangThai") or "active"),
+            "raw": customer,
+        }
+
+    def customer_to_raw(self, customer, old_raw=None):
+        raw = dict(old_raw or {})
+        raw.update({
+            "MaKH": as_text(customer.get("id")),
+            "HoTen": as_text(customer.get("name")),
+            "SoDienThoai": as_text(customer.get("phone")),
+            "Email": as_text(customer.get("email")),
+            "DiaChi": as_text(customer.get("address")),
+            "TrangThai": as_text(customer.get("status")) or "active",
+        })
+        if customer.get("password_hash"):
+            raw["password_hash"] = as_text(customer.get("password_hash"))
+        return raw
+
+    def next_customer_id(self):
+        return data_store.next_id("KH", [customer.get("MaKH") for customer in self.customers_raw])
+
+    def customer_order_counts(self):
+        counts = {}
+        for order in self.orders_data.get("orders", []):
+            customer_id = as_text(order.get("customer_id"))
+            if customer_id:
+                counts[customer_id] = counts.get(customer_id, 0) + 1
+        return counts
+
+    def refresh_customers(self):
+        query = self.line_text("customer_search_input").lower().strip()
+        order_counts = self.customer_order_counts()
+        filtered = []
+        rows = []
+
+        for raw_customer in self.customers_raw:
+            customer = self.normalize_customer(raw_customer)
+            searchable = " ".join([
+                customer["id"],
+                customer["name"],
+                customer["phone"],
+                customer["email"],
+            ]).lower()
+            if query and query not in searchable:
+                continue
+
+            filtered.append(customer)
+            rows.append([
+                customer["id"],
+                customer["name"],
+                customer["phone"],
+                customer["email"],
+                customer["address"],
+                customer["status"],
+                str(order_counts.get(customer["id"], 0)),
+            ])
+
+        self.customer_rows = filtered
+        self.fill_table("customer_table", ["Mã KH", "Họ tên", "SĐT", "Email", "Địa chỉ", "Trạng thái", "Số đơn"], rows)
+        self.selected_customer_id = ""
+        self.update_customer_action_buttons()
+
+    def update_customer_action_buttons(self):
+        has_selection = bool(self.selected_customer_id)
+        if hasattr(self, "customer_edit_btn"):
+            self.customer_edit_btn.setEnabled(has_selection)
+        if hasattr(self, "customer_delete_btn"):
+            self.customer_delete_btn.setEnabled(has_selection)
+
+    def on_customer_selected(self):
+        row = self.current_row("customer_table")
+        if row < 0 or row >= len(self.customer_rows):
+            self.selected_customer_id = ""
+            self.update_customer_action_buttons()
+            return
+
+        self.selected_customer_id = as_text(self.customer_rows[row].get("id"))
+        self.update_customer_action_buttons()
+
+    def find_raw_customer(self, customer_id):
+        return next((customer for customer in self.customers_raw if as_text(customer.get("MaKH")) == customer_id), None)
+
+    def is_valid_email(self, email):
+        if not email:
+            return True
+        return re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", email) is not None
+
+    def validate_customer(self, customer, old_id=""):
+        if not customer.get("name"):
+            return "Họ tên khách hàng không được bỏ trống."
+        if not customer.get("phone"):
+            return "Số điện thoại khách hàng không được bỏ trống."
+        if customer.get("email") and not self.is_valid_email(customer.get("email")):
+            return "Email không hợp lệ."
+
+        for raw_customer in self.customers_raw:
+            normalized = self.normalize_customer(raw_customer)
+            if old_id and normalized["id"] == old_id:
+                continue
+            if normalized["phone"] == customer.get("phone"):
+                return "Số điện thoại khách hàng đã tồn tại."
+            if customer.get("email") and normalized["email"].lower() == customer.get("email").lower():
+                return "Email khách hàng đã tồn tại."
+        return ""
+
+    def add_customer(self):
+        customer = {
+            "id": self.next_customer_id(),
+            "status": "active",
+        }
+        dialog = CustomerDialog(self, customer)
+        if dialog.exec() != QDialog.DialogCode.Accepted:
+            return
+
+        customer = dialog.data()
+        error = self.validate_customer(customer)
+        if error:
+            QMessageBox.warning(self, "Khách hàng", error)
+            return
+
+        self.customers_raw.append(self.customer_to_raw(customer))
+        data_store.save_customers(self.customers_raw)
+        self.load_data()
+        self.refresh_customers()
+        self.refresh_dashboard()
+        QMessageBox.information(self, "Khách hàng", "Đã thêm khách hàng.")
+
+    def edit_selected_customer(self):
+        raw_customer = self.find_raw_customer(self.selected_customer_id)
+        if raw_customer is None:
+            QMessageBox.information(self, "Khách hàng", "Vui lòng chọn khách hàng cần sửa.")
+            return
+
+        old_id = as_text(raw_customer.get("MaKH"))
+        customer = self.normalize_customer(raw_customer)
+        dialog = CustomerDialog(self, customer)
+        if dialog.exec() != QDialog.DialogCode.Accepted:
+            return
+
+        updated = dialog.data()
+        updated["id"] = old_id
+        if raw_customer.get("password_hash"):
+            updated["password_hash"] = as_text(raw_customer.get("password_hash"))
+        error = self.validate_customer(updated, old_id=old_id)
+        if error:
+            QMessageBox.warning(self, "Khách hàng", error)
+            return
+
+        new_raw = self.customer_to_raw(updated, old_raw=raw_customer)
+        raw_customer.clear()
+        raw_customer.update(new_raw)
+        data_store.save_customers(self.customers_raw)
+        self.load_data()
+        self.selected_customer_id = old_id
+        self.refresh_customers()
+        self.refresh_dashboard()
+        QMessageBox.information(self, "Khách hàng", "Đã cập nhật khách hàng.")
+
+    def delete_selected_customer(self):
+        raw_customer = self.find_raw_customer(self.selected_customer_id)
+        if raw_customer is None:
+            QMessageBox.information(self, "Khách hàng", "Vui lòng chọn khách hàng cần xóa/khóa.")
+            return
+
+        customer = self.normalize_customer(raw_customer)
+        reply = QMessageBox.question(
+            self,
+            "Xóa/khóa khách hàng",
+            f"Bạn có chắc muốn xóa/khóa khách hàng {customer['name']}?"
+        )
+        if reply != QMessageBox.StandardButton.Yes:
+            return
+
+        order_count = self.customer_order_counts().get(customer["id"], 0)
+        if order_count:
+            raw_customer["TrangThai"] = "inactive"
+            QMessageBox.warning(
+                self,
+                "Khách hàng đã có đơn",
+                "Khách hàng đã có đơn, không thể xóa để tránh mất lịch sử. Đã chuyển trạng thái sang inactive."
+            )
+        else:
+            self.customers_raw = [
+                item for item in self.customers_raw
+                if as_text(item.get("MaKH")) != customer["id"]
+            ]
+
+        data_store.save_customers(self.customers_raw)
+        self.load_data()
+        self.selected_customer_id = ""
+        self.refresh_customers()
+        self.refresh_dashboard()
 
     def show_order_detail_from_dashboard(self, row: int, column: int = 0):
         if row < 0 or row >= len(self.dashboard_order_rows):
@@ -759,8 +1113,9 @@ class AdminWindow(QMainWindow):
             f"Phương thức thanh toán: {as_text(order.get('payment_method'))}",
             f"Hình thức gửi/nhận: {as_text(order.get('delivery_type'))}",
             f"Voucher: {as_text(order.get('voucher'))}",
+            f"Tạm tính: {money(order.get('subtotal'))}",
             f"Giảm giá: {money(order.get('discount'))}",
-            f"Tổng tiền: {money(order.get('total'))}",
+            f"Tổng thanh toán: {money(order.get('total'))}",
             f"Link ảnh: {as_text(order.get('drive_link'))}",
             f"Ghi chú: {as_text(order.get('note'))}",
             "",
@@ -773,8 +1128,7 @@ class AdminWindow(QMainWindow):
             return "\n".join(lines)
 
         for index, film in enumerate(films, start=1):
-            extra_names = film.get("extra_service_names", []) if isinstance(film.get("extra_service_names"), list) else []
-            extra_text = ", ".join(as_text(name) for name in extra_names if as_text(name)) or "Không"
+            extra_text = self.format_extra_services(film)
             negative_text = "Có" if film.get("receive_negative") else "Không"
             lines.extend([
                 "",
@@ -790,6 +1144,32 @@ class AdminWindow(QMainWindow):
                 f"   Ghi chú: {as_text(film.get('note'))}",
             ])
         return "\n".join(lines)
+
+    def format_extra_services(self, film: dict) -> str:
+        names = [as_text(name).strip() for name in as_list(film.get("extra_service_names")) if as_text(name).strip()]
+        if names:
+            return ", ".join(names)
+
+        extra_ids = as_list(
+            film.get("extra_service_ids")
+            or film.get("sub_service_ids")
+            or film.get("extra_services")
+            or film.get("sub_services")
+            or film.get("service_extras")
+            or film.get("MaDVCTs")
+            or film.get("MaDVCT")
+        )
+        if extra_ids:
+            extra_by_id = {
+                as_text(service.get("MaDVCT") or service.get("id")): as_text(service.get("TenDVCT") or service.get("name"))
+                for service in self.sub_services
+            }
+            names = [extra_by_id.get(as_text(extra_id), "") for extra_id in extra_ids]
+            names = [name for name in names if name]
+            if names:
+                return ", ".join(names)
+
+        return "Không"
 
     def normalize_role(self, role):
         role = as_text(role).lower().strip()
@@ -862,7 +1242,7 @@ class AdminWindow(QMainWindow):
         if dialog.exec() != QDialog.DialogCode.Accepted:
             return
         staff = dialog.data()
-        if not staff.get("password"):
+        if not staff.get("password_hash") and not staff.get("password"):
             QMessageBox.warning(self, "Nhân sự", "Mật khẩu không được bỏ trống khi thêm mới.")
             return
         error = self.validate_staff(staff)
@@ -1344,7 +1724,7 @@ class AdminWindow(QMainWindow):
         from login_window import LoginWindow
 
         self.login_window = LoginWindow()
-        self.login_window.show()
+        open_window_with_geometry(self, self.login_window, mode="auth", transfer=False)
         self.close()
 
 

@@ -3,6 +3,7 @@ from pathlib import Path
 
 from PyQt6 import uic
 from PyQt6.QtCore import Qt, QDate, QTimer
+from PyQt6.QtGui import QAction
 from PyQt6.QtWidgets import (
     QApplication,
     QMainWindow,
@@ -18,9 +19,11 @@ from PyQt6.QtWidgets import (
     QLabel,
     QPlainTextEdit,
     QTableWidgetItem,
+    QMenu,
 )
 
 import data_store
+from ui_utils import apply_main_window_size, open_window_with_geometry
 
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -68,6 +71,24 @@ def film_extra_service_names(film: dict) -> list:
 
         if text:
             names.append(text)
+
+    if not names:
+        extra_ids = as_list(
+            film.get("extra_service_ids")
+            or film.get("sub_service_ids")
+            or film.get("extra_services")
+            or film.get("sub_services")
+            or film.get("service_extras")
+            or film.get("MaDVCTs")
+            or film.get("MaDVCT")
+        )
+        if extra_ids:
+            extra_services = load_services().get("extra_services", [])
+            extra_by_id = {as_text(service.get("id")): as_text(service.get("name")) for service in extra_services}
+            for extra_id in extra_ids:
+                extra_name = extra_by_id.get(as_text(extra_id))
+                if extra_name:
+                    names.append(extra_name)
 
     return names
 
@@ -414,6 +435,7 @@ class StaffWindow(QMainWindow):
             raise FileNotFoundError(staff_ui_path)
 
         uic.loadUi(str(staff_ui_path), self)
+        apply_main_window_size(self)
 
         self.current_user = current_user
         self.current_customer = None
@@ -547,8 +569,38 @@ class StaffWindow(QMainWindow):
         self.tableQueue.setEditTriggers(self.tableQueue.EditTrigger.NoEditTriggers)
         self.tableDeliveryOrder.setEditTriggers(self.tableDeliveryOrder.EditTrigger.NoEditTriggers)
 
+        self.tableWidget.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        self.tableWidget.customContextMenuRequested.connect(self.show_receive_order_context_menu)
+        self.setup_receive_waiting_order_actions()
+
         self.set_readonly_fields()
         self.reset_receive_form()
+
+    def setup_receive_waiting_order_actions(self):
+        if hasattr(self, "btnViewWaitingOrderDetail") and hasattr(self, "btnConfirmWaitingOrder"):
+            return
+
+        parent = self.tableWidget.parent()
+        layout = parent.layout() if parent is not None else None
+        if layout is None:
+            return
+
+        action_layout = QHBoxLayout()
+        action_layout.addStretch(1)
+
+        self.btnViewWaitingOrderDetail = QPushButton("Xem chi tiết")
+        self.btnViewWaitingOrderDetail.setObjectName("btnViewWaitingOrderDetail")
+        self.btnViewWaitingOrderDetail.setToolTip("Xem chi tiết đơn chờ tiếp nhận đang chọn.")
+        self.btnViewWaitingOrderDetail.clicked.connect(self.show_selected_waiting_order_detail)
+
+        self.btnConfirmWaitingOrder = QPushButton("Tiếp nhận đơn")
+        self.btnConfirmWaitingOrder.setObjectName("btnConfirmWaitingOrder")
+        self.btnConfirmWaitingOrder.setToolTip("Xác nhận tiếp nhận đơn chờ đang chọn.")
+        self.btnConfirmWaitingOrder.clicked.connect(self.receive_selected_waiting_order)
+
+        action_layout.addWidget(self.btnViewWaitingOrderDetail)
+        action_layout.addWidget(self.btnConfirmWaitingOrder)
+        layout.addLayout(action_layout)
 
     def setup_receive_datetime_timer(self):
         self.receive_datetime_timer = QTimer(self)
@@ -679,7 +731,7 @@ class StaffWindow(QMainWindow):
         if hasattr(self, "btnPrintBarcode"):
             self.btnPrintBarcode.clicked.connect(self.print_barcode_placeholder)
 
-        self.tableWidget.cellDoubleClicked.connect(self.confirm_receive_online_order)
+        self.tableWidget.cellDoubleClicked.connect(self.show_receive_waiting_order_detail)
 
         self.btnSearch.clicked.connect(self.load_my_orders)
         self.btnRefresh.clicked.connect(self.reset_my_order_filters)
@@ -731,7 +783,7 @@ class StaffWindow(QMainWindow):
         from login_window import LoginWindow
 
         self.next_window = LoginWindow()
-        self.next_window.show()
+        open_window_with_geometry(self, self.next_window, mode="auth", transfer=False)
         self.close()
 
     def search_customer(self):
@@ -886,6 +938,7 @@ class StaffWindow(QMainWindow):
                 "payment_method": "",
                 "delivery_type": "Tại lab",
                 "voucher": "",
+                "subtotal": total,
                 "discount": 0,
                 "total": total,
                 "drive_link": "",
@@ -1015,6 +1068,43 @@ class StaffWindow(QMainWindow):
         self.load_my_orders()
         self.load_processing_films()
 
+    def receive_selected_waiting_order(self):
+        row = self.tableWidget.currentRow()
+        if row < 0 or row >= len(self.receive_order_rows):
+            QMessageBox.warning(self, "Tiếp nhận đơn", "Vui lòng chọn một đơn chờ tiếp nhận.")
+            return
+
+        self.confirm_receive_online_order(row, 0)
+
+    def show_selected_waiting_order_detail(self):
+        row = self.tableWidget.currentRow()
+        if row < 0 or row >= len(self.receive_order_rows):
+            QMessageBox.warning(self, "Xem chi tiết", "Vui lòng chọn một đơn chờ tiếp nhận.")
+            return
+
+        self.show_receive_waiting_order_detail(row, 0)
+
+    def show_receive_order_context_menu(self, position):
+        row = self.tableWidget.rowAt(position.y())
+        if row < 0 or row >= len(self.receive_order_rows):
+            return
+
+        self.tableWidget.selectRow(row)
+        menu = QMenu(self)
+        view_action = QAction("Xem chi tiết", self)
+        receive_action = QAction("Tiếp nhận đơn này", self)
+        view_action.triggered.connect(lambda: self.show_receive_waiting_order_detail(row, 0))
+        receive_action.triggered.connect(lambda: self.confirm_receive_online_order(row, 0))
+        menu.addAction(view_action)
+        menu.addAction(receive_action)
+        menu.exec(self.tableWidget.viewport().mapToGlobal(position))
+
+    def show_receive_waiting_order_detail(self, row: int, column: int = 0):
+        if row < 0 or row >= len(self.receive_order_rows):
+            return
+
+        self.show_order_summary(self.receive_order_rows[row], "Chi tiết đơn chờ tiếp nhận")
+
     def load_my_orders(self):
         orders_data = load_orders()
         orders = orders_data["orders"]
@@ -1129,7 +1219,9 @@ class StaffWindow(QMainWindow):
             f"Hình thức: {as_text(order.get('delivery_type'))}",
             f"Trạng thái đơn: {as_text(order.get('status'))}",
             f"Thanh toán: {as_text(order.get('payment_status'))}",
-            f"Tổng tiền: {money(as_int(order.get('total')))}",
+            f"Tạm tính: {money(as_int(order.get('subtotal'), sum(as_int(film.get('price')) for film in films)))}",
+            f"Giảm giá: {money(as_int(order.get('discount')))}",
+            f"Tổng thanh toán: {money(as_int(order.get('total')))}",
             f"Ghi chú: {as_text(order.get('note'))}",
             "",
             "Danh sách film:",
@@ -1247,6 +1339,18 @@ class StaffWindow(QMainWindow):
         self.txtTechnician.clear()
         self.txtNote.clear()
 
+    def is_valid_film_status_transition(self, current_status: str, new_status: str) -> bool:
+        status_flow = ["Chờ tráng", "Đang tráng", "Đang scan", "Hoàn thành"]
+        current_status = as_text(current_status)
+        new_status = as_text(new_status)
+
+        if current_status == new_status:
+            return True
+        if current_status not in status_flow or new_status not in status_flow:
+            return False
+
+        return status_flow.index(new_status) == status_flow.index(current_status) + 1
+
     def update_current_film(self):
         if not self.selected_processing_film:
             QMessageBox.warning(self, "Chưa chọn film", "Vui lòng chọn một cuộn film.")
@@ -1254,10 +1358,23 @@ class StaffWindow(QMainWindow):
 
         order_id = self.selected_processing_film["order"].get("id")
         film_id = self.selected_processing_film["film"].get("id")
+        current_status = as_text(self.selected_processing_film["film"].get("status"))
 
         new_status = self.cbProcessStatus.currentText()
         drive_link = self.txtDriveLink.text().strip()
         note = self.txtNote.toPlainText().strip()
+
+        if not self.is_valid_film_status_transition(current_status, new_status):
+            QMessageBox.warning(
+                self,
+                "Trạng thái không hợp lệ",
+                "Không thể chuyển trạng thái film sai thứ tự.\n"
+                "Quy trình hợp lệ: Chờ tráng -> Đang tráng -> Đang scan -> Hoàn thành."
+            )
+            status_index = self.cbProcessStatus.findText(current_status)
+            if status_index >= 0:
+                self.cbProcessStatus.setCurrentIndex(status_index)
+            return
 
         if new_status in ["Đang scan", "Hoàn thành"] and not drive_link:
             QMessageBox.warning(

@@ -10,7 +10,9 @@
         "ThanhTien": 110000,
         "TrangThaiXuLy": "Hoàn thành",
         "LinkAnhChiTiet": "https://images.411lab.vn/scans/DH001_CTF001.jpg",
-        "NhanAmBan": 0
+        "NhanAmBan": 0,
+        "MaDVCTs": [],
+        "TenDVCTs": []
     },
     {
         "MaChiTietFilm": "CTF002",
@@ -23,7 +25,9 @@
         "ThanhTien": 120000,
         "TrangThaiXuLy": "Hoàn thành",
         "LinkAnhChiTiet": "https://images.411lab.vn/scans/DH001_CTF002.jpg",
-        "NhanAmBan": 0
+        "NhanAmBan": 0,
+        "MaDVCTs": [],
+        "TenDVCTs": []
     },
     {
         "MaChiTietFilm": "CTF003",
@@ -36,7 +40,9 @@
         "ThanhTien": 50000,
         "TrangThaiXuLy": "Hoàn thành",
         "LinkAnhChiTiet": "https://images.411lab.vn/scans/DH001_CTF003.jpg",
-        "NhanAmBan": 0
+        "NhanAmBan": 0,
+        "MaDVCTs": [],
+        "TenDVCTs": []
     },
     {
         "MaChiTietFilm": "CTF004",
@@ -49,7 +55,9 @@
         "ThanhTien": 80000,
         "TrangThaiXuLy": "Hoàn thành",
         "LinkAnhChiTiet": "https://images.411lab.vn/scans/DH002_CTF004.jpg",
-        "NhanAmBan": 1
+        "NhanAmBan": 1,
+        "MaDVCTs": [],
+        "TenDVCTs": []
     },
     {
         "MaChiTietFilm": "CTF005",
@@ -62,7 +70,9 @@
         "ThanhTien": 115000,
         "TrangThaiXuLy": "Hoàn thành",
         "LinkAnhChiTiet": "https://images.411lab.vn/scans/DH002_CTF005.jpg",
-        "NhanAmBan": 1
+        "NhanAmBan": 1,
+        "MaDVCTs": [],
+        "TenDVCTs": []
     },
     {
         "MaChiTietFilm": "CTF006",
@@ -75,7 +85,9 @@
         "ThanhTien": 170000,
         "TrangThaiXuLy": "Hoàn thành",
         "LinkAnhChiTiet": "https://images.411lab.vn/scans/DH002_CTF006.jpg",
-        "NhanAmBan": 0
+        "NhanAmBan": 0,
+        "MaDVCTs": [],
+        "TenDVCTs": []
     },
     {
         "MaChiTietFilm": "CTF007",
@@ -88,7 +100,9 @@
         "ThanhTien": 85000,
         "TrangThaiXuLy": "Chờ tráng",
         "LinkAnhChiTiet": null,
-        "NhanAmBan": 0
+        "NhanAmBan": 0,
+        "MaDVCTs": [],
+        "TenDVCTs": []
     },
     {
         "MaChiTietFilm": "CTF008",
@@ -101,7 +115,9 @@
         "ThanhTien": 60000,
         "TrangThaiXuLy": "Chờ tráng",
         "LinkAnhChiTiet": null,
-        "NhanAmBan": 0
+        "NhanAmBan": 0,
+        "MaDVCTs": [],
+        "TenDVCTs": []
     },
     {
         "MaChiTietFilm": "CTF009",
@@ -114,7 +130,9 @@
         "ThanhTien": 105000,
         "TrangThaiXuLy": "Chờ tráng",
         "LinkAnhChiTiet": null,
-        "NhanAmBan": 0
+        "NhanAmBan": 0,
+        "MaDVCTs": [],
+        "TenDVCTs": []
     },
     {
         "MaChiTietFilm": "CTF010",
@@ -127,7 +145,9 @@
         "ThanhTien": 55000,
         "TrangThaiXuLy": "Chờ tráng",
         "LinkAnhChiTiet": null,
-        "NhanAmBan": 0
+        "NhanAmBan": 0,
+        "MaDVCTs": [],
+        "TenDVCTs": []
     },
     {
         "MaChiTietFilm": "CTF011",
@@ -140,7 +160,9 @@
         "ThanhTien": 110000,
         "TrangThaiXuLy": "Chờ tráng",
         "LinkAnhChiTiet": null,
-        "NhanAmBan": 0
+        "NhanAmBan": 0,
+        "MaDVCTs": [],
+        "TenDVCTs": []
     },
     {
         "MaChiTietFilm": "CTF012",
@@ -153,7 +175,9 @@
         "ThanhTien": 120000,
         "TrangThaiXuLy": "Chờ tráng",
         "LinkAnhChiTiet": null,
-        "NhanAmBan": 1
+        "NhanAmBan": 1,
+        "MaDVCTs": [],
+        "TenDVCTs": []
     },
     {
         "MaChiTietFilm": "CTF013",
@@ -166,7 +190,9 @@
         "ThanhTien": 55000,
         "TrangThaiXuLy": "Đang tráng",
         "LinkAnhChiTiet": null,
-        "NhanAmBan": 0
+        "NhanAmBan": 0,
+        "MaDVCTs": [],
+        "TenDVCTs": []
     },
     {
         "MaChiTietFilm": "CTF014",
@@ -179,7 +205,9 @@
         "ThanhTien": 115000,
         "TrangThaiXuLy": "Đang tráng",
         "LinkAnhChiTiet": null,
-        "NhanAmBan": 1
+        "NhanAmBan": 1,
+        "MaDVCTs": [],
+        "TenDVCTs": []
     },
     {
         "MaChiTietFilm": "CTF015",
@@ -192,7 +220,9 @@
         "ThanhTien": 105000,
         "TrangThaiXuLy": "Đang tráng",
         "LinkAnhChiTiet": null,
-        "NhanAmBan": 0
+        "NhanAmBan": 0,
+        "MaDVCTs": [],
+        "TenDVCTs": []
     },
     {
         "MaChiTietFilm": "CTF016",
@@ -205,7 +235,9 @@
         "ThanhTien": 45000,
         "TrangThaiXuLy": "Hoàn thành",
         "LinkAnhChiTiet": "https://images.411lab.vn/scans/DH006_CTF016.jpg",
-        "NhanAmBan": 0
+        "NhanAmBan": 0,
+        "MaDVCTs": [],
+        "TenDVCTs": []
     },
     {
         "MaChiTietFilm": "CTF017",
@@ -218,7 +250,9 @@
         "ThanhTien": 90000,
         "TrangThaiXuLy": "Hoàn thành",
         "LinkAnhChiTiet": "https://images.411lab.vn/scans/DH006_CTF017.jpg",
-        "NhanAmBan": 0
+        "NhanAmBan": 0,
+        "MaDVCTs": [],
+        "TenDVCTs": []
     },
     {
         "MaChiTietFilm": "CTF018",
@@ -231,7 +265,9 @@
         "ThanhTien": 140000,
         "TrangThaiXuLy": "Hoàn thành",
         "LinkAnhChiTiet": "https://images.411lab.vn/scans/DH006_CTF018.jpg",
-        "NhanAmBan": 1
+        "NhanAmBan": 1,
+        "MaDVCTs": [],
+        "TenDVCTs": []
     },
     {
         "MaChiTietFilm": "CTF019",
@@ -244,7 +280,9 @@
         "ThanhTien": 85000,
         "TrangThaiXuLy": "Đang tráng",
         "LinkAnhChiTiet": null,
-        "NhanAmBan": 1
+        "NhanAmBan": 1,
+        "MaDVCTs": [],
+        "TenDVCTs": []
     },
     {
         "MaChiTietFilm": "CTF020",
@@ -257,7 +295,9 @@
         "ThanhTien": 50000,
         "TrangThaiXuLy": "Đang tráng",
         "LinkAnhChiTiet": null,
-        "NhanAmBan": 1
+        "NhanAmBan": 1,
+        "MaDVCTs": [],
+        "TenDVCTs": []
     },
     {
         "MaChiTietFilm": "CTF021",
@@ -270,7 +310,9 @@
         "ThanhTien": 80000,
         "TrangThaiXuLy": "Đang tráng",
         "LinkAnhChiTiet": null,
-        "NhanAmBan": 1
+        "NhanAmBan": 1,
+        "MaDVCTs": [],
+        "TenDVCTs": []
     },
     {
         "MaChiTietFilm": "CTF022",
@@ -283,7 +325,9 @@
         "ThanhTien": 60000,
         "TrangThaiXuLy": "Đang tráng",
         "LinkAnhChiTiet": null,
-        "NhanAmBan": 1
+        "NhanAmBan": 1,
+        "MaDVCTs": [],
+        "TenDVCTs": []
     },
     {
         "MaChiTietFilm": "CTF023",
@@ -296,7 +340,9 @@
         "ThanhTien": 120000,
         "TrangThaiXuLy": "Đang tráng",
         "LinkAnhChiTiet": null,
-        "NhanAmBan": 0
+        "NhanAmBan": 0,
+        "MaDVCTs": [],
+        "TenDVCTs": []
     },
     {
         "MaChiTietFilm": "CTF024",
@@ -309,7 +355,9 @@
         "ThanhTien": 70000,
         "TrangThaiXuLy": "Đang tráng",
         "LinkAnhChiTiet": null,
-        "NhanAmBan": 1
+        "NhanAmBan": 1,
+        "MaDVCTs": [],
+        "TenDVCTs": []
     },
     {
         "MaChiTietFilm": "CTF025",
@@ -322,7 +370,9 @@
         "ThanhTien": 125000,
         "TrangThaiXuLy": "Chờ tráng",
         "LinkAnhChiTiet": null,
-        "NhanAmBan": 1
+        "NhanAmBan": 1,
+        "MaDVCTs": [],
+        "TenDVCTs": []
     },
     {
         "MaChiTietFilm": "CTF026",
@@ -335,7 +385,9 @@
         "ThanhTien": 45000,
         "TrangThaiXuLy": "Chờ tráng",
         "LinkAnhChiTiet": null,
-        "NhanAmBan": 1
+        "NhanAmBan": 1,
+        "MaDVCTs": [],
+        "TenDVCTs": []
     },
     {
         "MaChiTietFilm": "CTF027",
@@ -348,7 +400,9 @@
         "ThanhTien": 170000,
         "TrangThaiXuLy": "Chờ tráng",
         "LinkAnhChiTiet": null,
-        "NhanAmBan": 0
+        "NhanAmBan": 0,
+        "MaDVCTs": [],
+        "TenDVCTs": []
     },
     {
         "MaChiTietFilm": "CTF028",
@@ -361,7 +415,9 @@
         "ThanhTien": 70000,
         "TrangThaiXuLy": "Hoàn thành",
         "LinkAnhChiTiet": "https://images.411lab.vn/scans/DH010_CTF028.jpg",
-        "NhanAmBan": 0
+        "NhanAmBan": 0,
+        "MaDVCTs": [],
+        "TenDVCTs": []
     },
     {
         "MaChiTietFilm": "CTF029",
@@ -374,7 +430,9 @@
         "ThanhTien": 120000,
         "TrangThaiXuLy": "Hoàn thành",
         "LinkAnhChiTiet": "https://images.411lab.vn/scans/DH010_CTF029.jpg",
-        "NhanAmBan": 0
+        "NhanAmBan": 0,
+        "MaDVCTs": [],
+        "TenDVCTs": []
     },
     {
         "MaChiTietFilm": "CTF030",
@@ -387,7 +445,9 @@
         "ThanhTien": 160000,
         "TrangThaiXuLy": "Hoàn thành",
         "LinkAnhChiTiet": "https://images.411lab.vn/scans/DH010_CTF030.jpg",
-        "NhanAmBan": 0
+        "NhanAmBan": 0,
+        "MaDVCTs": [],
+        "TenDVCTs": []
     },
     {
         "MaChiTietFilm": "CTF031",
@@ -400,7 +460,9 @@
         "ThanhTien": 115000,
         "TrangThaiXuLy": "Chờ tráng",
         "LinkAnhChiTiet": null,
-        "NhanAmBan": 1
+        "NhanAmBan": 1,
+        "MaDVCTs": [],
+        "TenDVCTs": []
     },
     {
         "MaChiTietFilm": "CTF032",
@@ -413,7 +475,9 @@
         "ThanhTien": 60000,
         "TrangThaiXuLy": "Chờ tráng",
         "LinkAnhChiTiet": null,
-        "NhanAmBan": 0
+        "NhanAmBan": 0,
+        "MaDVCTs": [],
+        "TenDVCTs": []
     },
     {
         "MaChiTietFilm": "CTF033",
@@ -426,7 +490,9 @@
         "ThanhTien": 145000,
         "TrangThaiXuLy": "Chờ tráng",
         "LinkAnhChiTiet": null,
-        "NhanAmBan": 1
+        "NhanAmBan": 1,
+        "MaDVCTs": [],
+        "TenDVCTs": []
     },
     {
         "MaChiTietFilm": "CTF034",
@@ -439,7 +505,9 @@
         "ThanhTien": 130000,
         "TrangThaiXuLy": "Hoàn thành",
         "LinkAnhChiTiet": "https://images.411lab.vn/scans/DH012_CTF034.jpg",
-        "NhanAmBan": 0
+        "NhanAmBan": 0,
+        "MaDVCTs": [],
+        "TenDVCTs": []
     },
     {
         "MaChiTietFilm": "CTF035",
@@ -452,7 +520,9 @@
         "ThanhTien": 115000,
         "TrangThaiXuLy": "Hoàn thành",
         "LinkAnhChiTiet": "https://images.411lab.vn/scans/DH012_CTF035.jpg",
-        "NhanAmBan": 0
+        "NhanAmBan": 0,
+        "MaDVCTs": [],
+        "TenDVCTs": []
     },
     {
         "MaChiTietFilm": "CTF036",
@@ -465,7 +535,9 @@
         "ThanhTien": 70000,
         "TrangThaiXuLy": "Hoàn thành",
         "LinkAnhChiTiet": "https://images.411lab.vn/scans/DH012_CTF036.jpg",
-        "NhanAmBan": 1
+        "NhanAmBan": 1,
+        "MaDVCTs": [],
+        "TenDVCTs": []
     },
     {
         "MaChiTietFilm": "CTF037",
@@ -478,7 +550,9 @@
         "ThanhTien": 65000,
         "TrangThaiXuLy": "Hoàn thành",
         "LinkAnhChiTiet": "https://images.411lab.vn/scans/DH013_CTF037.jpg",
-        "NhanAmBan": 1
+        "NhanAmBan": 1,
+        "MaDVCTs": [],
+        "TenDVCTs": []
     },
     {
         "MaChiTietFilm": "CTF038",
@@ -491,7 +565,9 @@
         "ThanhTien": 115000,
         "TrangThaiXuLy": "Hoàn thành",
         "LinkAnhChiTiet": "https://images.411lab.vn/scans/DH013_CTF038.jpg",
-        "NhanAmBan": 1
+        "NhanAmBan": 1,
+        "MaDVCTs": [],
+        "TenDVCTs": []
     },
     {
         "MaChiTietFilm": "CTF039",
@@ -504,7 +580,9 @@
         "ThanhTien": 60000,
         "TrangThaiXuLy": "Hoàn thành",
         "LinkAnhChiTiet": "https://images.411lab.vn/scans/DH013_CTF039.jpg",
-        "NhanAmBan": 0
+        "NhanAmBan": 0,
+        "MaDVCTs": [],
+        "TenDVCTs": []
     },
     {
         "MaChiTietFilm": "CTF040",
@@ -517,7 +595,9 @@
         "ThanhTien": 75000,
         "TrangThaiXuLy": "Chờ tráng",
         "LinkAnhChiTiet": null,
-        "NhanAmBan": 0
+        "NhanAmBan": 0,
+        "MaDVCTs": [],
+        "TenDVCTs": []
     },
     {
         "MaChiTietFilm": "CTF041",
@@ -530,7 +610,9 @@
         "ThanhTien": 90000,
         "TrangThaiXuLy": "Chờ tráng",
         "LinkAnhChiTiet": null,
-        "NhanAmBan": 0
+        "NhanAmBan": 0,
+        "MaDVCTs": [],
+        "TenDVCTs": []
     },
     {
         "MaChiTietFilm": "CTF042",
@@ -543,7 +625,9 @@
         "ThanhTien": 95000,
         "TrangThaiXuLy": "Chờ tráng",
         "LinkAnhChiTiet": null,
-        "NhanAmBan": 0
+        "NhanAmBan": 0,
+        "MaDVCTs": [],
+        "TenDVCTs": []
     },
     {
         "MaChiTietFilm": "CTF043",
@@ -556,7 +640,9 @@
         "ThanhTien": 125000,
         "TrangThaiXuLy": "Hoàn thành",
         "LinkAnhChiTiet": "https://images.411lab.vn/scans/DH015_CTF043.jpg",
-        "NhanAmBan": 1
+        "NhanAmBan": 1,
+        "MaDVCTs": [],
+        "TenDVCTs": []
     },
     {
         "MaChiTietFilm": "CTF044",
@@ -569,7 +655,9 @@
         "ThanhTien": 145000,
         "TrangThaiXuLy": "Hoàn thành",
         "LinkAnhChiTiet": "https://images.411lab.vn/scans/DH015_CTF044.jpg",
-        "NhanAmBan": 0
+        "NhanAmBan": 0,
+        "MaDVCTs": [],
+        "TenDVCTs": []
     },
     {
         "MaChiTietFilm": "CTF045",
@@ -582,7 +670,9 @@
         "ThanhTien": 115000,
         "TrangThaiXuLy": "Hoàn thành",
         "LinkAnhChiTiet": "https://images.411lab.vn/scans/DH015_CTF045.jpg",
-        "NhanAmBan": 0
+        "NhanAmBan": 0,
+        "MaDVCTs": [],
+        "TenDVCTs": []
     },
     {
         "MaChiTietFilm": "CTF046",
@@ -595,7 +685,9 @@
         "ThanhTien": 130000,
         "TrangThaiXuLy": "Đang scan",
         "LinkAnhChiTiet": null,
-        "NhanAmBan": 1
+        "NhanAmBan": 1,
+        "MaDVCTs": [],
+        "TenDVCTs": []
     },
     {
         "MaChiTietFilm": "CTF047",
@@ -608,7 +700,9 @@
         "ThanhTien": 115000,
         "TrangThaiXuLy": "Đang scan",
         "LinkAnhChiTiet": null,
-        "NhanAmBan": 0
+        "NhanAmBan": 0,
+        "MaDVCTs": [],
+        "TenDVCTs": []
     },
     {
         "MaChiTietFilm": "CTF048",
@@ -621,7 +715,9 @@
         "ThanhTien": 150000,
         "TrangThaiXuLy": "Đang scan",
         "LinkAnhChiTiet": null,
-        "NhanAmBan": 1
+        "NhanAmBan": 1,
+        "MaDVCTs": [],
+        "TenDVCTs": []
     },
     {
         "MaChiTietFilm": "CTF049",
@@ -634,7 +730,9 @@
         "ThanhTien": 150000,
         "TrangThaiXuLy": "Đang scan",
         "LinkAnhChiTiet": null,
-        "NhanAmBan": 1
+        "NhanAmBan": 1,
+        "MaDVCTs": [],
+        "TenDVCTs": []
     },
     {
         "MaChiTietFilm": "CTF050",
@@ -647,7 +745,9 @@
         "ThanhTien": 75000,
         "TrangThaiXuLy": "Đang scan",
         "LinkAnhChiTiet": null,
-        "NhanAmBan": 1
+        "NhanAmBan": 1,
+        "MaDVCTs": [],
+        "TenDVCTs": []
     },
     {
         "MaChiTietFilm": "CTF051",
@@ -660,7 +760,9 @@
         "ThanhTien": 90000,
         "TrangThaiXuLy": "Đang scan",
         "LinkAnhChiTiet": null,
-        "NhanAmBan": 1
+        "NhanAmBan": 1,
+        "MaDVCTs": [],
+        "TenDVCTs": []
     },
     {
         "MaChiTietFilm": "CTF052",
@@ -673,7 +775,9 @@
         "ThanhTien": 65000,
         "TrangThaiXuLy": "Chờ tráng",
         "LinkAnhChiTiet": null,
-        "NhanAmBan": 0
+        "NhanAmBan": 0,
+        "MaDVCTs": [],
+        "TenDVCTs": []
     },
     {
         "MaChiTietFilm": "CTF053",
@@ -686,7 +790,9 @@
         "ThanhTien": 95000,
         "TrangThaiXuLy": "Chờ tráng",
         "LinkAnhChiTiet": null,
-        "NhanAmBan": 1
+        "NhanAmBan": 1,
+        "MaDVCTs": [],
+        "TenDVCTs": []
     },
     {
         "MaChiTietFilm": "CTF054",
@@ -699,7 +805,9 @@
         "ThanhTien": 85000,
         "TrangThaiXuLy": "Chờ tráng",
         "LinkAnhChiTiet": null,
-        "NhanAmBan": 0
+        "NhanAmBan": 0,
+        "MaDVCTs": [],
+        "TenDVCTs": []
     },
     {
         "MaChiTietFilm": "CTF055",
@@ -712,7 +820,9 @@
         "ThanhTien": 85000,
         "TrangThaiXuLy": "Đang tráng",
         "LinkAnhChiTiet": null,
-        "NhanAmBan": 0
+        "NhanAmBan": 0,
+        "MaDVCTs": [],
+        "TenDVCTs": []
     },
     {
         "MaChiTietFilm": "CTF056",
@@ -725,7 +835,9 @@
         "ThanhTien": 90000,
         "TrangThaiXuLy": "Đang tráng",
         "LinkAnhChiTiet": null,
-        "NhanAmBan": 0
+        "NhanAmBan": 0,
+        "MaDVCTs": [],
+        "TenDVCTs": []
     },
     {
         "MaChiTietFilm": "CTF057",
@@ -738,7 +850,9 @@
         "ThanhTien": 135000,
         "TrangThaiXuLy": "Đang tráng",
         "LinkAnhChiTiet": null,
-        "NhanAmBan": 0
+        "NhanAmBan": 0,
+        "MaDVCTs": [],
+        "TenDVCTs": []
     },
     {
         "MaChiTietFilm": "CTF058",
@@ -751,7 +865,9 @@
         "ThanhTien": 140000,
         "TrangThaiXuLy": "Hoàn thành",
         "LinkAnhChiTiet": "https://images.411lab.vn/scans/DH020_CTF058.jpg",
-        "NhanAmBan": 0
+        "NhanAmBan": 0,
+        "MaDVCTs": [],
+        "TenDVCTs": []
     },
     {
         "MaChiTietFilm": "CTF059",
@@ -764,7 +880,9 @@
         "ThanhTien": 65000,
         "TrangThaiXuLy": "Hoàn thành",
         "LinkAnhChiTiet": "https://images.411lab.vn/scans/DH020_CTF059.jpg",
-        "NhanAmBan": 1
+        "NhanAmBan": 1,
+        "MaDVCTs": [],
+        "TenDVCTs": []
     },
     {
         "MaChiTietFilm": "CTF060",
@@ -777,7 +895,9 @@
         "ThanhTien": 80000,
         "TrangThaiXuLy": "Hoàn thành",
         "LinkAnhChiTiet": "https://images.411lab.vn/scans/DH020_CTF060.jpg",
-        "NhanAmBan": 1
+        "NhanAmBan": 1,
+        "MaDVCTs": [],
+        "TenDVCTs": []
     },
     {
         "MaChiTietFilm": "CTF061",
@@ -790,7 +910,9 @@
         "ThanhTien": 140000,
         "TrangThaiXuLy": "Đang scan",
         "LinkAnhChiTiet": null,
-        "NhanAmBan": 1
+        "NhanAmBan": 1,
+        "MaDVCTs": [],
+        "TenDVCTs": []
     },
     {
         "MaChiTietFilm": "CTF062",
@@ -803,7 +925,9 @@
         "ThanhTien": 125000,
         "TrangThaiXuLy": "Đang scan",
         "LinkAnhChiTiet": null,
-        "NhanAmBan": 0
+        "NhanAmBan": 0,
+        "MaDVCTs": [],
+        "TenDVCTs": []
     },
     {
         "MaChiTietFilm": "CTF063",
@@ -816,7 +940,9 @@
         "ThanhTien": 95000,
         "TrangThaiXuLy": "Đang scan",
         "LinkAnhChiTiet": null,
-        "NhanAmBan": 0
+        "NhanAmBan": 0,
+        "MaDVCTs": [],
+        "TenDVCTs": []
     },
     {
         "MaChiTietFilm": "CTF064",
@@ -829,7 +955,9 @@
         "ThanhTien": 85000,
         "TrangThaiXuLy": "Đang scan",
         "LinkAnhChiTiet": null,
-        "NhanAmBan": 1
+        "NhanAmBan": 1,
+        "MaDVCTs": [],
+        "TenDVCTs": []
     },
     {
         "MaChiTietFilm": "CTF065",
@@ -842,7 +970,9 @@
         "ThanhTien": 50000,
         "TrangThaiXuLy": "Đang scan",
         "LinkAnhChiTiet": null,
-        "NhanAmBan": 1
+        "NhanAmBan": 1,
+        "MaDVCTs": [],
+        "TenDVCTs": []
     },
     {
         "MaChiTietFilm": "CTF066",
@@ -855,7 +985,9 @@
         "ThanhTien": 145000,
         "TrangThaiXuLy": "Đang scan",
         "LinkAnhChiTiet": null,
-        "NhanAmBan": 1
+        "NhanAmBan": 1,
+        "MaDVCTs": [],
+        "TenDVCTs": []
     },
     {
         "MaChiTietFilm": "CTF067",
@@ -868,7 +1000,9 @@
         "ThanhTien": 70000,
         "TrangThaiXuLy": "Đang scan",
         "LinkAnhChiTiet": null,
-        "NhanAmBan": 1
+        "NhanAmBan": 1,
+        "MaDVCTs": [],
+        "TenDVCTs": []
     },
     {
         "MaChiTietFilm": "CTF068",
@@ -881,7 +1015,9 @@
         "ThanhTien": 95000,
         "TrangThaiXuLy": "Đang scan",
         "LinkAnhChiTiet": null,
-        "NhanAmBan": 0
+        "NhanAmBan": 0,
+        "MaDVCTs": [],
+        "TenDVCTs": []
     },
     {
         "MaChiTietFilm": "CTF069",
@@ -894,7 +1030,9 @@
         "ThanhTien": 95000,
         "TrangThaiXuLy": "Đang scan",
         "LinkAnhChiTiet": null,
-        "NhanAmBan": 1
+        "NhanAmBan": 1,
+        "MaDVCTs": [],
+        "TenDVCTs": []
     },
     {
         "MaChiTietFilm": "CTF070",
@@ -907,7 +1045,9 @@
         "ThanhTien": 95000,
         "TrangThaiXuLy": "Hoàn thành",
         "LinkAnhChiTiet": "https://images.411lab.vn/scans/DH024_CTF070.jpg",
-        "NhanAmBan": 0
+        "NhanAmBan": 0,
+        "MaDVCTs": [],
+        "TenDVCTs": []
     },
     {
         "MaChiTietFilm": "CTF071",
@@ -920,7 +1060,9 @@
         "ThanhTien": 165000,
         "TrangThaiXuLy": "Hoàn thành",
         "LinkAnhChiTiet": "https://images.411lab.vn/scans/DH024_CTF071.jpg",
-        "NhanAmBan": 1
+        "NhanAmBan": 1,
+        "MaDVCTs": [],
+        "TenDVCTs": []
     },
     {
         "MaChiTietFilm": "CTF072",
@@ -933,7 +1075,9 @@
         "ThanhTien": 90000,
         "TrangThaiXuLy": "Hoàn thành",
         "LinkAnhChiTiet": "https://images.411lab.vn/scans/DH024_CTF072.jpg",
-        "NhanAmBan": 0
+        "NhanAmBan": 0,
+        "MaDVCTs": [],
+        "TenDVCTs": []
     },
     {
         "MaChiTietFilm": "CTF073",
@@ -946,7 +1090,9 @@
         "ThanhTien": 110000,
         "TrangThaiXuLy": "Chờ tráng",
         "LinkAnhChiTiet": null,
-        "NhanAmBan": 0
+        "NhanAmBan": 0,
+        "MaDVCTs": [],
+        "TenDVCTs": []
     },
     {
         "MaChiTietFilm": "CTF074",
@@ -959,7 +1105,9 @@
         "ThanhTien": 165000,
         "TrangThaiXuLy": "Chờ tráng",
         "LinkAnhChiTiet": null,
-        "NhanAmBan": 1
+        "NhanAmBan": 1,
+        "MaDVCTs": [],
+        "TenDVCTs": []
     },
     {
         "MaChiTietFilm": "CTF075",
@@ -972,7 +1120,9 @@
         "ThanhTien": 115000,
         "TrangThaiXuLy": "Chờ tráng",
         "LinkAnhChiTiet": null,
-        "NhanAmBan": 1
+        "NhanAmBan": 1,
+        "MaDVCTs": [],
+        "TenDVCTs": []
     },
     {
         "MaChiTietFilm": "CTF076",
@@ -985,7 +1135,9 @@
         "ThanhTien": 125000,
         "TrangThaiXuLy": "Chờ tráng",
         "LinkAnhChiTiet": null,
-        "NhanAmBan": 1
+        "NhanAmBan": 1,
+        "MaDVCTs": [],
+        "TenDVCTs": []
     },
     {
         "MaChiTietFilm": "CTF077",
@@ -998,7 +1150,9 @@
         "ThanhTien": 170000,
         "TrangThaiXuLy": "Chờ tráng",
         "LinkAnhChiTiet": null,
-        "NhanAmBan": 0
+        "NhanAmBan": 0,
+        "MaDVCTs": [],
+        "TenDVCTs": []
     },
     {
         "MaChiTietFilm": "CTF078",
@@ -1011,7 +1165,9 @@
         "ThanhTien": 110000,
         "TrangThaiXuLy": "Chờ tráng",
         "LinkAnhChiTiet": null,
-        "NhanAmBan": 1
+        "NhanAmBan": 1,
+        "MaDVCTs": [],
+        "TenDVCTs": []
     },
     {
         "MaChiTietFilm": "CTF079",
@@ -1024,7 +1180,9 @@
         "ThanhTien": 75000,
         "TrangThaiXuLy": "Hoàn thành",
         "LinkAnhChiTiet": "https://images.411lab.vn/scans/DH027_CTF079.jpg",
-        "NhanAmBan": 1
+        "NhanAmBan": 1,
+        "MaDVCTs": [],
+        "TenDVCTs": []
     },
     {
         "MaChiTietFilm": "CTF080",
@@ -1037,7 +1195,9 @@
         "ThanhTien": 60000,
         "TrangThaiXuLy": "Hoàn thành",
         "LinkAnhChiTiet": "https://images.411lab.vn/scans/DH027_CTF080.jpg",
-        "NhanAmBan": 0
+        "NhanAmBan": 0,
+        "MaDVCTs": [],
+        "TenDVCTs": []
     },
     {
         "MaChiTietFilm": "CTF081",
@@ -1050,7 +1210,9 @@
         "ThanhTien": 100000,
         "TrangThaiXuLy": "Hoàn thành",
         "LinkAnhChiTiet": "https://images.411lab.vn/scans/DH027_CTF081.jpg",
-        "NhanAmBan": 0
+        "NhanAmBan": 0,
+        "MaDVCTs": [],
+        "TenDVCTs": []
     },
     {
         "MaChiTietFilm": "CTF082",
@@ -1063,7 +1225,9 @@
         "ThanhTien": 140000,
         "TrangThaiXuLy": "Đang scan",
         "LinkAnhChiTiet": null,
-        "NhanAmBan": 1
+        "NhanAmBan": 1,
+        "MaDVCTs": [],
+        "TenDVCTs": []
     },
     {
         "MaChiTietFilm": "CTF083",
@@ -1076,7 +1240,9 @@
         "ThanhTien": 55000,
         "TrangThaiXuLy": "Đang scan",
         "LinkAnhChiTiet": null,
-        "NhanAmBan": 1
+        "NhanAmBan": 1,
+        "MaDVCTs": [],
+        "TenDVCTs": []
     },
     {
         "MaChiTietFilm": "CTF084",
@@ -1089,7 +1255,9 @@
         "ThanhTien": 155000,
         "TrangThaiXuLy": "Đang scan",
         "LinkAnhChiTiet": null,
-        "NhanAmBan": 1
+        "NhanAmBan": 1,
+        "MaDVCTs": [],
+        "TenDVCTs": []
     },
     {
         "MaChiTietFilm": "CTF085",
@@ -1102,7 +1270,9 @@
         "ThanhTien": 130000,
         "TrangThaiXuLy": "Chờ tráng",
         "LinkAnhChiTiet": null,
-        "NhanAmBan": 1
+        "NhanAmBan": 1,
+        "MaDVCTs": [],
+        "TenDVCTs": []
     },
     {
         "MaChiTietFilm": "CTF086",
@@ -1115,7 +1285,9 @@
         "ThanhTien": 125000,
         "TrangThaiXuLy": "Chờ tráng",
         "LinkAnhChiTiet": null,
-        "NhanAmBan": 1
+        "NhanAmBan": 1,
+        "MaDVCTs": [],
+        "TenDVCTs": []
     },
     {
         "MaChiTietFilm": "CTF087",
@@ -1128,7 +1300,9 @@
         "ThanhTien": 85000,
         "TrangThaiXuLy": "Chờ tráng",
         "LinkAnhChiTiet": null,
-        "NhanAmBan": 1
+        "NhanAmBan": 1,
+        "MaDVCTs": [],
+        "TenDVCTs": []
     },
     {
         "MaChiTietFilm": "CTF088",
@@ -1141,7 +1315,9 @@
         "ThanhTien": 145000,
         "TrangThaiXuLy": "Chờ tráng",
         "LinkAnhChiTiet": null,
-        "NhanAmBan": 0
+        "NhanAmBan": 0,
+        "MaDVCTs": [],
+        "TenDVCTs": []
     },
     {
         "MaChiTietFilm": "CTF089",
@@ -1154,7 +1330,9 @@
         "ThanhTien": 85000,
         "TrangThaiXuLy": "Chờ tráng",
         "LinkAnhChiTiet": null,
-        "NhanAmBan": 0
+        "NhanAmBan": 0,
+        "MaDVCTs": [],
+        "TenDVCTs": []
     },
     {
         "MaChiTietFilm": "CTF090",
@@ -1167,7 +1345,9 @@
         "ThanhTien": 90000,
         "TrangThaiXuLy": "Chờ tráng",
         "LinkAnhChiTiet": null,
-        "NhanAmBan": 0
+        "NhanAmBan": 0,
+        "MaDVCTs": [],
+        "TenDVCTs": []
     },
     {
         "MaChiTietFilm": "CTF091",
@@ -1180,7 +1360,9 @@
         "ThanhTien": 40000,
         "TrangThaiXuLy": "Chờ tráng",
         "LinkAnhChiTiet": null,
-        "NhanAmBan": 1
+        "NhanAmBan": 1,
+        "MaDVCTs": [],
+        "TenDVCTs": []
     },
     {
         "MaChiTietFilm": "CTF092",
@@ -1193,7 +1375,9 @@
         "ThanhTien": 60000,
         "TrangThaiXuLy": "Chờ tráng",
         "LinkAnhChiTiet": null,
-        "NhanAmBan": 1
+        "NhanAmBan": 1,
+        "MaDVCTs": [],
+        "TenDVCTs": []
     },
     {
         "MaChiTietFilm": "CTF093",
@@ -1206,7 +1390,9 @@
         "ThanhTien": 90000,
         "TrangThaiXuLy": "Chờ tráng",
         "LinkAnhChiTiet": null,
-        "NhanAmBan": 1
+        "NhanAmBan": 1,
+        "MaDVCTs": [],
+        "TenDVCTs": []
     },
     {
         "MaChiTietFilm": "CTF094",
@@ -1219,6 +1405,120 @@
         "ThanhTien": 80000,
         "TrangThaiXuLy": "Chờ tráng",
         "LinkAnhChiTiet": null,
-        "NhanAmBan": 0
+        "NhanAmBan": 0,
+        "MaDVCTs": [],
+        "TenDVCTs": []
+    },
+    {
+        "MaChiTietFilm": "CTF095",
+        "MaDH": "DH035",
+        "MaDV": "DV001",
+        "TenFilm": "Kodak Gold 200",
+        "KieuFilm": "35mm",
+        "MaVachRoll": "ROLL996870",
+        "PhuThu": 0,
+        "ThanhTien": 95000,
+        "TrangThaiXuLy": "Chờ tráng",
+        "LinkAnhChiTiet": null,
+        "NhanAmBan": 1,
+        "MaDVCTs": [
+            "DVCT04",
+            "DVCT06"
+        ],
+        "TenDVCTs": [
+            "Scan độ phân giải cao",
+            "Scan kèm viền film"
+        ]
+    },
+    {
+        "MaChiTietFilm": "CTF096",
+        "MaDH": "DH035",
+        "MaDV": "DV013",
+        "TenFilm": "Ilford HP5 Plus 400",
+        "KieuFilm": "35mm",
+        "MaVachRoll": "ROLL996871",
+        "PhuThu": 0,
+        "ThanhTien": 90000,
+        "TrangThaiXuLy": "Chờ tráng",
+        "LinkAnhChiTiet": null,
+        "NhanAmBan": 0,
+        "MaDVCTs": [],
+        "TenDVCTs": []
+    },
+    {
+        "MaChiTietFilm": "CTF097",
+        "MaDH": "DH036",
+        "MaDV": "DV001",
+        "TenFilm": "Fomapan 100",
+        "KieuFilm": "35mm",
+        "MaVachRoll": "ROLL996872",
+        "PhuThu": 0,
+        "ThanhTien": 60000,
+        "TrangThaiXuLy": "Hoàn thành",
+        "LinkAnhChiTiet": "https://drive.google.com/file/d/1jVRp38OYlPIaEqab5iFJKfxDZWEsVW7S/view?usp=sharing",
+        "NhanAmBan": 0,
+        "MaDVCTs": [
+            "DVCT01"
+        ],
+        "TenDVCTs": [
+            "Push 1 stop"
+        ]
+    },
+    {
+        "MaChiTietFilm": "CTF098",
+        "MaDH": "DH036",
+        "MaDV": "DV001",
+        "TenFilm": "Fomapan 100",
+        "KieuFilm": "35mm",
+        "MaVachRoll": "ROLL996873",
+        "PhuThu": 0,
+        "ThanhTien": 60000,
+        "TrangThaiXuLy": "Hoàn thành",
+        "LinkAnhChiTiet": "https://drive.google.com/file/d/1jVRp38OYlPIaEqab5iFJKfxDZWEsVW7S/view?usp=sharing",
+        "NhanAmBan": 0,
+        "MaDVCTs": [
+            "DVCT01"
+        ],
+        "TenDVCTs": [
+            "Push 1 stop"
+        ]
+    },
+    {
+        "MaChiTietFilm": "CTF099",
+        "MaDH": "DH037",
+        "MaDV": "DV011",
+        "TenFilm": "Fomapan 100",
+        "KieuFilm": "120",
+        "MaVachRoll": "ROLL996874",
+        "PhuThu": 0,
+        "ThanhTien": 135000,
+        "TrangThaiXuLy": "Hoàn thành",
+        "LinkAnhChiTiet": "https://drive.google.com/file/d/1jVRp38OYlPIaEqab5iFJKfxDZWEsVW7S/view?usp=sharing",
+        "NhanAmBan": 0,
+        "MaDVCTs": [
+            "DVCT04"
+        ],
+        "TenDVCTs": [
+            "Scan độ phân giải cao"
+        ]
+    },
+    {
+        "MaChiTietFilm": "CTF100",
+        "MaDH": "DH037",
+        "MaDV": "DV011",
+        "TenFilm": "Fomapan 100",
+        "KieuFilm": "120",
+        "MaVachRoll": "ROLL996875",
+        "PhuThu": 0,
+        "ThanhTien": 135000,
+        "TrangThaiXuLy": "Hoàn thành",
+        "LinkAnhChiTiet": "https://drive.google.com/file/d/1jVRp38OYlPIaEqab5iFJKfxDZWEsVW7S/view?usp=sharing",
+        "NhanAmBan": 0,
+        "MaDVCTs": [
+            "DVCT04"
+        ],
+        "TenDVCTs": [
+            "Scan độ phân giải cao"
+        ]
     }
 ]

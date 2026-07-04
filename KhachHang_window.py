@@ -22,6 +22,7 @@ from PyQt6.QtWidgets import (
 )
 
 import data_store
+from ui_utils import apply_main_window_size, open_window_with_geometry
 
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -125,22 +126,7 @@ class KhachHangWindow(QMainWindow):
         QTimer.singleShot(0, self.apply_responsive_ui)
 
     def setup_window_size(self):
-        self.setMinimumSize(1100, 700)
-        screen = QApplication.primaryScreen()
-
-        if screen is None:
-            self.resize(1280, 800)
-            return
-
-        available_geometry = screen.availableGeometry()
-        width = min(1280, max(1100, int(available_geometry.width() * 0.92)))
-        height = min(800, max(700, int(available_geometry.height() * 0.9)))
-
-        self.resize(width, height)
-        self.move(
-            available_geometry.x() + (available_geometry.width() - width) // 2,
-            available_geometry.y() + (available_geometry.height() - height) // 2
-        )
+        apply_main_window_size(self)
 
     def setup_scroll_area(self):
         if not hasattr(self, "scrollArea"):
@@ -199,10 +185,10 @@ class KhachHangWindow(QMainWindow):
         self.apply_responsive_header()
 
     def apply_responsive_header(self):
-        available_width = max(1180, self.width())
+        available_width = max(1100, self.width())
         header_height = 76
         button_y = 17
-        gap = 32
+        gap = 24 if available_width < 1180 else 32
 
         header = self.toolButtonGuiFilm.parent() if hasattr(self, "toolButtonGuiFilm") else getattr(self, "widget_2", None)
         if header is not None:
@@ -210,7 +196,7 @@ class KhachHangWindow(QMainWindow):
             header.setStyleSheet("background-color: #4A3329;")
 
         is_logged_in = bool(getattr(self, "lblCustomerHeaderName", None) and self.lblCustomerHeaderName.isVisible())
-        name_width = 270 if is_logged_in else 0
+        name_width = min(270, max(220, available_width // 5)) if is_logged_in else 0
         auth_width = 118
         group_width = 122 + gap + 132 + gap + (name_width + gap if is_logged_in else 0) + auth_width
         left = max(24, (available_width - group_width) // 2)
@@ -234,21 +220,23 @@ class KhachHangWindow(QMainWindow):
             self.pushButtonDangNhap.setGeometry(left, button_y, auth_width, 41)
 
     def apply_responsive_content_layout(self):
-        available_width = max(1180, self.width())
-        content_width = min(1160, max(1040, available_width - 80))
+        viewport_width = self.scrollArea.viewport().width() if hasattr(self, "scrollArea") else self.width()
+        available_width = max(1000, viewport_width)
+        content_width = min(1160, max(980, available_width - 80))
         content_left = max(40, (available_width - content_width) // 2)
-        form_width = min(780, content_width - 350)
+        form_width = min(780, max(640, content_width - 350))
         gap = 30
         summary_width = min(320, content_width - form_width - gap)
         summary_left = content_left + form_width + gap
+        content_height = 1800
 
         if hasattr(self, "scrollAreaWidgetContents"):
             self.scrollAreaWidgetContents.setMinimumWidth(0)
-            self.scrollAreaWidgetContents.resize(max(available_width, content_width + 80), 1800)
+            self.scrollAreaWidgetContents.resize(available_width, content_height)
 
         if hasattr(self, "widget"):
             self.widget.setMinimumWidth(0)
-            self.widget.resize(max(available_width, content_width + 80), max(self.widget.height(), 1800))
+            self.widget.resize(available_width, max(self.widget.height(), content_height))
 
         title_width = 360
         subtitle_width = 520
@@ -273,13 +261,15 @@ class KhachHangWindow(QMainWindow):
 
     def polish_customer_ui(self):
         if hasattr(self, "scrollArea"):
+            self.scrollArea.setWidgetResizable(True)
             self.scrollArea.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+            self.scrollArea.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
 
         if hasattr(self, "scrollAreaWidgetContents"):
-            self.scrollAreaWidgetContents.setMinimumWidth(1260)
+            self.scrollAreaWidgetContents.setMinimumWidth(0)
 
         if hasattr(self, "widget"):
-            self.widget.setMinimumWidth(1260)
+            self.widget.setMinimumWidth(0)
 
         if hasattr(self, "groupBoxThongtin"):
             self.groupBoxThongtin.setStyleSheet("""
@@ -638,7 +628,7 @@ class KhachHangWindow(QMainWindow):
         from DonGuiFilm_window import DonGuiFilmWindow
 
         self.order_history_window = DonGuiFilmWindow(self.current_user)
-        self.order_history_window.show()
+        open_window_with_geometry(self, self.order_history_window, mode="main", transfer=True)
         self.close()
 
     def on_price_input_changed(self):
@@ -972,6 +962,7 @@ class KhachHangWindow(QMainWindow):
             "delivery_type": self.selected_delivery_type(),
             "negative_delivery_type": self.selected_negative_delivery_type(),
             "voucher": self.selected_voucher["code"] if self.selected_voucher else "",
+            "subtotal": self.current_subtotal,
             "discount": self.current_discount,
             "total": self.current_total,
             "drive_link": "",
@@ -1164,14 +1155,14 @@ class KhachHangWindow(QMainWindow):
         from login_window import LoginWindow
 
         self.login_window = LoginWindow()
-        self.login_window.show()
+        open_window_with_geometry(self, self.login_window, mode="auth", transfer=False)
         self.close()
 
     def open_login(self):
         from login_window import LoginWindow
 
         self.login_window = LoginWindow()
-        self.login_window.show()
+        open_window_with_geometry(self, self.login_window, mode="auth", transfer=False)
         self.close()
 
 
@@ -1179,6 +1170,6 @@ if __name__ == "__main__":
     app = QApplication(sys.argv)
 
     window = KhachHangWindow()
-    window.showMaximized()
+    window.show()
 
     sys.exit(app.exec())

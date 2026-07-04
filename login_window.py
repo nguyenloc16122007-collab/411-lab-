@@ -8,6 +8,7 @@ from PyQt6.QtGui import QPixmap
 from PyQt6.QtWidgets import QMainWindow, QMessageBox, QLineEdit, QToolButton
 
 import data_store
+from ui_utils import apply_auth_window_size, open_window_with_geometry
 
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -57,6 +58,24 @@ def find_employee(identifier: str):
     return None
 
 
+def is_inactive_employee(user: dict) -> bool:
+    status = str(user.get("status", "")).strip().lower()
+    position = str(user.get("position", "")).strip().lower()
+    inactive_values = {
+        "inactive",
+        "locked",
+        "lock",
+        "disabled",
+        "đã khóa",
+        "da khoa",
+        "khóa",
+        "khoa",
+        "ngừng hoạt động",
+        "ngung hoat dong",
+    }
+    return status in inactive_values or position in inactive_values
+
+
 class LoginWindow(QMainWindow):
     def __init__(self):
         super().__init__()
@@ -72,6 +91,7 @@ class LoginWindow(QMainWindow):
             raise FileNotFoundError(login_ui_path)
 
         uic.loadUi(str(login_ui_path), self)
+        apply_auth_window_size(self)
 
         self.setWindowTitle("411+ Lab - Đăng nhập")
 
@@ -237,15 +257,22 @@ class LoginWindow(QMainWindow):
                 )
                 return
 
+            if is_employee_login and is_inactive_employee(user):
+                QMessageBox.warning(
+                    self,
+                    "Tài khoản bị khóa",
+                    "Tài khoản đã bị khóa hoặc ngừng hoạt động."
+                )
+                return
+
             password_hash = hash_password(password)
             stored_password_hash = user.get("password_hash")
             stored_plain_password = user.get("password")
 
-            password_matches = (
-                bool(stored_password_hash) and password_hash == stored_password_hash
-            ) or (
-                bool(stored_plain_password) and password == stored_plain_password
-            )
+            if stored_password_hash:
+                password_matches = password_hash == stored_password_hash
+            else:
+                password_matches = bool(stored_plain_password) and password == stored_plain_password
 
             if not password_matches:
                 QMessageBox.warning(
@@ -280,7 +307,7 @@ class LoginWindow(QMainWindow):
             from KhachHang_window import KhachHangWindow
 
             self.next_window = KhachHangWindow(self.current_user)
-            self.next_window.show()
+            open_window_with_geometry(self, self.next_window, mode="main", transfer=False)
             self.close()
             return
 
@@ -288,7 +315,7 @@ class LoginWindow(QMainWindow):
             from staff_window import StaffWindow
 
             self.next_window = StaffWindow(self.current_user)
-            self.next_window.show()
+            open_window_with_geometry(self, self.next_window, mode="main", transfer=False)
             self.close()
             return
 
@@ -296,7 +323,7 @@ class LoginWindow(QMainWindow):
             from admin_window import AdminWindow
 
             self.next_window = AdminWindow(self.current_user)
-            self.next_window.show()
+            open_window_with_geometry(self, self.next_window, mode="main", transfer=False)
             self.close()
             return
 
@@ -310,7 +337,7 @@ class LoginWindow(QMainWindow):
         from register_window import RegisterWindow
 
         self.next_window = RegisterWindow()
-        self.next_window.show()
+        open_window_with_geometry(self, self.next_window, mode="auth", transfer=True)
         self.close()
 
     def open_ui_file(self, ui_file_name: str, title: str):

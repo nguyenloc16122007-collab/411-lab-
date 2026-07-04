@@ -7,6 +7,7 @@ from PyQt6.QtGui import QDesktopServices
 from PyQt6.QtWidgets import QApplication, QLabel, QListWidgetItem, QMainWindow, QMessageBox
 
 import data_store
+from ui_utils import apply_main_window_size, open_window_with_geometry
 
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -26,6 +27,16 @@ def as_int(value, default=0):
         return default
 
 
+def as_list(value):
+    if value is None or value == "":
+        return []
+    if isinstance(value, list):
+        return value
+    if isinstance(value, tuple):
+        return list(value)
+    return [item.strip() for item in str(value).split(",") if item.strip()]
+
+
 def money(value):
     return f"{as_int(value):,}".replace(",", ".") + " đ"
 
@@ -40,6 +51,7 @@ class DonGuiFilmWindow(QMainWindow):
         self.customer_email = as_text(self.current_user.get("email")).lower()
         self.customer_orders = []
         self.selected_order = None
+        self.extra_service_name_map = {}
         self.login_window = None
         self.customer_window = None
 
@@ -50,6 +62,7 @@ class DonGuiFilmWindow(QMainWindow):
         self.setup_scroll_area()
         self.setup_auth_header()
         self.polish_ui()
+        self.load_extra_service_name_map()
         self.connect_signals()
         self.load_customer_orders()
         self.apply_responsive_layout()
@@ -57,7 +70,7 @@ class DonGuiFilmWindow(QMainWindow):
 
     def setup_window(self):
         self.setWindowTitle("411+ Lab - Đơn gửi film của tôi")
-        self.resize(1280, 760)
+        apply_main_window_size(self)
 
     def setup_scroll_area(self):
         if not hasattr(self, "scrollArea"):
@@ -115,7 +128,8 @@ class DonGuiFilmWindow(QMainWindow):
         total_w = btn_w + order_btn_w + auth_w + gap * 2
         if name_w:
             total_w += name_w + gap
-        start_x = max(20, (max(980, self.width()) - total_w) // 2)
+        viewport_width = self.scrollArea.viewport().width() if hasattr(self, "scrollArea") else self.width()
+        start_x = max(20, (max(980, viewport_width) - total_w) // 2)
         y = (header_height - 41) // 2
 
         if hasattr(self, "toolButtonGuiFilm"):
@@ -284,7 +298,8 @@ class DonGuiFilmWindow(QMainWindow):
             self.textEditGhiChu.setMinimumHeight(96)
 
     def apply_responsive_layout(self):
-        window_w = max(980, self.width())
+        viewport_w = self.scrollArea.viewport().width() if hasattr(self, "scrollArea") else self.width()
+        window_w = max(980, viewport_w)
         window_h = max(760, self.height())
         header_h = 74
         content_w = min(1180, max(980, window_w - 120))
@@ -346,6 +361,42 @@ class DonGuiFilmWindow(QMainWindow):
         if hasattr(self, "listWidgetDanhSachDon"):
             self.listWidgetDanhSachDon.currentRowChanged.connect(self.show_order_by_row)
             self.listWidgetDanhSachDon.itemDoubleClicked.connect(lambda item: self.show_order_by_row(self.listWidgetDanhSachDon.row(item)))
+
+    def load_extra_service_name_map(self):
+        try:
+            extra_services = data_store.load_extra_services().get("extra_services", [])
+        except Exception:
+            extra_services = []
+        self.extra_service_name_map = {
+            as_text(service.get("id")): as_text(service.get("name"))
+            for service in extra_services
+            if as_text(service.get("id")) and as_text(service.get("name"))
+        }
+
+    def film_extra_service_names(self, film):
+        names = []
+        for name in as_list(film.get("extra_service_names") or film.get("sub_service_names") or film.get("TenDVCTs")):
+            text = as_text(name).strip()
+            if text and text not in names:
+                names.append(text)
+
+        if names:
+            return names
+
+        extra_ids = as_list(
+            film.get("extra_service_ids")
+            or film.get("sub_service_ids")
+            or film.get("extra_services")
+            or film.get("sub_services")
+            or film.get("service_extras")
+            or film.get("MaDVCTs")
+            or film.get("MaDVCT")
+        )
+        for extra_id in extra_ids:
+            name = self.extra_service_name_map.get(as_text(extra_id))
+            if name and name not in names:
+                names.append(name)
+        return names
 
     def load_customer_orders(self):
         orders = data_store.load_orders().get("orders", [])
@@ -431,7 +482,7 @@ class DonGuiFilmWindow(QMainWindow):
         film_types = sorted({as_text(film.get("film_type")) for film in films if as_text(film.get("film_type"))})
         extra_names = []
         for film in films:
-            for name in film.get("extra_service_names", []) or []:
+            for name in self.film_extra_service_names(film):
                 if name and name not in extra_names:
                     extra_names.append(name)
 
@@ -452,12 +503,16 @@ class DonGuiFilmWindow(QMainWindow):
             f"Trạng thái đơn: {as_text(order.get('status'))}",
             f"Thanh toán: {as_text(order.get('payment_status'))}",
             f"Hình thức gửi: {as_text(order.get('delivery_type'))}",
+            f"Tạm tính: {money(order.get('subtotal'))}",
+            f"Giảm giá: {money(order.get('discount'))}",
+            f"Tổng thanh toán: {money(order.get('total'))}",
         ]
 
         for film in films:
+            extra_text = ", ".join(self.film_extra_service_names(film)) or "Không"
             lines.append(
                 f"{as_text(film.get('id'))} - {as_text(film.get('film_name'))} - "
-                f"{as_text(film.get('status'))}"
+                f"{as_text(film.get('status'))} - DV thêm: {extra_text}"
             )
 
         return "\n".join(lines)
@@ -507,14 +562,14 @@ class DonGuiFilmWindow(QMainWindow):
         from KhachHang_window import KhachHangWindow
 
         self.customer_window = KhachHangWindow(self.current_user)
-        self.customer_window.show()
+        open_window_with_geometry(self, self.customer_window, mode="main", transfer=True)
         self.close()
 
     def open_login(self):
         from login_window import LoginWindow
 
         self.login_window = LoginWindow()
-        self.login_window.show()
+        open_window_with_geometry(self, self.login_window, mode="auth", transfer=False)
         self.close()
 
     def logout(self):
