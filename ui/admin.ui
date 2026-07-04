@@ -6,9 +6,15 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>961</width>
-    <height>600</height>
+    <width>1280</width>
+    <height>800</height>
    </rect>
+  </property>
+  <property name="minimumSize">
+   <size>
+    <width>1100</width>
+    <height>700</height>
+   </size>
   </property>
   <property name="windowTitle">
    <string>MainWindow</string>
@@ -47,13 +53,15 @@ QPushButton#pushButtonService,
 QPushButton#btnSubService,
 QPushButton#btnVoucher {
     background-color: transparent;
-    color: #FFFDF9;
-    font-size: 14px;
-    font-weight: 600;
-    border: 1px solid rgba(255, 253, 249, 0.2);
+    color: #FFF7EF;
+    font-family: "Segoe UI";
+    font-size: 10pt;
+    font-weight: 700;
+    border: 1px solid #8A6A55;
     border-radius: 8px;
-    padding: 12px 15px;
+    padding: 9px 14px;
     text-align: left;
+    min-height: 34px;
 }
 
 /* Khi di chuột vào nút menu trên Sidebar */
@@ -62,17 +70,28 @@ QPushButton#pushButtonHR:hover,
 QPushButton#pushButtonService:hover,
 QPushButton#btnSubService:hover,
 QPushButton#btnVoucher:hover {
-    background-color: rgba(255, 253, 249, 0.1);
-    border: 1px solid rgba(255, 253, 249, 0.6);
+    background-color: rgba(255, 255, 255, 0.08);
+    color: #FFD9A6;
+    border: 1px solid #CDB8A5;
 }
 
 QPushButton#pushButtonOverview:pressed, QPushButton#pushButtonOverview:checked,
 QPushButton#pushButtonHR:pressed, QPushButton#pushButtonHR:checked,
 QPushButton#pushButtonService:pressed, QPushButton#pushButtonService:checked, QPushButton#btnSubService:pressed, QPushButton#btnSubService:checked,QPushButton#btnVoucher:pressed, QPushButton#btnVoucher:checked
 {
-    background-color: qlineargradient(spread:pad, x1:0, y1:0, x2:1, y2:0, stop:0 #EEDFCE, stop:1 #F5EBE0);
-    color: #3D2513; /* Đổi chữ sang màu Nâu đậm để nổi bật trên nền kem */
-    border: 1px solid #EEDFCE;
+    background-color: #FFF7EF;
+    color: #2A160C;
+    border: 1px solid #FFF7EF;
+}
+
+QPushButton#pushButtonOverview[active="true"],
+QPushButton#pushButtonHR[active="true"],
+QPushButton#pushButtonService[active="true"],
+QPushButton#btnSubService[active="true"],
+QPushButton#btnVoucher[active="true"] {
+    background-color: #FFF7EF;
+    color: #2A160C;
+    border: 1px solid #FFF7EF;
 }
 
 /* 3. KHU VỰC THẺ CARD KPI (TRANG TỔNG QUAN) */
@@ -340,13 +359,40 @@ QDateEdit::drop-down{
   </property>
   <widget class="QWidget" name="centralwidget">
    <layout class="QHBoxLayout" name="horizontalLayout_2">
+    <property name="spacing">
+     <number>0</number>
+    </property>
+    <property name="leftMargin">
+     <number>0</number>
+    </property>
+    <property name="topMargin">
+     <number>0</number>
+    </property>
+    <property name="rightMargin">
+     <number>0</number>
+    </property>
+    <property name="bottomMargin">
+     <number>0</number>
+    </property>
     <item>
      <widget class="QFrame" name="frame_sidebar">
+      <property name="minimumSize">
+       <size>
+        <width>220</width>
+        <height>0</height>
+       </size>
+      </property>
       <property name="maximumSize">
        <size>
-        <width>240</width>
+        <width>220</width>
         <height>16777215</height>
        </size>
+      </property>
+      <property name="styleSheet">
+       <string notr="true">QFrame#frame_sidebar {
+    background-color: #2A160C;
+    border: none;
+}</string>
       </property>
       <property name="frameShape">
        <enum>QFrame::StyledPanel</enum>
@@ -355,8 +401,29 @@ QDateEdit::drop-down{
        <enum>QFrame::Raised</enum>
       </property>
       <layout class="QVBoxLayout" name="verticalLayout_2">
+       <property name="spacing">
+        <number>8</number>
+       </property>
+       <property name="leftMargin">
+        <number>12</number>
+       </property>
+       <property name="topMargin">
+        <number>0</number>
+       </property>
+       <property name="rightMargin">
+        <number>12</number>
+       </property>
+       <property name="bottomMargin">
+        <number>12</number>
+       </property>
        <item>
         <widget class="QFrame" name="frameLogo">
+         <property name="styleSheet">
+          <string notr="true">QFrame#frameLogo {
+    background-color: #2A160C;
+    border: none;
+}</string>
+         </property>
          <property name="frameShape">
           <enum>QFrame::StyledPanel</enum>
          </property>

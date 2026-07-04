@@ -1,0 +1,156 @@
+[
+    {
+        "MaNV": "NV001",
+        "TenNV": "Nguyễn Minh Khoa",
+        "ChucVu": "Nhân viên tiếp nhận",
+        "TenDangNhap": "tiepnhan01",
+        "MatKhau": "tn@001"
+    },
+    {
+        "MaNV": "NV002",
+        "TenNV": "Trần Gia Hân",
+        "ChucVu": "Nhân viên tiếp nhận",
+        "TenDangNhap": "tiepnhan02",
+        "MatKhau": "tn@002"
+    },
+    {
+        "MaNV": "NV003",
+        "TenNV": "Lê Quốc Bảo",
+        "ChucVu": "Nhân viên tiếp nhận",
+        "TenDangNhap": "tiepnhan03",
+        "MatKhau": "tn@003"
+    },
+    {
+        "MaNV": "NV004",
+        "TenNV": "Phạm Thảo Vy",
+        "ChucVu": "Nhân viên tiếp nhận",
+        "TenDangNhap": "tiepnhan04",
+        "MatKhau": "tn@004"
+    },
+    {
+        "MaNV": "NV005",
+        "TenNV": "Đặng Hoàng Nam",
+        "ChucVu": "Nhân viên tiếp nhận",
+        "TenDangNhap": "tiepnhan05",
+        "MatKhau": "tn@005"
+    },
+    {
+        "MaNV": "NV006",
+        "TenNV": "Võ Thanh Bình",
+        "ChucVu": "Nhân viên tiếp nhận",
+        "TenDangNhap": "tiepnhan06",
+        "MatKhau": "tn@006"
+    },
+    {
+        "MaNV": "NV007",
+        "TenNV": "Bùi Hải Đăng",
+        "ChucVu": "Nhân viên tiếp nhận",
+        "TenDangNhap": "tiepnhan07",
+        "MatKhau": "tn@007"
+    },
+    {
+        "MaNV": "NV008",
+        "TenNV": "Ngô Khánh Linh",
+        "ChucVu": "Nhân viên tiếp nhận",
+        "TenDangNhap": "tiepnhan08",
+        "MatKhau": "tn@008"
+    },
+    {
+        "MaNV": "NV009",
+        "TenNV": "Lý Minh Tâm",
+        "ChucVu": "Nhân viên tiếp nhận",
+        "TenDangNhap": "tiepnhan09",
+        "MatKhau": "tn@009"
+    },
+    {
+        "MaNV": "NV010",
+        "TenNV": "Đỗ Nhật Anh",
+        "ChucVu": "Nhân viên tiếp nhận",
+        "TenDangNhap": "tiepnhan10",
+        "MatKhau": "tn@010"
+    },
+    {
+        "MaNV": "NV011",
+        "TenNV": "Nguyễn Quốc Hưng",
+        "ChucVu": "Kỹ thuật viên",
+        "TenDangNhap": "kythuat01",
+        "MatKhau": "kt@001"
+    },
+    {
+        "MaNV": "NV012",
+        "TenNV": "Trần Văn Đức",
+        "ChucVu": "Kỹ thuật viên",
+        "TenDangNhap": "kythuat02",
+        "MatKhau": "kt@002"
+    },
+    {
+        "MaNV": "NV013",
+        "TenNV": "Lê Minh Phúc",
+        "ChucVu": "Kỹ thuật viên",
+        "TenDangNhap": "kythuat03",
+        "MatKhau": "kt@003"
+    },
+    {
+        "MaNV": "NV014",
+        "TenNV": "Phạm Gia Bảo",
+        "ChucVu": "Kỹ thuật viên",
+        "TenDangNhap": "kythuat04",
+        "MatKhau": "kt@004"
+    },
+    {
+        "MaNV": "NV015",
+        "TenNV": "Đặng Thành Đạt",
+        "ChucVu": "Kỹ thuật viên",
+        "TenDangNhap": "kythuat05",
+        "MatKhau": "kt@005"
+    },
+    {
+        "MaNV": "NV016",
+        "TenNV": "Võ Hoàng Long",
+        "ChucVu": "Kỹ thuật viên",
+        "TenDangNhap": "kythuat06",
+        "MatKhau": "kt@006"
+    },
+    {
+        "MaNV": "NV017",
+        "TenNV": "Bùi Minh Quân",
+        "ChucVu": "Kỹ thuật viên",
+        "TenDangNhap": "kythuat07",
+        "MatKhau": "kt@007"
+    },
+    {
+        "MaNV": "NV018",
+        "TenNV": "Ngô Quốc Thịnh",
+        "ChucVu": "Kỹ thuật viên",
+        "TenDangNhap": "kythuat08",
+        "MatKhau": "kt@008"
+    },
+    {
+        "MaNV": "NV019",
+        "TenNV": "Lý Anh Tú",
+        "ChucVu": "Kỹ thuật viên",
+        "TenDangNhap": "kythuat09",
+        "MatKhau": "kt@009"
+    },
+    {
+        "MaNV": "NV020",
+        "TenNV": "Đỗ Thanh Phong",
+        "ChucVu": "Kỹ thuật viên",
+        "TenDangNhap": "kythuat10",
+        "MatKhau": "kt@010"
+    },
+    {
+        "MaNV": "NV021",
+        "TenNV": "Nguyễn Thành Công",
+        "ChucVu": "Quản trị viên",
+        "TenDangNhap": "quantri01",
+        "MatKhau": "qt@001"
+    },
+    {
+        "MaNV": "NV022",
+        "TenNV": "Trần Minh Quang",
+        "ChucVu": "Quản trị viên",
+        "TenDangNhap": "quantri02",
+        "MatKhau": "qt@002"
+    }
+]

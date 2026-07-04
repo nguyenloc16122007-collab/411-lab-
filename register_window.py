@@ -7,42 +7,24 @@ from PyQt6 import uic
 from PyQt6.QtCore import QEvent, Qt
 from PyQt6.QtWidgets import QMainWindow, QMessageBox, QLineEdit, QToolButton
 
+import data_store
+
 
 BASE_DIR = Path(__file__).resolve().parent
 UI_DIR = BASE_DIR / "ui"
 DB_TEST_DIR = BASE_DIR / "db_test"
-ACCOUNTS_PATH = DB_TEST_DIR / "accounts.json"
 
 
 def hash_password(password: str) -> str:
     return hashlib.sha256(password.encode("utf-8")).hexdigest()
 
 
-def ensure_accounts_file():
-    DB_TEST_DIR.mkdir(exist_ok=True)
-
-    if not ACCOUNTS_PATH.exists():
-        default_data = {
-            "customers": [],
-            "employees": []
-        }
-
-        with open(ACCOUNTS_PATH, "w", encoding="utf-8") as file:
-            json.dump(default_data, file, ensure_ascii=False, indent=4)
-
-
 def load_accounts() -> dict:
-    ensure_accounts_file()
-
-    with open(ACCOUNTS_PATH, "r", encoding="utf-8") as file:
-        return json.load(file)
+    return data_store.load_accounts()
 
 
 def save_accounts(data: dict):
-    ensure_accounts_file()
-
-    with open(ACCOUNTS_PATH, "w", encoding="utf-8") as file:
-        json.dump(data, file, ensure_ascii=False, indent=4)
+    return None
 
 
 def is_same_identifier(input_value: str, account_value) -> bool:
@@ -372,23 +354,17 @@ class RegisterWindow(QMainWindow):
                 self.txt_kh_email.setFocus()
                 return
 
-            data = load_accounts()
-
             new_customer = {
                 "id": generate_customer_id(),
                 "name": full_name,
                 "phone": phone,
                 "email": email,
+                "address": "",
                 "password_hash": hash_password(password),
                 "role": "customer"
             }
 
-            data.setdefault("customers", [])
-            data.setdefault("employees", [])
-
-            data["customers"].append(new_customer)
-
-            save_accounts(data)
+            data_store.add_customer(new_customer)
 
             QMessageBox.information(
                 self,

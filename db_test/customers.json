@@ -1,0 +1,162 @@
+[
+    {
+        "MaKH": "KH001",
+        "HoTen": "Nguyễn Minh Anh",
+        "SoDienThoai": "0901234501",
+        "Email": "minhanh01@gmail.com",
+        "DiaChi": "12 Nguyễn Huệ, Quận 1, TP.HCM",
+        "password_hash": "8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92"
+    },
+    {
+        "MaKH": "KH002",
+        "HoTen": "Trần Gia Hân",
+        "SoDienThoai": "0901234502",
+        "Email": "giahan02@gmail.com",
+        "DiaChi": "125 Nguyễn Trãi, Quận 5, TP.HCM",
+        "password_hash": "8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92"
+    },
+    {
+        "MaKH": "KH003",
+        "HoTen": "Lê Quốc Bảo",
+        "SoDienThoai": "0901234503",
+        "Email": "quocbao03@gmail.com",
+        "DiaChi": null,
+        "password_hash": "8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92"
+    },
+    {
+        "MaKH": "KH004",
+        "HoTen": "Phạm Thảo Vy",
+        "SoDienThoai": "0901234504",
+        "Email": "thaovy04@gmail.com",
+        "DiaChi": "18 Trần Hưng Đạo, Quy Nhơn, Bình Định",
+        "password_hash": "8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92"
+    },
+    {
+        "MaKH": "KH005",
+        "HoTen": "Đặng Hoàng Nam",
+        "SoDienThoai": "0901234505",
+        "Email": "hoangnam05@gmail.com",
+        "DiaChi": "52 Phan Chu Trinh, Đà Nẵng",
+        "password_hash": "8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92"
+    },
+    {
+        "MaKH": "KH006",
+        "HoTen": "Võ Thanh Bình",
+        "SoDienThoai": "0901234506",
+        "Email": "thanhbinh06@gmail.com",
+        "DiaChi": "91 Võ Văn Kiệt, TP. Thủ Đức, TP.HCM",
+        "password_hash": "8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92"
+    },
+    {
+        "MaKH": "KH007",
+        "HoTen": "Bùi Hải Đăng",
+        "SoDienThoai": "0901234507",
+        "Email": "haidang07@gmail.com",
+        "DiaChi": null,
+        "password_hash": "8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92"
+    },
+    {
+        "MaKH": "KH008",
+        "HoTen": "Ngô Khánh Linh",
+        "SoDienThoai": "0901234508",
+        "Email": "khanhlinh08@gmail.com",
+        "DiaChi": "36 Nguyễn Văn Linh, Hải Châu, Đà Nẵng",
+        "password_hash": "8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92"
+    },
+    {
+        "MaKH": "KH009",
+        "HoTen": "Lý Minh Tâm",
+        "SoDienThoai": "0901234509",
+        "Email": "minhtam09@gmail.com",
+        "DiaChi": "86 Đường 30 Tháng 4, Quận Ninh Kiều, TP. Cần Thơ",
+        "password_hash": "8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92"
+    },
+    {
+        "MaKH": "KH010",
+        "HoTen": "Đỗ Nhật Anh",
+        "SoDienThoai": "0901234510",
+        "Email": "nhatanh10@gmail.com",
+        "DiaChi": "75 Hùng Vương, Huế",
+        "password_hash": "8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92"
+    },
+    {
+        "MaKH": "KH011",
+        "HoTen": "Nguyễn Quốc Hưng",
+        "SoDienThoai": "0901234511",
+        "Email": "quochung11@gmail.com",
+        "DiaChi": "64 Điện Biên Phủ, Bình Thạnh, TP.HCM",
+        "password_hash": "8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92"
+    },
+    {
+        "MaKH": "KH012",
+        "HoTen": "Trần Văn Đức",
+        "SoDienThoai": "0901234512",
+        "Email": "vanduc12@gmail.com",
+        "DiaChi": null,
+        "password_hash": "8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92"
+    },
+    {
+        "MaKH": "KH013",
+        "HoTen": "Lê Minh Phúc",
+        "SoDienThoai": "0901234513",
+        "Email": "minhphuc13@gmail.com",
+        "DiaChi": "120 Lý Thường Kiệt, Hà Nội",
+        "password_hash": "8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92"
+    },
+    {
+        "MaKH": "KH014",
+        "HoTen": "Phạm Gia Bảo",
+        "SoDienThoai": "0901234514",
+        "Email": "giabao14@gmail.com",
+        "DiaChi": "45 Trần Phú, TP. Nha Trang, Khánh Hòa",
+        "password_hash": "8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92"
+    },
+    {
+        "MaKH": "KH015",
+        "HoTen": "Đặng Thành Đạt",
+        "SoDienThoai": "0901234515",
+        "Email": "thanhdat15@gmail.com",
+        "DiaChi": "88 Phạm Văn Đồng, Gò Vấp, TP.HCM",
+        "password_hash": "8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92"
+    },
+    {
+        "MaKH": "KH016",
+        "HoTen": "Võ Hoàng Long",
+        "SoDienThoai": "0901234516",
+        "Email": "hoanglong16@gmail.com",
+        "DiaChi": "19 Trần Hưng Đạo, Ninh Kiều, Cần Thơ",
+        "password_hash": "8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92"
+    },
+    {
+        "MaKH": "KH017",
+        "HoTen": "Bùi Minh Quân",
+        "SoDienThoai": "0901234517",
+        "Email": "minhquan17@gmail.com",
+        "DiaChi": "103 Nguyễn Tất Thành, Đà Nẵng",
+        "password_hash": "8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92"
+    },
+    {
+        "MaKH": "KH018",
+        "HoTen": "Ngô Quốc Thịnh",
+        "SoDienThoai": "0901234518",
+        "Email": "quocthinh18@gmail.com",
+        "DiaChi": "95 Lạch Tray, Quận Ngô Quyền, TP. Hải Phòng",
+        "password_hash": "8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92"
+    },
+    {
+        "MaKH": "KH019",
+        "HoTen": "Lý Anh Tú",
+        "SoDienThoai": "0901234519",
+        "Email": "anhtu19@gmail.com",
+        "DiaChi": "67 Lê Duẩn, TP. Buôn Ma Thuột, Đắk Lắk",
+        "password_hash": "8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92"
+    },
+    {
+        "MaKH": "KH020",
+        "HoTen": "Đỗ Thanh Phong",
+        "SoDienThoai": "0901234520",
+        "Email": "thanhphong20@gmail.com",
+        "DiaChi": "210 Nguyễn Huệ, Quận 1, TP.HCM",
+        "password_hash": "8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92"
+    }
+]

@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version='1.0' encoding='utf-8'?>
 <ui version="4.0">
  <class>MainWindow</class>
  <widget class="QMainWindow" name="MainWindow">
@@ -6,9 +6,15 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>1002</width>
-    <height>739</height>
+    <width>1280</width>
+    <height>800</height>
    </rect>
+  </property>
+  <property name="minimumSize">
+   <size>
+    <width>1100</width>
+    <height>700</height>
+   </size>
   </property>
   <property name="windowTitle">
    <string>MainWindow</string>
@@ -21,7 +27,7 @@
 QWidget#centralwidget{
     background:#F6F1EA;
     color:#4B392C;
-    font-family:&quot;Montserrat&quot;;
+    font-family:"Montserrat";
     font-size:11px;
 }
 
@@ -770,7 +776,164 @@ QCheckBox{
     color:#1F1A17;
     background:transparent;
     spacing:6px;
-}</string>
+}
+
+/* Payment summary compact fix */
+QGroupBox#grpPayment{
+    padding:8px;
+    margin-top:12px;
+}
+
+QGroupBox#grpPayment QLabel{
+    color:#1F1A17;
+    font-size:11px;
+    min-height:18px;
+    max-height:22px;
+}
+
+QLabel#lblSubTotalValue,
+QLabel#lblDiscountValue,
+QLabel#lblGrandTotalValue{
+    background:#FFFDF8;
+    border:1px solid #DED4C8;
+    border-radius:6px;
+    color:#1F1A17;
+    padding:3px 8px;
+    min-height:22px;
+    max-height:26px;
+    font-size:12px;
+    font-weight:650;
+}
+
+QLabel#lblGrandTotal,
+QLabel#lblGrandTotalValue{
+    color:#6B4F3F;
+    font-weight:750;
+}
+
+QLabel#lblGrandTotalValue{
+    font-size:13px;
+}
+
+/* SAFE STAFF UX FIX OVERRIDES - keep objectName/widget/status official unchanged */
+QGroupBox#grpPayment,
+QGroupBox#grpOrderDetails,
+QGroupBox#grpDelivery{
+    background:#FFFDF8;
+    border:1px solid #DED4C8;
+    border-radius:8px;
+    margin-top:14px;
+    padding:10px;
+}
+
+QGroupBox#grpPayment::title,
+QGroupBox#grpOrderDetails::title,
+QGroupBox#grpDelivery::title{
+    color:#1F1A17;
+    background:#FFFDF8;
+    font-weight:700;
+    padding:0 8px;
+}
+
+QLineEdit#txtDriveLinkValue{
+    background:#FFFFFF;
+    border:1px solid #6B4F3F;
+    color:#1F1A17;
+    min-height:30px;
+}
+
+QComboBox#cbPayment,
+QRadioButton#rdbUnpaid,
+QRadioButton#rdbPaid{
+    color:#1F1A17;
+    font-weight:600;
+}
+
+QPushButton#btnUpdate_3,
+QPushButton#btnSave{
+    background:#FFFDF8;
+    color:#6B4F3F;
+    border:1px solid #6B4F3F;
+    border-radius:6px;
+}
+
+QPushButton#btnUpdate_3:hover,
+QPushButton#btnSave:hover{
+    background:#EFE6DA;
+    color:#1F1A17;
+}
+
+QPushButton#btnFinishDelivery{
+    background:#6B4F3F;
+    color:#FFFFFF;
+    border:1px solid #6B4F3F;
+    border-radius:6px;
+    font-weight:750;
+    min-height:34px;
+}
+
+QPushButton#btnFinishDelivery:hover{
+    background:#5A4032;
+    color:#FFFFFF;
+}
+
+QComboBox#cbOrderStatus:disabled{
+    background:#EDE5DB;
+    color:#6E625B;
+    border:1px solid #DED4C8;
+}
+
+QComboBox#cbOrderStatus:disabled::drop-down{
+    background:#EDE5DB;
+    border-left:1px solid #DED4C8;
+}
+
+QLineEdit#txtOrderID,
+QLineEdit#txtBarcode,
+QLineEdit#txtCUstomer,
+QLineEdit#txtReceiveDate,
+QLineEdit#txtProcessDate,
+QLineEdit#txtFilm,
+QLineEdit#txtFilmType,
+QLineEdit#txtService,
+QLineEdit#txtSubService,
+QLineEdit#txtTechnician,
+QLineEdit#txtOrderIDValue,
+QLineEdit#txtCusNameValue,
+QLineEdit#txtCusPhone,
+QLineEdit#txtReceiveDateValue,
+QLineEdit#txtTotalValue{
+    background:#F4ECE2;
+    color:#1F1A17;
+    border:1px solid #DED4C8;
+}
+
+QLineEdit#txtDriveLink,
+QTextEdit#txtNote,
+QLineEdit#txtDriveLinkValue{
+    background:#FFFFFF;
+    color:#1F1A17;
+    border:1px solid #6B4F3F;
+}
+
+QTableWidget#tableQueue,
+QTableWidget#tableDeliveryOrder,
+QTableWidget#tableFilm,
+QTableWidget#tableOrders,
+QTableWidget#tableWidget{
+    background:#FFFDF8;
+    alternate-background-color:#F7F3EC;
+    selection-background-color:#6B4F3F;
+    selection-color:#FFFFFF;
+}
+
+QPushButton#btnAdjust,
+QPushButton#btnPrintBarcode{
+    background:#FFFDF8;
+    color:#6B4F3F;
+    border:1px solid #DED4C8;
+}
+</string>
   </property>
   <widget class="QWidget" name="centralwidget">
    <layout class="QHBoxLayout" name="horizontalLayout_5">
@@ -819,7 +982,7 @@ QCheckBox{
             </size>
            </property>
            <property name="text">
-            <string/>
+            <string />
            </property>
            <property name="pixmap">
             <pixmap>C:/Users/sunn/Downloads/logo.png</pixmap>
@@ -1133,7 +1296,7 @@ QGroupBox::title{
                            <string notr="true">background:#FCFAF7; border:1px solid #DDD2C6; border-radius:10px; color:#3E342B; font-size:12px; font-weight:500; min-height:10px;</string>
                           </property>
                           <property name="text">
-                           <string/>
+                           <string />
                           </property>
                          </widget>
                         </item>
@@ -1143,7 +1306,7 @@ QGroupBox::title{
                            <string notr="true">background:#FCFAF7; border:1px solid #DDD2C6; border-radius:10px; color:#3E342B; font-size:12px; font-weight:500; min-height:10px;</string>
                           </property>
                           <property name="text">
-                           <string/>
+                           <string />
                           </property>
                          </widget>
                         </item>
@@ -1153,7 +1316,7 @@ QGroupBox::title{
                            <string notr="true">background:#FCFAF7; border:1px solid #DDD2C6; border-radius:10px; color:#3E342B; font-size:12px; font-weight:500; min-height:10px;</string>
                           </property>
                           <property name="text">
-                           <string/>
+                           <string />
                           </property>
                          </widget>
                         </item>
@@ -1163,7 +1326,7 @@ QGroupBox::title{
                            <string notr="true">background:#FCFAF7; border:1px solid #DDD2C6; border-radius:10px; color:#3E342B; font-size:12px; font-weight:500; min-height:10px;</string>
                           </property>
                           <property name="text">
-                           <string/>
+                           <string />
                           </property>
                          </widget>
                         </item>
@@ -1173,7 +1336,7 @@ QGroupBox::title{
                            <string notr="true">background:#FCFAF7; border:1px solid #DDD2C6; border-radius:10px; color:#3E342B; font-size:12px; font-weight:500; min-height:10px;</string>
                           </property>
                           <property name="text">
-                           <string/>
+                           <string />
                           </property>
                          </widget>
                         </item>
@@ -1183,7 +1346,7 @@ QGroupBox::title{
                            <string notr="true">background:#FCFAF7; border:1px solid #DDD2C6; border-radius:10px; color:#3E342B; font-size:12px; font-weight:500; min-height:10px;</string>
                           </property>
                           <property name="text">
-                           <string/>
+                           <string />
                           </property>
                          </widget>
                         </item>
@@ -1193,7 +1356,7 @@ QGroupBox::title{
                            <string notr="true">background:#FCFAF7; border:1px solid #DDD2C6; border-radius:10px; color:#3E342B; font-size:12px; font-weight:500; min-height:10px;</string>
                           </property>
                           <property name="text">
-                           <string/>
+                           <string />
                           </property>
                          </widget>
                         </item>
@@ -1311,7 +1474,7 @@ QGroupBox::title{
                 <item>
                  <widget class="QGroupBox" name="grpActions">
                   <property name="title">
-                   <string/>
+                   <string />
                   </property>
                   <layout class="QVBoxLayout" name="verticalLayout_14">
                    <item>
@@ -1360,10 +1523,10 @@ QGroupBox::title{
                          </size>
                         </property>
                         <property name="styleSheet">
-                         <string notr="true">background:#FCFAF7; border:1px solid #DDD2C6; border-radius:10px; color:#3E342B; font-size:12px; font-weight:500; padding:8px 12px; min-height:5px;</string>
+                         <string notr="true">background:#FFFDF8; border:1px solid #DED4C8; border-radius:6px; color:#1F1A17; font-size:11px; font-weight:600; padding:2px 8px; min-height:22px; max-height:24px;</string>
                         </property>
                         <property name="text">
-                         <string/>
+                         <string />
                         </property>
                        </widget>
                       </item>
@@ -1383,10 +1546,10 @@ QGroupBox::title{
                       <item>
                        <widget class="QLabel" name="lblDiscountValue">
                         <property name="styleSheet">
-                         <string notr="true">background:#FCFAF7; border:1px solid #DDD2C6; border-radius:10px; color:#3E342B; font-size:12px; font-weight:500; padding:8px 12px; min-height:5px;</string>
+                         <string notr="true">background:#FFFDF8; border:1px solid #DED4C8; border-radius:6px; color:#1F1A17; font-size:11px; font-weight:600; padding:2px 8px; min-height:22px; max-height:24px;</string>
                         </property>
                         <property name="text">
-                         <string/>
+                         <string />
                         </property>
                        </widget>
                       </item>
@@ -1409,10 +1572,10 @@ QGroupBox::title{
                       <item>
                        <widget class="QLabel" name="lblGrandTotalValue">
                         <property name="styleSheet">
-                         <string notr="true">background:#FCFAF7; border:1px solid #DDD2C6; border-radius:10px; color:#3E342B; padding:8px 12px; min-height:5px; font-size:15px; font-weight:bold</string>
+                         <string notr="true">background:#FFFDF8; border:1px solid #DED4C8; border-radius:6px; color:#6B4F3F; padding:2px 8px; min-height:22px; max-height:26px; font-size:12px; font-weight:700;</string>
                         </property>
                         <property name="text">
-                         <string/>
+                         <string />
                         </property>
                        </widget>
                       </item>
@@ -1435,9 +1598,9 @@ QGroupBox::title{
                       <item>
                        <widget class="QPushButton" name="btnAdjust">
                         <property name="text">
-                         <string>Sửa</string>
+                   <string>Sửa cuộn</string>
                         </property>
-                       </widget>
+                       <property name="toolTip"><string>Chức năng sửa cuộn sẽ được bổ sung sau.</string></property></widget>
                       </item>
                       <item>
                        <widget class="QPushButton" name="btnDelete">
@@ -1456,9 +1619,9 @@ QGroupBox::title{
                       <item>
                        <widget class="QPushButton" name="btnPrintBarcode">
                         <property name="text">
-                         <string>𝄃𝄂𝄀𝄁𝄃𝄂𝄂𝄃 In mã vạch</string>
+                         <string>Xem mã vạch tạm</string>
                         </property>
-                       </widget>
+                       <property name="toolTip"><string>Hiển thị mã vạch tạm của các cuộn film trong đơn đang tạo.</string></property></widget>
                       </item>
                      </layout>
                     </widget>
@@ -1530,24 +1693,24 @@ QGroupBox::title{
                   <string>Tất cả</string>
                  </property>
                 </item>
+      <item>
+       <property name="text">
+        <string>Chờ tiếp nhận</string>
+       </property>
+      </item>
+      <item>
+       <property name="text">
+        <string>Đang xử lý</string>
+       </property>
+      </item>
                 <item>
                  <property name="text">
-                  <string>Đã tiếp nhận</string>
+                  <string>Đã hoàn thành</string>
                  </property>
                 </item>
                 <item>
                  <property name="text">
-                  <string>Đang xử lý</string>
-                 </property>
-                </item>
-                <item>
-                 <property name="text">
-                  <string>Chờ bàn giao</string>
-                 </property>
-                </item>
-                <item>
-                 <property name="text">
-                  <string>Đã giao ảnh</string>
+                  <string>Đã lưu kho</string>
                  </property>
                 </item>
                 <item>
@@ -1555,7 +1718,7 @@ QGroupBox::title{
                   <string>Đã hủy</string>
                  </property>
                 </item>
-               </widget>
+                </widget>
               </item>
               <item>
                <widget class="QPushButton" name="btnSearch">
@@ -1594,7 +1757,7 @@ QGroupBox::title{
                </widget>
               </item>
               <item>
-               <widget class="QDateEdit" name="dateFrom"/>
+               <widget class="QDateEdit" name="dateFrom" />
               </item>
               <item>
                <widget class="QLabel" name="lblDateTo">
@@ -1610,7 +1773,7 @@ QGroupBox::title{
                </widget>
               </item>
               <item>
-               <widget class="QDateEdit" name="dateTo"/>
+               <widget class="QDateEdit" name="dateTo" />
               </item>
              </layout>
             </widget>
@@ -1954,7 +2117,7 @@ QGroupBox::title{
                     <widget class="QComboBox" name="cbOrderStatus">
                      <item>
                       <property name="text">
-                       <string>Đã tiếp nhận</string>
+                       <string>Chờ tiếp nhận</string>
                       </property>
                      </item>
                      <item>
@@ -1964,20 +2127,15 @@ QGroupBox::title{
                      </item>
                      <item>
                       <property name="text">
-                       <string>Chờ bàn giao</string>
+                       <string>Đã hoàn thành</string>
                       </property>
                      </item>
                      <item>
                       <property name="text">
-                       <string>Đã giao ảnh</string>
+                       <string>Đã lưu kho</string>
                       </property>
                      </item>
-                     <item>
-                      <property name="text">
-                       <string>Đã hủy</string>
-                      </property>
-                     </item>
-                    </widget>
+                     </widget>
                    </item>
                    <item row="5" column="0">
                     <widget class="QLabel" name="lblReceiveDate_2">
@@ -2429,9 +2587,9 @@ QGroupBox::title{
                     <item row="6" column="1">
                      <widget class="QPushButton" name="btnUpdate_3">
                       <property name="text">
-                       <string>Chọn thư mục</string>
+                       <string>Lưu bàn giao</string>
                       </property>
-                     </widget>
+                     <property name="toolTip"><string>Lưu link ảnh, phương thức và trạng thái thanh toán cho đơn đang chọn.</string></property></widget>
                     </item>
                     <item row="7" column="0">
                      <widget class="QLabel" name="lblPayment">
@@ -2486,14 +2644,14 @@ QGroupBox::title{
                       <property name="text">
                        <string>Hoàn tất bàn giao</string>
                       </property>
-                     </widget>
+                     <property name="toolTip"><string>Chốt bàn giao: cập nhật trạng thái đơn, thời gian bàn giao và thông tin thanh toán.</string></property></widget>
                     </item>
                     <item row="10" column="0">
                      <widget class="QPushButton" name="btnSave">
                       <property name="text">
                        <string>Lưu thông tin</string>
                       </property>
-                     </widget>
+                     <property name="toolTip"><string>Lưu thông tin bàn giao nhưng chưa chốt trạng thái đã giao ảnh.</string></property></widget>
                     </item>
                    </layout>
                   </widget>
@@ -2523,8 +2681,8 @@ QGroupBox::title{
     </rect>
    </property>
   </widget>
-  <widget class="QStatusBar" name="statusbar"/>
+  <widget class="QStatusBar" name="statusbar" />
  </widget>
- <resources/>
- <connections/>
+ <resources />
+ <connections />
 </ui>

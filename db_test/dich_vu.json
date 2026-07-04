@@ -1,0 +1,16 @@
+[
+  { "MaDV": "DV001", "TenDV": "Tráng thường", "LoaiHoaChat": "C-41", "KhoFilm": "35mm", "GiaGoc": 40000 },
+  { "MaDV": "DV002", "TenDV": "Tráng & Scan", "LoaiHoaChat": "C-41", "KhoFilm": "35mm", "GiaGoc": 70000 },
+  { "MaDV": "DV003", "TenDV": "Chỉ Scan", "LoaiHoaChat": "C-41", "KhoFilm": "35mm", "GiaGoc": 50000 },
+  { "MaDV": "DV004", "TenDV": "Tráng thường", "LoaiHoaChat": "C-41", "KhoFilm": "120", "GiaGoc": 45000 },
+  { "MaDV": "DV005", "TenDV": "Tráng & Scan", "LoaiHoaChat": "C-41", "KhoFilm": "120", "GiaGoc": 80000 },
+  { "MaDV": "DV006", "TenDV": "Chỉ Scan", "LoaiHoaChat": "C-41", "KhoFilm": "120", "GiaGoc": 55000 },
+  { "MaDV": "DV007", "TenDV": "Tráng thường", "LoaiHoaChat": "B&W", "KhoFilm": "35mm", "GiaGoc": 50000 },
+  { "MaDV": "DV008", "TenDV": "Tráng & Scan", "LoaiHoaChat": "B&W", "KhoFilm": "35mm", "GiaGoc": 85000 },
+  { "MaDV": "DV009", "TenDV": "Chỉ Scan", "LoaiHoaChat": "B&W", "KhoFilm": "35mm", "GiaGoc": 50000 },
+  { "MaDV": "DV010", "TenDV": "Tráng thường", "LoaiHoaChat": "B&W", "KhoFilm": "120", "GiaGoc": 55000 },
+  { "MaDV": "DV011", "TenDV": "Tráng & Scan", "LoaiHoaChat": "B&W", "KhoFilm": "120", "GiaGoc": 95000 },
+  { "MaDV": "DV012", "TenDV": "Tráng thường", "LoaiHoaChat": "ECN-2", "KhoFilm": "35mm", "GiaGoc": 60000 },
+  { "MaDV": "DV013", "TenDV": "Tráng & Scan", "LoaiHoaChat": "ECN-2", "KhoFilm": "35mm", "GiaGoc": 90000 },
+  { "MaDV": "DV014", "TenDV": "Tráng & Scan", "LoaiHoaChat": "C-41", "KhoFilm": "110", "GiaGoc": 75000 }
+]

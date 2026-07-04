@@ -1,10 +1,10 @@
-import json
 from datetime import datetime
 from pathlib import Path
 
 from PyQt6 import uic
-from PyQt6.QtCore import Qt, QDate
+from PyQt6.QtCore import Qt, QDate, QTimer
 from PyQt6.QtWidgets import (
+    QApplication,
     QMainWindow,
     QMessageBox,
     QDialog,
@@ -15,17 +15,17 @@ from PyQt6.QtWidgets import (
     QCheckBox,
     QPushButton,
     QHBoxLayout,
+    QLabel,
+    QPlainTextEdit,
     QTableWidgetItem,
 )
+
+import data_store
 
 
 BASE_DIR = Path(__file__).resolve().parent
 UI_DIR = BASE_DIR / "ui"
 DB_TEST_DIR = BASE_DIR / "db_test"
-
-ACCOUNTS_PATH = DB_TEST_DIR / "accounts.json"
-SERVICES_PATH = DB_TEST_DIR / "services.json"
-ORDERS_PATH = DB_TEST_DIR / "orders.json"
 
 
 def money(value: int) -> str:
@@ -72,84 +72,17 @@ def film_extra_service_names(film: dict) -> list:
     return names
 
 
-def ensure_json_files():
-    DB_TEST_DIR.mkdir(exist_ok=True)
-
-    if not SERVICES_PATH.exists():
-        default_services = {
-            "services": [
-                {
-                    "id": "DV001",
-                    "name": "Tráng scan C-41",
-                    "film_type": "35mm",
-                    "price": 70000
-                },
-                {
-                    "id": "DV002",
-                    "name": "Tráng scan B&W",
-                    "film_type": "35mm",
-                    "price": 90000
-                },
-                {
-                    "id": "DV003",
-                    "name": "Chỉ scan",
-                    "film_type": "35mm",
-                    "price": 50000
-                }
-            ],
-            "extra_services": [
-                {
-                    "id": "DVCT001",
-                    "name": "Scan Hi-Res",
-                    "price": 30000
-                },
-                {
-                    "id": "DVCT002",
-                    "name": "Push/Pull",
-                    "price": 40000
-                },
-                {
-                    "id": "DVCT003",
-                    "name": "Xử lý khẩn",
-                    "price": 50000
-                }
-            ]
-        }
-
-        write_json(SERVICES_PATH, default_services)
-
-    if not ORDERS_PATH.exists():
-        write_json(ORDERS_PATH, {"orders": []})
-
-
-def read_json(path: Path) -> dict:
-    ensure_json_files()
-
-    with open(path, "r", encoding="utf-8") as file:
-        return json.load(file)
-
-
-def write_json(path: Path, data: dict):
-    path.parent.mkdir(exist_ok=True)
-
-    with open(path, "w", encoding="utf-8") as file:
-        json.dump(data, file, ensure_ascii=False, indent=4)
-
-
 def load_accounts() -> dict:
-    if not ACCOUNTS_PATH.exists():
-        raise FileNotFoundError(f"Không tìm thấy accounts.json tại: {ACCOUNTS_PATH}")
-
-    with open(ACCOUNTS_PATH, "r", encoding="utf-8") as file:
-        return json.load(file)
+    return data_store.load_accounts()
 
 
 def save_accounts(data: dict):
-    write_json(ACCOUNTS_PATH, data)
+    # Account writes are now handled through customers.json/staffs.json.
+    return None
 
 
 def load_services() -> dict:
-    return read_json(SERVICES_PATH)
+    return data_store.load_services()
 
 
 def normalize_orders_data(data) -> dict:
@@ -166,17 +99,11 @@ def normalize_orders_data(data) -> dict:
 
 
 def load_orders() -> dict:
-    raw_data = read_json(ORDERS_PATH)
-    orders_data = normalize_orders_data(raw_data)
-
-    if orders_data != raw_data:
-        write_json(ORDERS_PATH, orders_data)
-
-    return orders_data
+    return data_store.load_orders()
 
 
 def save_orders(data: dict):
-    write_json(ORDERS_PATH, normalize_orders_data(data))
+    data_store.save_orders(normalize_orders_data(data))
 
 
 def generate_next_id(prefix: str, existing_ids: list[str], width: int = 3) -> str:
@@ -195,37 +122,21 @@ def generate_next_id(prefix: str, existing_ids: list[str], width: int = 3) -> st
 
 
 def generate_customer_id() -> str:
-    accounts = load_accounts()
-    existing_ids = [customer.get("id", "") for customer in accounts.get("customers", [])]
+    customers = data_store.load_customers()
+    existing_ids = [customer.get("MaKH", "") for customer in customers]
     return generate_next_id("KH", existing_ids)
 
 
 def generate_order_id() -> str:
-    orders = load_orders()
-    existing_ids = [order.get("id", "") for order in orders["orders"]]
-    return generate_next_id("DH", existing_ids)
+    return data_store.generate_order_id()
 
 
 def generate_film_id() -> str:
-    orders = load_orders()
-    existing_ids = []
-
-    for order in orders["orders"]:
-        for film in order_films(order):
-            existing_ids.append(film.get("id", ""))
-
-    return generate_next_id("F", existing_ids)
+    return data_store.generate_film_id()
 
 
 def generate_barcode() -> str:
-    orders = load_orders()
-    existing_codes = []
-
-    for order in orders["orders"]:
-        for film in order_films(order):
-            existing_codes.append(film.get("barcode", ""))
-
-    return generate_next_id("ROLL", existing_codes)
+    return data_store.generate_barcode()
 
 
 def find_customer_by_phone(phone: str):
@@ -239,11 +150,7 @@ def find_customer_by_phone(phone: str):
 
 
 def add_customer_to_json(customer: dict):
-    accounts = load_accounts()
-    accounts.setdefault("customers", [])
-
-    accounts["customers"].append(customer)
-    save_accounts(accounts)
+    data_store.add_customer(customer)
 
 
 class CustomerDialog(QDialog):
@@ -307,10 +214,11 @@ class CustomerDialog(QDialog):
 
 
 class AddFilmDialog(QDialog):
-    def __init__(self, parent=None):
+    def __init__(self, parent=None, film_data: dict | None = None):
         super().__init__(parent)
 
-        self.setWindowTitle("Thêm cuộn film")
+        self.original_film_data = film_data or {}
+        self.setWindowTitle("Sửa cuộn film" if film_data else "Thêm cuộn film")
         self.film_data = None
 
         services_data = load_services()
@@ -363,6 +271,34 @@ class AddFilmDialog(QDialog):
 
         self.btnSave.clicked.connect(self.save_film)
         self.btnCancel.clicked.connect(self.reject)
+        self.load_existing_film()
+
+    def load_existing_film(self):
+        if not self.original_film_data:
+            return
+
+        self.txtFilmName.setText(as_text(self.original_film_data.get("film_name")))
+
+        film_type_index = self.cboFilmType.findText(as_text(self.original_film_data.get("film_type")))
+        if film_type_index >= 0:
+            self.cboFilmType.setCurrentIndex(film_type_index)
+
+        service_id = as_text(self.original_film_data.get("service_id"))
+        for index in range(self.cboService.count()):
+            service = self.cboService.itemData(index)
+            if service and as_text(service.get("id")) == service_id:
+                self.cboService.setCurrentIndex(index)
+                break
+
+        selected_extra_ids = set(as_list(self.original_film_data.get("extra_service_ids")))
+        selected_extra_names = set(film_extra_service_names(self.original_film_data))
+        for checkbox in self.extra_checkboxes:
+            extra_service = checkbox.property("extra_service")
+            extra_id = as_text(extra_service.get("id")) if extra_service else ""
+            extra_name = as_text(extra_service.get("name")) if extra_service else ""
+            checkbox.setChecked(extra_id in selected_extra_ids or extra_name in selected_extra_names)
+
+        self.chkNegative.setChecked(bool(self.original_film_data.get("receive_negative")))
 
     def save_film(self):
         film_name = self.txtFilmName.text().strip()
@@ -389,8 +325,8 @@ class AddFilmDialog(QDialog):
         total_price = service_price + extra_total
 
         self.film_data = {
-            "id": generate_film_id(),
-            "barcode": generate_barcode(),
+            "id": as_text(self.original_film_data.get("id")) or generate_film_id(),
+            "barcode": as_text(self.original_film_data.get("barcode")) or generate_barcode(),
             "film_name": film_name,
             "film_type": self.cboFilmType.currentText(),
             "service_id": service.get("id"),
@@ -398,13 +334,69 @@ class AddFilmDialog(QDialog):
             "extra_service_ids": [extra.get("id") for extra in selected_extra_services],
             "extra_service_names": [extra.get("name") for extra in selected_extra_services],
             "receive_negative": self.chkNegative.isChecked(),
-            "status": "Chờ tráng",
-            "drive_link": "",
-            "note": "",
+            "status": as_text(self.original_film_data.get("status")) or "Chờ tráng",
+            "drive_link": as_text(self.original_film_data.get("drive_link")),
+            "note": as_text(self.original_film_data.get("note")),
             "price": total_price
         }
 
         self.accept()
+
+
+class OrderDetailDialog(QDialog):
+    def __init__(self, parent, title: str, summary_text: str, detail_text: str):
+        super().__init__(parent)
+
+        self.setWindowTitle(title)
+        self.setMinimumSize(800, 560)
+        self.resize(900, 640)
+
+        summary_label = QLabel(summary_text)
+        summary_label.setWordWrap(True)
+        summary_label.setStyleSheet("""
+            QLabel {
+                color: #1F1A17;
+                font-size: 15px;
+                font-weight: 700;
+                padding: 4px 0;
+            }
+        """)
+
+        self.detail_editor = QPlainTextEdit()
+        self.detail_editor.setPlainText(detail_text)
+        self.detail_editor.setReadOnly(True)
+        self.detail_editor.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap)
+        self.detail_editor.setStyleSheet("""
+            QPlainTextEdit {
+                background: #FFFDF8;
+                color: #1F1A17;
+                border: 1px solid #DED4C8;
+                border-radius: 8px;
+                padding: 10px;
+                font-family: "Consolas", "Segoe UI";
+                font-size: 12px;
+            }
+        """)
+
+        self.btnCopy = QPushButton("Copy chi tiết")
+        self.btnClose = QPushButton("Đóng")
+        self.btnClose.setDefault(True)
+
+        button_layout = QHBoxLayout()
+        button_layout.addStretch()
+        button_layout.addWidget(self.btnCopy)
+        button_layout.addWidget(self.btnClose)
+
+        layout = QVBoxLayout(self)
+        layout.addWidget(summary_label)
+        layout.addWidget(self.detail_editor)
+        layout.addLayout(button_layout)
+
+        self.btnCopy.clicked.connect(self.copy_detail_text)
+        self.btnClose.clicked.connect(self.accept)
+
+    def copy_detail_text(self):
+        QApplication.clipboard().setText(self.detail_editor.toPlainText())
 
 
 class StaffWindow(QMainWindow):
@@ -428,15 +420,16 @@ class StaffWindow(QMainWindow):
         self.temp_films = []
         self.processing_rows = []
         self.selected_processing_film = None
+        self.receive_order_rows = []
         self.delivery_rows = []
+        self.my_order_rows = []
         self.selected_delivery_order = None
         self.next_window = None
-
-        ensure_json_files()
 
         self.check_required_objects()
         self.setup_ui()
         self.connect_events()
+        self.setup_receive_datetime_timer()
 
         self.show_receive_page()
         self.load_receive_waiting_orders()
@@ -539,6 +532,8 @@ class StaffWindow(QMainWindow):
 
         self.dateFrom.setDate(QDate.currentDate().addMonths(-1))
         self.dateTo.setDate(QDate.currentDate())
+        self.ensure_status_options()
+        self.setup_order_date_filters()
 
         self.tableWidget.setSelectionBehavior(self.tableWidget.SelectionBehavior.SelectRows)
         self.tableFilm.setSelectionBehavior(self.tableFilm.SelectionBehavior.SelectRows)
@@ -554,6 +549,82 @@ class StaffWindow(QMainWindow):
 
         self.set_readonly_fields()
         self.reset_receive_form()
+
+    def setup_receive_datetime_timer(self):
+        self.receive_datetime_timer = QTimer(self)
+        self.receive_datetime_timer.setInterval(1000)
+        self.receive_datetime_timer.timeout.connect(self.update_receive_datetime_label)
+        self.receive_datetime_timer.start()
+
+    def update_receive_datetime_label(self):
+        if not hasattr(self, "lblReceiveDateValue"):
+            return
+
+        if self.current_customer:
+            self.lblReceiveDateValue.setText(datetime.now().strftime("%d/%m/%Y %H:%M:%S"))
+            return
+
+        self.lblReceiveDateValue.setText("")
+
+    def ensure_status_options(self):
+        official_statuses = [
+            "Chờ tiếp nhận",
+            "Đang xử lý",
+            "Đã hoàn thành",
+            "Đã lưu kho",
+            "Đã hủy",
+        ]
+
+        if hasattr(self, "comboBox"):
+            for status in official_statuses:
+                if self.comboBox.findText(status) < 0:
+                    self.comboBox.addItem(status)
+
+        if hasattr(self, "cbOrderStatus"):
+            for status in official_statuses:
+                if self.cbOrderStatus.findText(status) < 0:
+                    self.cbOrderStatus.addItem(status)
+
+    def setup_order_date_filters(self):
+        for date_edit in (self.dateFrom, self.dateTo):
+            date_edit.setCalendarPopup(True)
+            date_edit.setDisplayFormat("dd/MM/yyyy")
+            date_edit.setToolTip("Bấm vào ô ngày hoặc biểu tượng lịch để chọn ngày nhanh.")
+
+        self.add_order_range_button("Hôm nay", lambda: self.set_order_date_range(0))
+        self.add_order_range_button("7 ngày", lambda: self.set_order_date_range(7))
+        self.add_order_range_button("30 ngày", lambda: self.set_order_date_range(30))
+        self.add_order_range_button("Tất cả", self.set_all_order_dates)
+
+    def add_order_range_button(self, text: str, handler):
+        if not hasattr(self, "horizontalLayout_11"):
+            return
+
+        button = QPushButton(text)
+        button.setMinimumHeight(30)
+        button.setToolTip(f"Lọc nhanh: {text}")
+        button.clicked.connect(handler)
+        self.horizontalLayout_11.addWidget(button)
+
+    def set_order_date_range(self, days: int):
+        today = QDate.currentDate()
+        self.dateFrom.blockSignals(True)
+        self.dateTo.blockSignals(True)
+        self.dateFrom.setDate(today.addDays(-days))
+        self.dateTo.setDate(today)
+        self.dateFrom.blockSignals(False)
+        self.dateTo.blockSignals(False)
+        self.load_my_orders()
+
+    def set_all_order_dates(self):
+        today = QDate.currentDate()
+        self.dateFrom.blockSignals(True)
+        self.dateTo.blockSignals(True)
+        self.dateFrom.setDate(QDate(2000, 1, 1))
+        self.dateTo.setDate(today)
+        self.dateFrom.blockSignals(False)
+        self.dateTo.blockSignals(False)
+        self.load_my_orders()
 
     def set_readonly_fields(self):
         readonly_line_edits = [
@@ -608,8 +679,16 @@ class StaffWindow(QMainWindow):
         if hasattr(self, "btnPrintBarcode"):
             self.btnPrintBarcode.clicked.connect(self.print_barcode_placeholder)
 
+        self.tableWidget.cellDoubleClicked.connect(self.confirm_receive_online_order)
+
         self.btnSearch.clicked.connect(self.load_my_orders)
-        self.btnRefresh.clicked.connect(self.load_my_orders)
+        self.btnRefresh.clicked.connect(self.reset_my_order_filters)
+        self.tableOrders.cellDoubleClicked.connect(self.show_my_order_detail)
+        self.txtSearchOrder.returnPressed.connect(self.load_my_orders)
+        self.txtSearchPhone.returnPressed.connect(self.load_my_orders)
+        self.comboBox.currentIndexChanged.connect(self.load_my_orders)
+        self.dateFrom.dateChanged.connect(self.load_my_orders)
+        self.dateTo.dateChanged.connect(self.load_my_orders)
 
         self.btnSearchFilm.clicked.connect(self.load_processing_films)
         self.btnRefresh_2.clicked.connect(self.load_processing_films)
@@ -690,7 +769,7 @@ class StaffWindow(QMainWindow):
         self.lblStatusValue.setText("Đang tạo đơn")
         self.lblDeliveryValue.setText("Tại lab")
         self.lblAddressValue.setText(self.current_customer.get("address", ""))
-        self.lblReceiveDateValue.setText(datetime.now().strftime("%d/%m/%Y %H:%M"))
+        self.update_receive_datetime_label()
 
     def add_film(self):
         if not self.current_customer:
@@ -709,11 +788,19 @@ class StaffWindow(QMainWindow):
             self.update_payment_summary()
 
     def edit_selected_film(self):
-        QMessageBox.information(
-            self,
-            "Chưa hỗ trợ",
-            "Giai đoạn test JSON hiện chỉ hỗ trợ thêm và xóa cuộn. Sửa cuộn sẽ làm sau."
-        )
+        selected_row = self.tableFilm.currentRow()
+
+        if selected_row < 0 or selected_row >= len(self.temp_films):
+            QMessageBox.warning(self, "Chưa chọn cuộn", "Vui lòng chọn cuộn film cần sửa.")
+            return
+
+        dialog = AddFilmDialog(self, self.temp_films[selected_row])
+
+        if dialog.exec():
+            self.temp_films[selected_row] = dialog.film_data
+            self.render_temp_film_table()
+            self.update_payment_summary()
+            self.tableFilm.selectRow(selected_row)
 
     def delete_selected_film(self):
         selected_row = self.tableFilm.currentRow()
@@ -790,8 +877,11 @@ class StaffWindow(QMainWindow):
                 "staff_id": self.current_user.get("id"),
                 "staff_name": self.current_user.get("name"),
                 "created_at": now,
+                "received_at": now,
                 "completed_at": "",
-                "status": "Đã tiếp nhận",
+                "delivered_at": "",
+                "source": "staff_counter",
+                "status": "Đang xử lý",
                 "payment_status": "Chưa thanh toán",
                 "payment_method": "",
                 "delivery_type": "Tại lab",
@@ -843,17 +933,24 @@ class StaffWindow(QMainWindow):
         orders_data = load_orders()
         orders = orders_data["orders"]
 
-        my_orders = [
-            order for order in orders
-            if order.get("staff_id") == self.current_user.get("id")
-            and order.get("status") == "Đã tiếp nhận"
-        ]
+        receive_orders = []
+
+        for order in orders:
+            status = as_text(order.get("status"))
+            staff_id = as_text(order.get("staff_id"))
+
+            if status == "Chờ tiếp nhận" and not staff_id:
+                receive_orders.append(order)
+
+        self.receive_order_rows = receive_orders
 
         self.tableWidget.setRowCount(0)
 
-        for order in my_orders:
+        for order in receive_orders:
             row = self.tableWidget.rowCount()
             self.tableWidget.insertRow(row)
+
+            source_text = "Online" if order.get("source") == "customer_online" else as_text(order.get("delivery_type"))
 
             values = [
                 as_text(order.get("id")),
@@ -861,12 +958,62 @@ class StaffWindow(QMainWindow):
                 as_text(order.get("customer_phone")),
                 as_text(order.get("created_at")),
                 str(len(order_films(order))),
-                as_text(order.get("delivery_type")),
+                source_text,
             ]
 
             self.set_table_row(self.tableWidget, row, values)
 
         self.tableWidget.resizeColumnsToContents()
+
+    def confirm_receive_online_order(self, row: int, column: int = 0):
+        if row < 0 or row >= len(self.receive_order_rows):
+            return
+
+        selected_order = self.receive_order_rows[row]
+
+        if selected_order.get("status") != "Chờ tiếp nhận" or as_text(selected_order.get("staff_id")):
+            self.show_order_summary(selected_order, "Đơn đã tiếp nhận")
+            return
+
+        reply = QMessageBox.question(
+            self,
+            "Xác nhận tiếp nhận",
+            f"Xác nhận lab đã nhận film cho đơn {as_text(selected_order.get('id'))}?",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
+        )
+
+        if reply != QMessageBox.StandardButton.Yes:
+            return
+
+        orders_data = load_orders()
+        now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        updated = False
+
+        for order in orders_data["orders"]:
+            if order.get("id") != selected_order.get("id"):
+                continue
+
+            if as_text(order.get("staff_id")):
+                QMessageBox.warning(self, "Đã được tiếp nhận", "Đơn này đã được nhân viên khác tiếp nhận.")
+                return
+
+            order["staff_id"] = self.current_user.get("id")
+            order["staff_name"] = self.current_user.get("name")
+            order["received_at"] = now
+            order["status"] = "Đang xử lý"
+            order["source"] = as_text(order.get("source"), "customer_online")
+            updated = True
+            break
+
+        if not updated:
+            QMessageBox.warning(self, "Không tìm thấy đơn", "Không tìm thấy đơn cần tiếp nhận.")
+            return
+
+        save_orders(orders_data)
+        QMessageBox.information(self, "Đã tiếp nhận", f"Đã tiếp nhận đơn {as_text(selected_order.get('id'))} và chuyển sang Đang xử lý.")
+        self.load_receive_waiting_orders()
+        self.load_my_orders()
+        self.load_processing_films()
 
     def load_my_orders(self):
         orders_data = load_orders()
@@ -908,6 +1055,7 @@ class StaffWindow(QMainWindow):
 
             filtered_orders.append(order)
 
+        self.my_order_rows = filtered_orders
         self.tableOrders.setRowCount(0)
 
         for index, order in enumerate(filtered_orders):
@@ -931,6 +1079,66 @@ class StaffWindow(QMainWindow):
 
         self.lblOrderCount.setText(f"Tổng số đơn: {len(filtered_orders)}")
         self.tableOrders.resizeColumnsToContents()
+
+    def reset_my_order_filters(self):
+        self.txtSearchOrder.clear()
+        self.txtSearchPhone.clear()
+
+        all_index = self.comboBox.findText("Tất cả")
+        if all_index >= 0:
+            self.comboBox.setCurrentIndex(all_index)
+
+        self.set_order_date_range(30)
+
+    def show_my_order_detail(self, row: int, column: int = 0):
+        if row < 0 or row >= len(self.my_order_rows):
+            return
+
+        order = self.my_order_rows[row]
+        self.show_order_summary(order, "Chi tiết đơn hàng")
+
+    def show_order_summary(self, order: dict, title: str = "Chi tiết đơn hàng"):
+        films = order_films(order)
+        film_lines = []
+
+        for index, film in enumerate(films, start=1):
+            extra_text = ", ".join(film_extra_service_names(film)) or "Không"
+            negative_text = "Có" if film.get("receive_negative") else "Không"
+            film_lines.append(
+                "\n".join([
+                    f"{index}. {as_text(film.get('film_name'))}",
+                    f"   Mã vạch: {as_text(film.get('barcode'))}",
+                    f"   Kiểu film: {as_text(film.get('film_type'))}",
+                    f"   Dịch vụ: {as_text(film.get('service_name'))}",
+                    f"   DV thêm: {extra_text}",
+                    f"   Âm bản: {negative_text}",
+                    f"   Trạng thái film: {as_text(film.get('status'))}",
+                    f"   Giá: {money(as_int(film.get('price')))}",
+                ])
+            )
+
+        detail_text = "\n".join([
+            f"Mã đơn: {as_text(order.get('id'))}",
+            f"Khách hàng: {as_text(order.get('customer_name'))}",
+            f"SĐT: {as_text(order.get('customer_phone'))}",
+            f"Email: {as_text(order.get('customer_email'))}",
+            f"Địa chỉ: {as_text(order.get('customer_address'))}",
+            f"Ngày tạo: {as_text(order.get('created_at'))}",
+            f"Ngày lab tiếp nhận: {as_text(order.get('received_at'))}",
+            f"Nguồn đơn: {as_text(order.get('source'))}",
+            f"Hình thức: {as_text(order.get('delivery_type'))}",
+            f"Trạng thái đơn: {as_text(order.get('status'))}",
+            f"Thanh toán: {as_text(order.get('payment_status'))}",
+            f"Tổng tiền: {money(as_int(order.get('total')))}",
+            f"Ghi chú: {as_text(order.get('note'))}",
+            "",
+            "Danh sách film:",
+            "\n\n".join(film_lines) if film_lines else "Không có cuộn film.",
+        ])
+
+        summary_text = f"Đơn {as_text(order.get('id'))} - {as_text(order.get('customer_name'))}"
+        dialog = OrderDetailDialog(self, title, summary_text, detail_text)
+        dialog.exec()
 
     def load_processing_films(self):
         orders_data = load_orders()
@@ -1087,11 +1295,11 @@ class StaffWindow(QMainWindow):
             )
 
             if all_completed:
-                order["status"] = "Chờ bàn giao"
+                order["status"] = "Đã hoàn thành"
                 order["completed_at"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
                 order["drive_link"] = self.collect_order_drive_links(order)
             else:
-                if order.get("status") == "Đã tiếp nhận":
+                if order.get("status") in ["Chờ tiếp nhận", "Đang xử lý"]:
                     order["status"] = "Đang xử lý"
 
             break
@@ -1136,7 +1344,7 @@ class StaffWindow(QMainWindow):
             if order.get("staff_id") != self.current_user.get("id"):
                 continue
 
-            if order.get("status") not in ["Chờ bàn giao", "Đã giao ảnh"]:
+            if order.get("status") not in ["Đã hoàn thành", "Đã lưu kho"]:
                 continue
 
             searchable = " ".join([
@@ -1340,7 +1548,7 @@ class StaffWindow(QMainWindow):
             order["drive_link"] = drive_link
             order["payment_method"] = payment_method
             order["payment_status"] = payment_status
-            order["status"] = "Đã giao ảnh"
+            order["status"] = "Đã lưu kho"
             order["delivered_at"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
             updated = True
             break

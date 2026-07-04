@@ -1,0 +1,532 @@
+import sys
+from pathlib import Path
+
+from PyQt6 import uic
+from PyQt6.QtCore import QTimer, Qt, QUrl
+from PyQt6.QtGui import QDesktopServices
+from PyQt6.QtWidgets import QApplication, QLabel, QListWidgetItem, QMainWindow, QMessageBox
+
+import data_store
+
+
+BASE_DIR = Path(__file__).resolve().parent
+UI_DIR = BASE_DIR / "ui"
+
+
+def as_text(value, default=""):
+    if value is None:
+        return default
+    return str(value)
+
+
+def as_int(value, default=0):
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return default
+
+
+def money(value):
+    return f"{as_int(value):,}".replace(",", ".") + " đ"
+
+
+class DonGuiFilmWindow(QMainWindow):
+    def __init__(self, current_user: dict | None = None):
+        super().__init__()
+
+        self.current_user = current_user or {}
+        self.customer_id = as_text(self.current_user.get("id"))
+        self.customer_phone = as_text(self.current_user.get("phone"))
+        self.customer_email = as_text(self.current_user.get("email")).lower()
+        self.customer_orders = []
+        self.selected_order = None
+        self.login_window = None
+        self.customer_window = None
+
+        ui_path = UI_DIR / "DonGuiFilm.ui"
+        uic.loadUi(str(ui_path), self)
+
+        self.setup_window()
+        self.setup_scroll_area()
+        self.setup_auth_header()
+        self.polish_ui()
+        self.connect_signals()
+        self.load_customer_orders()
+        self.apply_responsive_layout()
+        QTimer.singleShot(0, self.apply_responsive_layout)
+
+    def setup_window(self):
+        self.setWindowTitle("411+ Lab - Đơn gửi film của tôi")
+        self.resize(1280, 760)
+
+    def setup_scroll_area(self):
+        if not hasattr(self, "scrollArea"):
+            return
+
+        self.scrollArea.setWidgetResizable(True)
+        self.scrollArea.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.scrollArea.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+
+    def setup_auth_header(self):
+        self.ensure_customer_name_label()
+        self.position_header_actions()
+
+        display_name = (
+            as_text(self.current_user.get("name")).strip()
+            or as_text(self.current_user.get("email")).strip()
+            or as_text(self.current_user.get("phone")).strip()
+        )
+        is_logged_in = bool(display_name)
+
+        if hasattr(self, "pushButtonDangNhap"):
+            self.pushButtonDangNhap.setVisible(not is_logged_in)
+        if hasattr(self, "pushButtonDangXuat"):
+            self.pushButtonDangXuat.setVisible(is_logged_in)
+        if hasattr(self, "lblCustomerHeaderName"):
+            self.lblCustomerHeaderName.setVisible(is_logged_in)
+            self.lblCustomerHeaderName.setText(f"Xin chào, {display_name}" if is_logged_in else "")
+
+    def ensure_customer_name_label(self):
+        if hasattr(self, "lblCustomerHeaderName"):
+            return
+
+        parent = self.pushButtonDangNhap.parent() if hasattr(self, "pushButtonDangNhap") else self
+        self.lblCustomerHeaderName = QLabel(parent)
+        self.lblCustomerHeaderName.setObjectName("lblCustomerHeaderName")
+        self.lblCustomerHeaderName.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        self.lblCustomerHeaderName.setStyleSheet("""
+            QLabel {
+                color: #FFF7EF;
+                background: transparent;
+                border: none;
+                font-family: "Segoe UI";
+                font-size: 10pt;
+                font-weight: 600;
+            }
+        """)
+
+    def position_header_actions(self):
+        header_height = 74
+        btn_w = 120
+        order_btn_w = 140
+        name_w = 260 if hasattr(self, "lblCustomerHeaderName") and self.lblCustomerHeaderName.isVisible() else 0
+        auth_w = 120
+        gap = 24
+        total_w = btn_w + order_btn_w + auth_w + gap * 2
+        if name_w:
+            total_w += name_w + gap
+        start_x = max(20, (max(980, self.width()) - total_w) // 2)
+        y = (header_height - 41) // 2
+
+        if hasattr(self, "toolButtonGuiFilm"):
+            self.toolButtonGuiFilm.setGeometry(start_x, y, btn_w, 41)
+        x = start_x + btn_w + gap
+        if hasattr(self, "toolButtonDonGuiFilm"):
+            self.toolButtonDonGuiFilm.setGeometry(x, y, order_btn_w, 41)
+        x += order_btn_w + gap
+        if name_w and hasattr(self, "lblCustomerHeaderName"):
+            self.lblCustomerHeaderName.setMinimumWidth(name_w)
+            self.lblCustomerHeaderName.setGeometry(x, y, name_w, 41)
+            x += name_w + gap
+        if hasattr(self, "pushButtonDangNhap"):
+            self.pushButtonDangNhap.setGeometry(x, y, auth_w, 41)
+        if hasattr(self, "pushButtonDangXuat"):
+            self.pushButtonDangXuat.setGeometry(x, y, auth_w, 41)
+
+    def polish_ui(self):
+        if hasattr(self, "widget"):
+            self.widget.setStyleSheet("background-color: #F7F3EC;")
+        if hasattr(self, "widget_2"):
+            self.widget_2.setStyleSheet("background:#4A3329;")
+
+        header_button_style = """
+            QToolButton {
+                background: transparent;
+                color: #FFF7EF;
+                border: none;
+                font-family: "Segoe UI";
+                font-size: 10.5pt;
+                font-weight: 600;
+                padding: 8px 14px;
+            }
+            QToolButton:hover { color: #FFD9A6; }
+        """
+        for name in ("toolButtonGuiFilm", "toolButtonDonGuiFilm"):
+            widget = getattr(self, name, None)
+            if widget is not None:
+                widget.setStyleSheet(header_button_style)
+
+        auth_button_style = """
+            QPushButton {
+                background: transparent;
+                color: #FFF7EF;
+                border: 1px solid #CDB8A5;
+                border-radius: 8px;
+                padding: 8px 18px;
+                font-family: "Segoe UI";
+                font-size: 10pt;
+                font-weight: 600;
+            }
+            QPushButton:hover {
+                background-color: rgba(255,255,255,0.08);
+                color:#FFD9A6;
+            }
+        """
+        for name in ("pushButtonDangNhap", "pushButtonDangXuat"):
+            widget = getattr(self, name, None)
+            if widget is not None:
+                widget.setStyleSheet(auth_button_style)
+
+        if hasattr(self, "widgetDanhSachDon"):
+            self.widgetDanhSachDon.setStyleSheet("""
+                QWidget#widgetDanhSachDon {
+                    background-color: #FFFDF8;
+                    border: 1px solid #D9C9B7;
+                    border-radius: 12px;
+                }
+                QLabel {
+                    color: #1F1A17;
+                    font-family: "Segoe UI";
+                    font-weight: 700;
+                }
+                QLineEdit {
+                    background: #FFFDF8;
+                    border: 1px solid #CFC6BC;
+                    border-radius: 8px;
+                    padding: 6px 10px;
+                    color: #1F1A17;
+                    font-family: "Segoe UI";
+                }
+                QListWidget {
+                    background: #FBF6EF;
+                    border: 1px solid #D9C9B7;
+                    border-radius: 8px;
+                    color: #1F1A17;
+                    font-family: "Segoe UI";
+                }
+                QListWidget::item {
+                    padding: 8px;
+                    min-height: 34px;
+                }
+                QListWidget::item:selected {
+                    background: #6B4F3F;
+                    color: white;
+                }
+                QScrollBar:vertical {
+                    background: #F1E8DE;
+                    width: 10px;
+                    margin: 2px;
+                    border-radius: 5px;
+                }
+                QScrollBar::handle:vertical {
+                    background: #BFA995;
+                    min-height: 32px;
+                    border-radius: 5px;
+                }
+                QScrollBar::handle:vertical:hover {
+                    background: #9C806B;
+                }
+                QScrollBar::add-line:vertical,
+                QScrollBar::sub-line:vertical {
+                    height: 0px;
+                }
+                QScrollBar:horizontal {
+                    height: 0px;
+                }
+            """)
+
+        if hasattr(self, "widgetChiTietDonHang"):
+            self.widgetChiTietDonHang.setStyleSheet("""
+                QWidget#widgetChiTietDonHang {
+                    background-color: #FFFDF8;
+                    border: 1px solid #D9C9B7;
+                    border-radius: 12px;
+                }
+                QLabel {
+                    color: #1F1A17;
+                    font-family: "Segoe UI";
+                }
+                QLineEdit, QTextEdit {
+                    background: #FFFDF8;
+                    color: #1F1A17;
+                    border: 1px solid #CFC6BC;
+                    border-radius: 8px;
+                    padding: 7px 10px;
+                    font-family: "Segoe UI";
+                    font-size: 10pt;
+                }
+                QScrollBar:vertical {
+                    background: #F1E8DE;
+                    width: 10px;
+                    margin: 2px;
+                    border-radius: 5px;
+                }
+                QScrollBar::handle:vertical {
+                    background: #BFA995;
+                    min-height: 32px;
+                    border-radius: 5px;
+                }
+                QScrollBar::handle:vertical:hover {
+                    background: #9C806B;
+                }
+                QScrollBar::add-line:vertical,
+                QScrollBar::sub-line:vertical {
+                    height: 0px;
+                }
+            """)
+
+        if hasattr(self, "listWidgetDanhSachDon"):
+            self.listWidgetDanhSachDon.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+            self.listWidgetDanhSachDon.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+            self.listWidgetDanhSachDon.setWordWrap(True)
+
+        if hasattr(self, "textEditGhiChu"):
+            self.textEditGhiChu.setMinimumHeight(96)
+
+    def apply_responsive_layout(self):
+        window_w = max(980, self.width())
+        window_h = max(760, self.height())
+        header_h = 74
+        content_w = min(1180, max(980, window_w - 120))
+        left = max(40, (window_w - content_w) // 2)
+
+        if hasattr(self, "scrollArea"):
+            self.scrollArea.setGeometry(self.centralwidget.rect())
+            self.scrollArea.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+            self.scrollArea.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+
+        content_height = max(1180, window_h)
+        if hasattr(self, "scrollAreaWidgetContents"):
+            self.scrollAreaWidgetContents.resize(window_w, content_height)
+            self.scrollAreaWidgetContents.setMinimumWidth(window_w)
+
+        if hasattr(self, "widget"):
+            self.widget.setGeometry(0, 0, window_w, content_height)
+            self.widget.setMinimumWidth(window_w)
+
+        if hasattr(self, "widget_2"):
+            self.widget_2.setGeometry(0, 0, window_w, header_h)
+
+        self.position_header_actions()
+
+        if hasattr(self, "label"):
+            self.label.setGeometry(left + (content_w - 470) // 2, 96, 470, 60)
+        if hasattr(self, "label_2"):
+            self.label_2.setGeometry(left + (content_w - 420) // 2, 145, 420, 36)
+        if hasattr(self, "groupBox"):
+            self.groupBox.setGeometry(left + 150, 190, content_w - 300, 151)
+
+        list_w = 330
+        gap = 30
+        detail_w = content_w - list_w - gap
+        body_h = max(700, min(820, window_h - 410))
+        if hasattr(self, "widgetDanhSachDon"):
+            self.widgetDanhSachDon.setGeometry(left, 360, list_w, body_h)
+        if hasattr(self, "listWidgetDanhSachDon"):
+            self.listWidgetDanhSachDon.setGeometry(10, 100, list_w - 20, max(420, body_h - 120))
+        if hasattr(self, "widgetChiTietDonHang"):
+            self.widgetChiTietDonHang.setGeometry(left + list_w + gap, 360, detail_w, body_h)
+
+    def connect_signals(self):
+        signal_map = {
+            "pushButtonDangNhap": self.open_login,
+            "pushButtonDangXuat": self.logout,
+            "toolButtonGuiFilm": self.open_customer_home,
+            "toolButtonDonGuiFilm": self.load_customer_orders,
+            "pushButtonTaiAnhXuong": self.open_selected_order_link,
+        }
+
+        for widget_name, handler in signal_map.items():
+            widget = getattr(self, widget_name, None)
+            if widget is not None:
+                widget.clicked.connect(handler)
+
+        if hasattr(self, "lineEditTimMaDon"):
+            self.lineEditTimMaDon.textChanged.connect(self.render_order_list)
+        if hasattr(self, "listWidgetDanhSachDon"):
+            self.listWidgetDanhSachDon.currentRowChanged.connect(self.show_order_by_row)
+            self.listWidgetDanhSachDon.itemDoubleClicked.connect(lambda item: self.show_order_by_row(self.listWidgetDanhSachDon.row(item)))
+
+    def load_customer_orders(self):
+        orders = data_store.load_orders().get("orders", [])
+        self.customer_orders = [order for order in orders if self.is_order_of_current_customer(order)]
+        self.customer_orders.sort(key=lambda order: as_text(order.get("created_at")), reverse=True)
+        self.update_summary_cards()
+        self.render_order_list()
+
+    def is_order_of_current_customer(self, order):
+        if not self.current_user:
+            return False
+
+        order_customer_id = as_text(order.get("customer_id"))
+        order_phone = as_text(order.get("customer_phone"))
+        order_email = as_text(order.get("customer_email")).lower()
+
+        return (
+            bool(self.customer_id and order_customer_id == self.customer_id)
+            or bool(self.customer_phone and order_phone == self.customer_phone)
+            or bool(self.customer_email and order_email == self.customer_email)
+        )
+
+    def update_summary_cards(self):
+        total = len(self.customer_orders)
+        waiting = sum(1 for order in self.customer_orders if order.get("status") == "Chờ tiếp nhận")
+        processing = sum(1 for order in self.customer_orders if order.get("status") == "Đang xử lý")
+        completed = sum(1 for order in self.customer_orders if order.get("status") in ("Đã hoàn thành", "Đã lưu kho"))
+
+        for name, value in {
+            "labelTongCuon": total,
+            "labelChoGui": waiting,
+            "labelDangXuLy": processing,
+            "labelHoanThanh": completed,
+        }.items():
+            label = getattr(self, name, None)
+            if label is not None:
+                label.setText(str(value))
+
+    def render_order_list(self):
+        if not hasattr(self, "listWidgetDanhSachDon"):
+            return
+
+        keyword = as_text(self.lineEditTimMaDon.text()).strip().lower() if hasattr(self, "lineEditTimMaDon") else ""
+        self.listWidgetDanhSachDon.clear()
+
+        for order in self.customer_orders:
+            searchable = " ".join([
+                as_text(order.get("id")),
+                as_text(order.get("status")),
+                as_text(order.get("payment_status")),
+            ]).lower()
+            if keyword and keyword not in searchable:
+                continue
+
+            full_text = f"{as_text(order.get('id'))} | {as_text(order.get('status'))} | {money(order.get('total'))}"
+            item_text = f"{as_text(order.get('id'))}\n{as_text(order.get('status'))} • {money(order.get('total'))}"
+            item = QListWidgetItem(item_text)
+            item.setToolTip(full_text)
+            item.setData(Qt.ItemDataRole.UserRole, order)
+            self.listWidgetDanhSachDon.addItem(item)
+
+        if self.listWidgetDanhSachDon.count() > 0:
+            self.listWidgetDanhSachDon.setCurrentRow(0)
+        else:
+            self.clear_order_detail()
+
+    def show_order_by_row(self, row):
+        if not hasattr(self, "listWidgetDanhSachDon") or row < 0:
+            return
+
+        item = self.listWidgetDanhSachDon.item(row)
+        if item is None:
+            return
+
+        order = item.data(Qt.ItemDataRole.UserRole)
+        if order:
+            self.render_order_detail(order)
+
+    def render_order_detail(self, order):
+        self.selected_order = order
+        films = order.get("films", [])
+        services = sorted({as_text(film.get("service_name")) for film in films if as_text(film.get("service_name"))})
+        film_types = sorted({as_text(film.get("film_type")) for film in films if as_text(film.get("film_type"))})
+        extra_names = []
+        for film in films:
+            for name in film.get("extra_service_names", []) or []:
+                if name and name not in extra_names:
+                    extra_names.append(name)
+
+        status = as_text(order.get("status"))
+        self.set_text("lineEditDichVu", ", ".join(services) or "Không có")
+        self.set_text("lineEditLoaiFilm", ", ".join(film_types) or "Không có")
+        self.set_text("lineEditSoLuong", str(len(films)))
+        self.set_text("lineEditThanhTien", money(order.get("total")))
+        self.set_text("lineEditDichVuCongThem", ", ".join(extra_names) or "Không có")
+        self.set_text("textEditGhiChu", self.build_order_note(order, films))
+        self.set_text("lineEditMaDon", as_text(order.get("id")))
+        self.set_text("lineEditNgayGui", as_text(order.get("created_at")))
+        self.set_text("lineEditLinkAnh", as_text(order.get("drive_link")))
+        self.update_progress_labels(status)
+
+    def build_order_note(self, order, films):
+        lines = [
+            f"Trạng thái đơn: {as_text(order.get('status'))}",
+            f"Thanh toán: {as_text(order.get('payment_status'))}",
+            f"Hình thức gửi: {as_text(order.get('delivery_type'))}",
+        ]
+
+        for film in films:
+            lines.append(
+                f"{as_text(film.get('id'))} - {as_text(film.get('film_name'))} - "
+                f"{as_text(film.get('status'))}"
+            )
+
+        return "\n".join(lines)
+
+    def update_progress_labels(self, status):
+        active_style = "background:#6B4F3F; color:white; border-radius:17px; font-weight:700;"
+        inactive_style = "background:#E6D8CA; color:#6E625B; border-radius:17px; font-weight:700;"
+
+        stages = [
+            ("labelDaTaoDon", True),
+            ("labelDaNhan", status in ("Đang xử lý", "Đã hoàn thành", "Đã lưu kho")),
+            ("labelDaHoanThanh", status in ("Đã hoàn thành", "Đã lưu kho")),
+        ]
+
+        for label_name, active in stages:
+            label = getattr(self, label_name, None)
+            if label is not None:
+                label.setStyleSheet(active_style if active else inactive_style)
+
+    def clear_order_detail(self):
+        self.selected_order = None
+        for name in (
+            "lineEditDichVu", "lineEditLoaiFilm", "lineEditSoLuong", "lineEditThanhTien",
+            "lineEditDichVuCongThem", "lineEditMaDon", "lineEditNgayGui", "lineEditLinkAnh",
+        ):
+            self.set_text(name, "")
+        self.set_text("textEditGhiChu", "Chưa có đơn gửi film.")
+
+    def set_text(self, widget_name, value):
+        widget = getattr(self, widget_name, None)
+        if widget is not None:
+            widget.setText(as_text(value))
+
+    def open_selected_order_link(self):
+        if not self.selected_order:
+            QMessageBox.information(self, "Chưa chọn đơn", "Vui lòng chọn đơn cần xem link ảnh.")
+            return
+
+        link = as_text(self.selected_order.get("drive_link"))
+        if not link:
+            QMessageBox.information(self, "Chưa có link ảnh", "Đơn này chưa có link ảnh để tải xuống.")
+            return
+
+        QDesktopServices.openUrl(QUrl(link))
+
+    def open_customer_home(self):
+        from KhachHang_window import KhachHangWindow
+
+        self.customer_window = KhachHangWindow(self.current_user)
+        self.customer_window.show()
+        self.close()
+
+    def open_login(self):
+        from login_window import LoginWindow
+
+        self.login_window = LoginWindow()
+        self.login_window.show()
+        self.close()
+
+    def logout(self):
+        self.open_login()
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self.apply_responsive_layout()
+
+
+if __name__ == "__main__":
+    app = QApplication(sys.argv)
+    window = DonGuiFilmWindow()
+    window.show()
+    sys.exit(app.exec())

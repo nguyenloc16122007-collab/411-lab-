@@ -1,12 +1,280 @@
+import hashlib
+import json
 import sys
 from pathlib import Path
 
 from PyQt6 import uic
-from PyQt6.QtWidgets import QApplication, QMainWindow, QMessageBox
+from PyQt6.QtCore import QDate, QSize, Qt
+from PyQt6.QtWidgets import (
+    QApplication,
+    QComboBox,
+    QDateEdit,
+    QDialog,
+    QDialogButtonBox,
+    QFileDialog,
+    QFormLayout,
+    QHeaderView,
+    QLabel,
+    QLineEdit,
+    QMainWindow,
+    QMessageBox,
+    QPushButton,
+    QSizePolicy,
+    QTableWidgetItem,
+    QTextEdit,
+    QVBoxLayout,
+)
+
+import data_store
 
 
 BASE_DIR = Path(__file__).resolve().parent
 UI_DIR = BASE_DIR / "ui"
+DB_DIR = BASE_DIR / "db_test"
+SUB_SERVICES_PATH = DB_DIR / "dich_vu_cong_them.json"
+
+
+def read_json(path: Path, default):
+    try:
+        with path.open("r", encoding="utf-8") as file:
+            return json.load(file)
+    except (FileNotFoundError, json.JSONDecodeError):
+        return default
+
+
+def write_json(path: Path, data):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", encoding="utf-8") as file:
+        json.dump(data, file, ensure_ascii=False, indent=4)
+
+
+def as_text(value, default=""):
+    if value is None:
+        return default
+    return str(value)
+
+
+def as_int(value, default=0):
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return default
+
+
+def money(value):
+    return f"{as_int(value):,}".replace(",", ".") + " đ"
+
+
+def hash_password(password):
+    return hashlib.sha256(password.encode("utf-8")).hexdigest()
+
+
+class StaffDialog(QDialog):
+    def __init__(self, parent=None, staff_data=None):
+        super().__init__(parent)
+        self.staff_data = staff_data or {}
+        self.setWindowTitle("Nhân sự")
+
+        self.id_edit = QLineEdit(as_text(self.staff_data.get("id")))
+        self.name_edit = QLineEdit(as_text(self.staff_data.get("name")))
+        self.username_edit = QLineEdit(as_text(self.staff_data.get("username")))
+        self.phone_edit = QLineEdit(as_text(self.staff_data.get("phone")))
+        self.email_edit = QLineEdit(as_text(self.staff_data.get("email")))
+        self.password_edit = QLineEdit()
+        self.password_edit.setEchoMode(QLineEdit.EchoMode.Password)
+
+        self.role_combo = QComboBox()
+        self.role_combo.addItems(["staff", "admin"])
+        role_index = self.role_combo.findText(as_text(self.staff_data.get("role")) or "staff")
+        self.role_combo.setCurrentIndex(max(0, role_index))
+
+        self.status_combo = QComboBox()
+        self.status_combo.addItems(["active", "inactive"])
+        status_index = self.status_combo.findText(as_text(self.staff_data.get("status")) or "active")
+        self.status_combo.setCurrentIndex(max(0, status_index))
+
+        form = QFormLayout()
+        form.addRow("Mã nhân viên:", self.id_edit)
+        form.addRow("Họ tên:", self.name_edit)
+        form.addRow("Tên đăng nhập:", self.username_edit)
+        form.addRow("SĐT:", self.phone_edit)
+        form.addRow("Email:", self.email_edit)
+        form.addRow("Mật khẩu mới:", self.password_edit)
+        form.addRow("Vai trò:", self.role_combo)
+        form.addRow("Trạng thái:", self.status_combo)
+
+        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
+        buttons.accepted.connect(self.accept)
+        buttons.rejected.connect(self.reject)
+
+        layout = QVBoxLayout(self)
+        layout.addLayout(form)
+        layout.addWidget(buttons)
+
+    def data(self):
+        result = dict(self.staff_data)
+        result.update({
+            "id": self.id_edit.text().strip(),
+            "name": self.name_edit.text().strip(),
+            "username": self.username_edit.text().strip(),
+            "phone": self.phone_edit.text().strip(),
+            "email": self.email_edit.text().strip(),
+            "role": self.role_combo.currentText(),
+            "position": "Quản trị viên" if self.role_combo.currentText() == "admin" else "Nhân viên",
+            "status": self.status_combo.currentText(),
+        })
+        password = self.password_edit.text().strip()
+        if password:
+            result["password"] = password
+            result["password_hash"] = hash_password(password)
+        return result
+
+
+class ServiceDialog(QDialog):
+    def __init__(self, parent=None, service_data=None):
+        super().__init__(parent)
+        self.service_data = service_data or {}
+        self.setWindowTitle("Dịch vụ")
+
+        self.id_edit = QLineEdit(as_text(self.service_data.get("id")))
+        self.name_edit = QLineEdit(as_text(self.service_data.get("name")))
+        self.price_edit = QLineEdit(str(as_int(self.service_data.get("price"))))
+        self.chemical_edit = QLineEdit(as_text(self.service_data.get("chemical_type")))
+        self.film_type_edit = QLineEdit(as_text(self.service_data.get("film_type")))
+        self.estimated_edit = QLineEdit(as_text(self.service_data.get("estimated_time")))
+        self.status_combo = QComboBox()
+        self.status_combo.addItems(["active", "inactive"])
+        self.status_combo.setCurrentText(as_text(self.service_data.get("status")) or "active")
+
+        form = QFormLayout()
+        form.addRow("Mã dịch vụ:", self.id_edit)
+        form.addRow("Tên dịch vụ:", self.name_edit)
+        form.addRow("Giá:", self.price_edit)
+        form.addRow("Loại hóa chất:", self.chemical_edit)
+        form.addRow("Khổ film:", self.film_type_edit)
+        form.addRow("Thời gian dự kiến:", self.estimated_edit)
+        form.addRow("Trạng thái:", self.status_combo)
+
+        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
+        buttons.accepted.connect(self.accept)
+        buttons.rejected.connect(self.reject)
+        layout = QVBoxLayout(self)
+        layout.addLayout(form)
+        layout.addWidget(buttons)
+
+    def data(self):
+        return {
+            **self.service_data,
+            "id": self.id_edit.text().strip(),
+            "name": self.name_edit.text().strip(),
+            "price": as_int(self.price_edit.text(), -1),
+            "chemical_type": self.chemical_edit.text().strip(),
+            "film_type": self.film_type_edit.text().strip(),
+            "estimated_time": self.estimated_edit.text().strip(),
+            "status": self.status_combo.currentText(),
+        }
+
+
+class ExtraServiceDialog(QDialog):
+    def __init__(self, parent=None, service_data=None):
+        super().__init__(parent)
+        self.service_data = service_data or {}
+        self.setWindowTitle("Dịch vụ cộng thêm")
+
+        self.id_edit = QLineEdit(as_text(self.service_data.get("MaDVCT")))
+        self.name_edit = QLineEdit(as_text(self.service_data.get("TenDVCT")))
+        self.price_edit = QLineEdit(str(as_int(self.service_data.get("GiaCongThem"))))
+        self.status_combo = QComboBox()
+        self.status_combo.addItems(["active", "inactive"])
+        self.status_combo.setCurrentText(as_text(self.service_data.get("TrangThai")) or "active")
+
+        form = QFormLayout()
+        form.addRow("Mã DVCT:", self.id_edit)
+        form.addRow("Tên DVCT:", self.name_edit)
+        form.addRow("Giá:", self.price_edit)
+        form.addRow("Trạng thái:", self.status_combo)
+
+        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
+        buttons.accepted.connect(self.accept)
+        buttons.rejected.connect(self.reject)
+        layout = QVBoxLayout(self)
+        layout.addLayout(form)
+        layout.addWidget(buttons)
+
+    def data(self):
+        return {
+            **self.service_data,
+            "MaDVCT": self.id_edit.text().strip(),
+            "TenDVCT": self.name_edit.text().strip(),
+            "GiaCongThem": as_int(self.price_edit.text(), -1),
+            "TrangThai": self.status_combo.currentText(),
+        }
+
+
+class VoucherDialog(QDialog):
+    def __init__(self, parent=None, voucher_data=None):
+        super().__init__(parent)
+        self.voucher_data = voucher_data or {}
+        self.setWindowTitle("Voucher")
+
+        self.code_edit = QLineEdit(as_text(self.voucher_data.get("MaVoucher")))
+        self.name_edit = QLineEdit(as_text(self.voucher_data.get("TenVoucher")))
+        self.type_combo = QComboBox()
+        self.type_combo.addItems(["phan_tram", "so_tien"])
+        discount_type = as_text(self.voucher_data.get("LoaiGiamGia"))
+        if "%" in discount_type or "phần" in discount_type.lower() or "phan" in discount_type.lower():
+            self.type_combo.setCurrentText("phan_tram")
+        elif discount_type:
+            self.type_combo.setCurrentText("so_tien")
+        self.value_edit = QLineEdit(str(as_int(self.voucher_data.get("GiaTriGiam"))))
+        self.start_date = QDateEdit()
+        self.start_date.setCalendarPopup(True)
+        self.end_date = QDateEdit()
+        self.end_date.setCalendarPopup(True)
+        self.used_edit = QLineEdit(str(as_int(self.voucher_data.get("SoLuongDaSuDung"))))
+        self.limit_edit = QLineEdit(str(as_int(self.voucher_data.get("SoLuongSuDungToiDa"))))
+        self.status_combo = QComboBox()
+        self.status_combo.addItems(["active", "inactive"])
+        self.status_combo.setCurrentText(as_text(self.voucher_data.get("TrangThai")) or "active")
+
+        self.start_date.setDate(self.parse_date(self.voucher_data.get("NgayBatDau")) or QDate.currentDate())
+        self.end_date.setDate(self.parse_date(self.voucher_data.get("NgayKetThuc")) or QDate.currentDate().addMonths(1))
+
+        form = QFormLayout()
+        form.addRow("Mã voucher:", self.code_edit)
+        form.addRow("Tên voucher:", self.name_edit)
+        form.addRow("Loại giảm giá:", self.type_combo)
+        form.addRow("Giá trị giảm:", self.value_edit)
+        form.addRow("Ngày bắt đầu:", self.start_date)
+        form.addRow("Ngày kết thúc:", self.end_date)
+        form.addRow("Đã dùng:", self.used_edit)
+        form.addRow("Giới hạn:", self.limit_edit)
+        form.addRow("Trạng thái:", self.status_combo)
+
+        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
+        buttons.accepted.connect(self.accept)
+        buttons.rejected.connect(self.reject)
+        layout = QVBoxLayout(self)
+        layout.addLayout(form)
+        layout.addWidget(buttons)
+
+    def parse_date(self, value):
+        date = QDate.fromString(as_text(value), "yyyy-MM-dd")
+        return date if date.isValid() else None
+
+    def data(self):
+        return {
+            **self.voucher_data,
+            "MaVoucher": self.code_edit.text().strip(),
+            "TenVoucher": self.name_edit.text().strip(),
+            "LoaiGiamGia": self.type_combo.currentText(),
+            "GiaTriGiam": as_int(self.value_edit.text(), -1),
+            "NgayBatDau": self.start_date.date().toString("yyyy-MM-dd"),
+            "NgayKetThuc": self.end_date.date().toString("yyyy-MM-dd"),
+            "SoLuongDaSuDung": as_int(self.used_edit.text(), 0),
+            "SoLuongSuDungToiDa": as_int(self.limit_edit.text(), 0),
+            "TrangThai": self.status_combo.currentText(),
+        }
 
 
 class AdminWindow(QMainWindow):
@@ -16,25 +284,1072 @@ class AdminWindow(QMainWindow):
         self.current_user = current_user or {}
         self.current_admin_id = self.current_user.get("id", "")
         self.current_admin_username = self.current_user.get("username", "")
+        self.accounts_data = {}
+        self.orders_data = {"orders": []}
+        self.services_data = {"services": [], "extra_services": []}
+        self.sub_services = []
+        self.vouchers = []
+
+        self.hr_rows = []
+        self.service_rows = []
+        self.sub_service_rows = []
+        self.voucher_rows = []
+        self.dashboard_order_rows = []
+        self.selected_staff_id = ""
+        self.selected_service_id = ""
+        self.selected_sub_service_id = ""
+        self.selected_voucher_code = ""
 
         admin_ui_path = UI_DIR / "admin.ui"
-
         if not admin_ui_path.exists():
-            QMessageBox.critical(
-                self,
-                "Lỗi giao diện",
-                f"Không tìm thấy admin.ui tại:\n{admin_ui_path}"
-            )
+            QMessageBox.critical(self, "Lỗi giao diện", f"Không tìm thấy admin.ui tại:\n{admin_ui_path}")
             raise FileNotFoundError(admin_ui_path)
 
         uic.loadUi(str(admin_ui_path), self)
         self.setWindowTitle("411+ Lab - Giao diện quản trị")
 
+        self.fix_sidebar_background()
+        self.ensure_missing_action_buttons()
+        self.polish_sidebar_buttons()
+        self.load_data()
+        self.setup_tables()
+        self.connect_signals()
+        self.show_page(0)
+        self.refresh_all()
+
+    def fix_sidebar_background(self):
+        sidebar = getattr(self, "frame_sidebar", None)
+        if sidebar is None:
+            return
+
+        sidebar_width = 220
+        sidebar.setMinimumWidth(sidebar_width)
+        sidebar.setMaximumWidth(sidebar_width)
+        sidebar.setStyleSheet("""
+            QFrame#frame_sidebar {
+                background-color: #2A160C;
+                border: none;
+            }
+            QFrame#frameLogo {
+                background-color: #2A160C;
+                border: none;
+            }
+        """)
+
+        if hasattr(self, "frameLogo"):
+            self.frameLogo.setStyleSheet("background-color: #2A160C; border: none;")
+        if hasattr(self, "centralwidget"):
+            self.centralwidget.setStyleSheet("background-color: #FFFDF9;")
+        if hasattr(self, "horizontalLayout_2"):
+            self.horizontalLayout_2.setContentsMargins(0, 0, 0, 0)
+            self.horizontalLayout_2.setSpacing(0)
+        if hasattr(self, "verticalLayout_2"):
+            self.verticalLayout_2.setContentsMargins(12, 0, 12, 12)
+            self.verticalLayout_2.setSpacing(8)
+        self.polish_sidebar_buttons()
+
+    def fix_sidebar_geometry(self):
+        self.fix_sidebar_background()
+
+    def polish_sidebar_buttons(self):
+        nav_buttons = ["pushButtonOverview", "pushButtonHR", "pushButtonService", "btnSubService", "btnVoucher"]
+        normal_style = """
+            QPushButton {
+                background-color: transparent;
+                color: #FFF7EF;
+                border: 1px solid #8A6A55;
+                border-radius: 8px;
+                padding: 9px 14px;
+                text-align: left;
+                font-family: "Segoe UI";
+                font-size: 10pt;
+                font-weight: 700;
+                min-height: 34px;
+            }
+            QPushButton:hover {
+                background-color: rgba(255, 255, 255, 0.08);
+                color: #FFD9A6;
+                border: 1px solid #CDB8A5;
+            }
+        """
+        active_style = """
+            QPushButton {
+                background-color: #FFF7EF;
+                color: #2A160C;
+                border: 1px solid #FFF7EF;
+                border-radius: 8px;
+                padding: 9px 14px;
+                text-align: left;
+                font-family: "Segoe UI";
+                font-size: 10pt;
+                font-weight: 800;
+                min-height: 34px;
+            }
+            QPushButton:hover {
+                background-color: #FFEBD6;
+                color: #2A160C;
+                border: 1px solid #FFEBD6;
+            }
+        """
+
+        for button_name in nav_buttons:
+            button = getattr(self, button_name, None)
+            if button is None:
+                continue
+            button.setMinimumHeight(46)
+            button.setCursor(Qt.CursorShape.PointingHandCursor)
+            button.setIconSize(QSize(18, 18))
+            button.setStyleSheet(active_style if button.property("active") else normal_style)
+            button.update()
+
+    def ensure_missing_action_buttons(self):
+        self.ensure_hr_action_buttons()
+        self.create_button_if_missing("service_delete_btn", "✕ Xóa/khóa", "service_cancel_btn", 0, 44)
+        self.create_admin_logout_button()
+
+    def ensure_hr_action_buttons(self):
+        actions = [
+            ("hr_edit_btn", "Sửa"),
+            ("hr_delete_btn", "Xóa"),
+            ("hr_refresh_btn", "Làm mới"),
+        ]
+        layout = getattr(self, "horizontalLayout_4", None)
+        parent = getattr(self, "hr_filter_frame", self)
+
+        for object_name, text in actions:
+            if not hasattr(self, object_name):
+                button = QPushButton(text, parent)
+                button.setObjectName(object_name)
+                setattr(self, object_name, button)
+                if layout is not None:
+                    layout.addWidget(button)
+                else:
+                    button.show()
+
+        self.style_hr_action_buttons()
+        self.update_hr_action_buttons()
+
+    def style_hr_action_buttons(self):
+        style = """
+            QPushButton#hr_add_btn,
+            QPushButton#hr_edit_btn,
+            QPushButton#hr_delete_btn,
+            QPushButton#hr_refresh_btn {
+                min-height: 36px;
+                min-width: 96px;
+                border-radius: 8px;
+                padding: 7px 14px;
+                font-family: "Segoe UI";
+                font-size: 10pt;
+                font-weight: 600;
+            }
+            QPushButton#hr_add_btn {
+                background-color: #6B4F3F;
+                color: white;
+                border: none;
+            }
+            QPushButton#hr_add_btn:hover {
+                background-color: #563D30;
+            }
+            QPushButton#hr_edit_btn {
+                background-color: #FFF7EF;
+                color: #4A3329;
+                border: 1px solid #CDB8A5;
+            }
+            QPushButton#hr_edit_btn:hover {
+                background-color: #EFE3D8;
+            }
+            QPushButton#hr_delete_btn {
+                background-color: #B80024;
+                color: white;
+                border: none;
+            }
+            QPushButton#hr_delete_btn:hover {
+                background-color: #99001E;
+            }
+            QPushButton#hr_refresh_btn {
+                background-color: #F8F1E8;
+                color: #4A3329;
+                border: 1px solid #D8C6B8;
+            }
+            QPushButton#hr_refresh_btn:hover {
+                background-color: #EFE3D8;
+            }
+            QPushButton#hr_edit_btn:disabled,
+            QPushButton#hr_delete_btn:disabled {
+                background-color: #E6DED5;
+                color: #9A8C80;
+                border: 1px solid #D6C8BA;
+            }
+        """
+        for name in ("hr_add_btn", "hr_edit_btn", "hr_delete_btn", "hr_refresh_btn"):
+            button = getattr(self, name, None)
+            if button is not None:
+                button.setStyleSheet(style)
+
+    def update_hr_action_buttons(self):
+        has_selection = bool(self.selected_staff_id)
+        if hasattr(self, "hr_edit_btn"):
+            self.hr_edit_btn.setEnabled(has_selection)
+        if hasattr(self, "hr_delete_btn"):
+            self.hr_delete_btn.setEnabled(has_selection)
+
+    def create_admin_logout_button(self):
+        if hasattr(self, "btnAdminLogout"):
+            return
+
+        sidebar = getattr(self, "frame_sidebar", self)
+        button = QPushButton("🚪 Đăng xuất", sidebar)
+        button.setObjectName("btnAdminLogout")
+        button.setCursor(Qt.CursorShape.PointingHandCursor)
+        button.setToolTip("Đăng xuất và quay lại màn hình đăng nhập")
+        button.setMinimumHeight(42)
+        button.setStyleSheet("""
+            QPushButton#btnAdminLogout {
+                background: transparent;
+                color: #FFF7EF;
+                border: 1px solid #CDB8A5;
+                border-radius: 8px;
+                padding: 8px 14px;
+                font-family: "Segoe UI";
+                font-size: 10pt;
+                font-weight: 700;
+                text-align: left;
+            }
+            QPushButton#btnAdminLogout:hover {
+                background-color: rgba(255,255,255,0.08);
+                color: #FFD9A6;
+            }
+        """)
+
+        layout = getattr(self, "verticalLayout_2", None)
+        if layout is not None:
+            insert_index = max(0, layout.count() - 1)
+            layout.insertWidget(insert_index, button)
+        else:
+            button.setGeometry(12, 12, 210, 42)
+            button.show()
+
+        self.btnAdminLogout = button
+
+    def create_button_if_missing(self, object_name, text, anchor_name, dx=0, dy=44):
+        if hasattr(self, object_name):
+            return
+
+        anchor = getattr(self, anchor_name, None)
+        if anchor is None or anchor.parent() is None:
+            return
+
+        button = QPushButton(text, anchor.parent())
+        button.setObjectName(object_name)
+        button.setGeometry(anchor.x() + dx, anchor.y() + dy, anchor.width(), anchor.height())
+        button.setStyleSheet(anchor.styleSheet())
+        button.show()
+        setattr(self, object_name, button)
+
+    def load_data(self):
+        self.accounts_data = data_store.load_accounts()
+        self.orders_data = data_store.load_orders()
+        self.services_data = data_store.load_services()
+        self.sub_services = read_json(SUB_SERVICES_PATH, [])
+        self.vouchers = data_store.load_vouchers()
+
+    def setup_tables(self):
+        for table_name in ("table_recent_orders", "hr_table", "service_table", "tableSubServices", "tableVouchers"):
+            table = getattr(self, table_name, None)
+            if table is None:
+                continue
+            table.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
+            table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
+            table.horizontalHeader().setStretchLastSection(True)
+            table.verticalHeader().setVisible(False)
+            table.setAlternatingRowColors(True)
+            table.setSelectionBehavior(table.SelectionBehavior.SelectRows)
+            table.setSelectionMode(table.SelectionMode.SingleSelection)
+            table.setEditTriggers(table.EditTrigger.NoEditTriggers)
+
+    def polish_table_geometry(self):
+        for table_name in ("hr_table", "service_table", "tableSubServices", "tableVouchers", "table_recent_orders"):
+            table = getattr(self, table_name, None)
+            if table is None or table.parent() is None:
+                continue
+            rect = table.parent().contentsRect()
+            margins = 12
+            if rect.width() > 120 and rect.height() > 120:
+                current = table.geometry()
+                table.setGeometry(current.x(), current.y(), max(100, rect.width() - current.x() - margins), max(120, rect.height() - current.y() - margins))
+
+    def connect_signals(self):
+        page_buttons = {
+            "pushButtonOverview": 0,
+            "pushButtonHR": 1,
+            "pushButtonService": 2,
+            "btnSubService": 3,
+            "btnVoucher": 4,
+        }
+        for button_name, index in page_buttons.items():
+            button = getattr(self, button_name, None)
+            if button is not None:
+                button.clicked.connect(lambda checked=False, page_index=index: self.show_page(page_index))
+
+        self.connect_if_exists("btn_refresh_dashboard", self.refresh_all)
+        self.connect_if_exists("btn_export_excel", self.export_report_excel)
+        self.connect_if_exists("btnAdminLogout", self.logout)
+        self.connect_if_exists("hr_add_btn", self.add_staff)
+        self.connect_if_exists("hr_edit_btn", self.edit_selected_staff)
+        self.connect_if_exists("hr_delete_btn", self.delete_selected_staff)
+        self.connect_if_exists("hr_refresh_btn", self.refresh_hr)
+        self.connect_if_exists("service_add_btn", self.add_service)
+        self.connect_if_exists("service_save_btn", self.edit_selected_service)
+        self.connect_if_exists("service_delete_btn", self.delete_selected_service)
+        self.connect_if_exists("service_cancel_btn", self.clear_service_form)
+        self.connect_if_exists("btnSearch", self.refresh_sub_services)
+        self.connect_if_exists("btnRefresh", self.refresh_sub_services)
+        self.connect_if_exists("btnNewSubService", self.add_sub_service)
+        self.connect_if_exists("btnUpdate", self.edit_selected_sub_service)
+        self.connect_if_exists("btnDelete", self.delete_selected_sub_service)
+        self.connect_if_exists("btnSearchVoucher", self.refresh_vouchers)
+        self.connect_if_exists("btnRefreshVoucher", self.refresh_vouchers)
+        self.connect_if_exists("btnNewVoucher", self.add_voucher)
+        self.connect_if_exists("btnUpdateVoucher", self.edit_selected_voucher)
+        self.connect_if_exists("btnDeleteVoucher", self.delete_selected_voucher)
+
+        if hasattr(self, "txt_search_dashboard"):
+            self.txt_search_dashboard.textChanged.connect(self.refresh_dashboard)
+        if hasattr(self, "table_recent_orders"):
+            self.table_recent_orders.setToolTip("Double click vào một đơn hàng để xem chi tiết.")
+            self.table_recent_orders.cellDoubleClicked.connect(self.show_order_detail_from_dashboard)
+        if hasattr(self, "hr_search_input"):
+            self.hr_search_input.textChanged.connect(self.refresh_hr)
+        if hasattr(self, "hr_role_combo"):
+            self.hr_role_combo.currentIndexChanged.connect(self.refresh_hr)
+        if hasattr(self, "hr_table"):
+            self.hr_table.itemSelectionChanged.connect(self.on_staff_selected)
+        if hasattr(self, "service_search_input"):
+            self.service_search_input.textChanged.connect(self.refresh_services)
+        if hasattr(self, "service_table"):
+            self.service_table.itemSelectionChanged.connect(self.on_service_selected)
+        if hasattr(self, "txtSearchInput"):
+            self.txtSearchInput.textChanged.connect(self.refresh_sub_services)
+        if hasattr(self, "txtSearchInputVoucher"):
+            self.txtSearchInputVoucher.textChanged.connect(self.refresh_vouchers)
+        if hasattr(self, "tableSubServices"):
+            self.tableSubServices.itemSelectionChanged.connect(self.on_sub_service_selected)
+        if hasattr(self, "tableVouchers"):
+            self.tableVouchers.itemSelectionChanged.connect(self.on_voucher_selected)
+
+    def connect_if_exists(self, button_name, handler):
+        button = getattr(self, button_name, None)
+        if button is not None:
+            button.clicked.connect(handler)
+
+    def show_page(self, index):
+        if hasattr(self, "stackedWidget_main"):
+            self.stackedWidget_main.setCurrentIndex(index)
+        self.set_active_nav(index)
+        self.polish_table_geometry()
+
+    def set_active_nav(self, index):
+        buttons = ["pushButtonOverview", "pushButtonHR", "pushButtonService", "btnSubService", "btnVoucher"]
+        for button_index, button_name in enumerate(buttons):
+            button = getattr(self, button_name, None)
+            if button is not None:
+                button.setProperty("active", button_index == index)
+                button.style().unpolish(button)
+                button.style().polish(button)
+                button.update()
+        self.polish_sidebar_buttons()
+
+    def refresh_all(self):
+        self.load_data()
+        self.refresh_dashboard()
+        self.refresh_hr()
+        self.refresh_services()
+        self.refresh_sub_services()
+        self.refresh_vouchers()
+        self.polish_table_geometry()
+
+    def refresh_dashboard(self):
+        orders = self.filtered_orders(self.line_text("txt_search_dashboard"))
+        self.dashboard_order_rows = orders
+        total_revenue = sum(as_int(order.get("total")) for order in self.orders_data["orders"])
+        film_count = sum(len(order.get("films", [])) for order in self.orders_data["orders"] if isinstance(order, dict))
+        new_orders = sum(1 for order in self.orders_data["orders"] if order.get("status") in ("Chờ tiếp nhận", "Đang xử lý"))
+        self.set_label_text("labelNumberOfRevenue", money(total_revenue))
+        self.set_label_text("labelNumberOfNewOrder", f"{new_orders} đơn")
+        self.set_label_text("labelNumberOfFilms", f"{film_count} cuộn")
+        rows = []
+        for order in orders:
+            films = order.get("films", []) if isinstance(order.get("films"), list) else []
+            service_names = sorted({as_text(film.get("service_name")) for film in films if isinstance(film, dict)})
+            rows.append([as_text(order.get("id")), as_text(order.get("customer_name")), ", ".join(service_names), str(len(films)), money(order.get("total")), as_text(order.get("status"))])
+        self.fill_table("table_recent_orders", ["Mã đơn", "Khách hàng", "Dịch vụ", "Số cuộn", "Tổng tiền", "Trạng thái"], rows)
+
+    def filtered_orders(self, query):
+        query = query.lower().strip()
+        orders = list(self.orders_data.get("orders", []))
+        orders.sort(key=lambda order: as_text(order.get("created_at")), reverse=True)
+        if not query:
+            return orders
+        return [order for order in orders if query in " ".join([as_text(order.get("id")), as_text(order.get("customer_name")), as_text(order.get("customer_phone")), as_text(order.get("status"))]).lower()]
+
+    def show_order_detail_from_dashboard(self, row: int, column: int = 0):
+        if row < 0 or row >= len(self.dashboard_order_rows):
+            return
+        self.show_order_detail_dialog(self.dashboard_order_rows[row])
+
+    def show_order_detail_dialog(self, order: dict):
+        dialog = QDialog(self)
+        order_id = as_text(order.get("id"))
+        dialog.setWindowTitle(f"Chi tiết đơn hàng {order_id}")
+        dialog.setMinimumSize(820, 620)
+        dialog.resize(900, 680)
+        dialog.setStyleSheet("""
+            QDialog {
+                background-color: #FFFDF8;
+            }
+            QLabel {
+                color: #4A3329;
+                font-family: "Segoe UI";
+                font-weight: 700;
+                font-size: 12pt;
+            }
+            QTextEdit {
+                background-color: #FBF6EF;
+                color: #1F1A17;
+                border: 1px solid #D9C9B7;
+                border-radius: 8px;
+                padding: 10px;
+                font-family: "Segoe UI";
+                font-size: 10pt;
+            }
+        """)
+
+        title = QLabel(f"Đơn {order_id} - {as_text(order.get('customer_name'))}")
+        title.setWordWrap(True)
+
+        detail = QTextEdit()
+        detail.setReadOnly(True)
+        detail.setPlainText(self.build_order_detail_text(order))
+
+        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
+        buttons.rejected.connect(dialog.reject)
+
+        layout = QVBoxLayout(dialog)
+        layout.addWidget(title)
+        layout.addWidget(detail)
+        layout.addWidget(buttons)
+        dialog.exec()
+
+    def build_order_detail_text(self, order: dict):
+        lines = [
+            f"Mã đơn: {as_text(order.get('id'))}",
+            f"Khách hàng: {as_text(order.get('customer_name'))}",
+            f"SĐT: {as_text(order.get('customer_phone'))}",
+            f"Email: {as_text(order.get('customer_email'))}",
+            f"Địa chỉ: {as_text(order.get('customer_address'))}",
+            f"Nguồn đơn: {as_text(order.get('source'))}",
+            f"Nhân viên tiếp nhận: {as_text(order.get('staff_name')) or as_text(order.get('staff_id'))}",
+            f"Ngày tạo: {as_text(order.get('created_at'))}",
+            f"Ngày lab tiếp nhận: {as_text(order.get('received_at'))}",
+            f"Ngày hoàn thành: {as_text(order.get('completed_at'))}",
+            f"Ngày bàn giao: {as_text(order.get('delivered_at'))}",
+            f"Trạng thái đơn: {as_text(order.get('status'))}",
+            f"Trạng thái thanh toán: {as_text(order.get('payment_status'))}",
+            f"Phương thức thanh toán: {as_text(order.get('payment_method'))}",
+            f"Hình thức gửi/nhận: {as_text(order.get('delivery_type'))}",
+            f"Voucher: {as_text(order.get('voucher'))}",
+            f"Giảm giá: {money(order.get('discount'))}",
+            f"Tổng tiền: {money(order.get('total'))}",
+            f"Link ảnh: {as_text(order.get('drive_link'))}",
+            f"Ghi chú: {as_text(order.get('note'))}",
+            "",
+            "Danh sách film:",
+        ]
+
+        films = order.get("films", []) if isinstance(order.get("films"), list) else []
+        if not films:
+            lines.append("Không có cuộn film.")
+            return "\n".join(lines)
+
+        for index, film in enumerate(films, start=1):
+            extra_names = film.get("extra_service_names", []) if isinstance(film.get("extra_service_names"), list) else []
+            extra_text = ", ".join(as_text(name) for name in extra_names if as_text(name)) or "Không"
+            negative_text = "Có" if film.get("receive_negative") else "Không"
+            lines.extend([
+                "",
+                f"{index}. {as_text(film.get('id'))} - {as_text(film.get('film_name'))}",
+                f"   Barcode: {as_text(film.get('barcode'))}",
+                f"   Loại film: {as_text(film.get('film_type'))}",
+                f"   Dịch vụ: {as_text(film.get('service_name'))}",
+                f"   DV cộng thêm: {extra_text}",
+                f"   Nhận âm bản: {negative_text}",
+                f"   Trạng thái film: {as_text(film.get('status'))}",
+                f"   Giá: {money(film.get('price'))}",
+                f"   Link ảnh riêng: {as_text(film.get('drive_link'))}",
+                f"   Ghi chú: {as_text(film.get('note'))}",
+            ])
+        return "\n".join(lines)
+
+    def normalize_role(self, role):
+        role = as_text(role).lower().strip()
+        if role in ("staff", "nhân viên", "nhan vien") or "nhân viên" in role:
+            return "staff"
+        if role in ("admin", "quản trị", "quan tri", "quản trị viên") or "quản trị" in role:
+            return "admin"
+        return role
+
+    def refresh_hr(self):
+        self.selected_staff_id = ""
+        query = self.line_text("hr_search_input").lower().strip()
+        role_filter = self.normalize_role(self.combo_text("hr_role_combo"))
+        employees = self.accounts_data.get("employees", [])
+        order_counts = self.staff_order_counts()
+        filtered = []
+        rows = []
+        for employee in employees:
+            role = self.normalize_role(employee.get("role") or employee.get("position"))
+            searchable = " ".join([as_text(employee.get("id")), as_text(employee.get("name")), as_text(employee.get("username")), as_text(employee.get("phone")), as_text(employee.get("email")), role, as_text(employee.get("status"))]).lower()
+            if query and query not in searchable:
+                continue
+            if role_filter and "tất cả" not in role_filter and role_filter not in ("", role):
+                continue
+            filtered.append(employee)
+            rows.append([as_text(employee.get("id")), as_text(employee.get("name")), role, as_text(employee.get("username")), as_text(employee.get("phone")), as_text(employee.get("email")), as_text(employee.get("status"), "active"), str(order_counts.get(as_text(employee.get("id")), 0))])
+        self.hr_rows = filtered
+        self.fill_table("hr_table", ["Mã NV", "Họ tên", "Vai trò", "Username", "SĐT", "Email", "Trạng thái", "Số đơn"], rows)
+        self.update_hr_action_buttons()
+
+    def staff_order_counts(self):
+        counts = {}
+        for order in self.orders_data.get("orders", []):
+            staff_id = as_text(order.get("staff_id"))
+            if staff_id:
+                counts[staff_id] = counts.get(staff_id, 0) + 1
+        return counts
+
+    def on_staff_selected(self):
+        row = self.current_row("hr_table")
+        if row < 0 or row >= len(self.hr_rows):
+            self.selected_staff_id = ""
+            self.update_hr_action_buttons()
+            return
+        self.selected_staff_id = as_text(self.hr_rows[row].get("id"))
+        self.update_hr_action_buttons()
+
+    def find_staff(self, staff_id):
+        return next((staff for staff in self.accounts_data.get("employees", []) if as_text(staff.get("id")) == staff_id), None)
+
+    def validate_staff(self, staff, old_id=""):
+        if not staff.get("id") or not staff.get("name") or not staff.get("username"):
+            return "Mã nhân viên, họ tên và username không được bỏ trống."
+        employees = self.accounts_data.get("employees", [])
+        for item in employees:
+            if old_id and as_text(item.get("id")) == old_id:
+                continue
+            if as_text(item.get("id")) == staff.get("id"):
+                return "Mã nhân viên đã tồn tại."
+            if as_text(item.get("username")).lower() == as_text(staff.get("username")).lower():
+                return "Username đã tồn tại."
+            if staff.get("email") and as_text(item.get("email")).lower() == as_text(staff.get("email")).lower():
+                return "Email đã tồn tại."
+            if staff.get("phone") and as_text(item.get("phone")) == as_text(staff.get("phone")):
+                return "Số điện thoại đã tồn tại."
+        return ""
+
+    def add_staff(self):
+        dialog = StaffDialog(self)
+        if dialog.exec() != QDialog.DialogCode.Accepted:
+            return
+        staff = dialog.data()
+        if not staff.get("password"):
+            QMessageBox.warning(self, "Nhân sự", "Mật khẩu không được bỏ trống khi thêm mới.")
+            return
+        error = self.validate_staff(staff)
+        if error:
+            QMessageBox.warning(self, "Nhân sự", error)
+            return
+        self.accounts_data.setdefault("employees", []).append(staff)
+        data_store.save_accounts(self.accounts_data)
+        self.refresh_all()
+        QMessageBox.information(self, "Nhân sự", "Đã thêm nhân sự.")
+
+    def edit_selected_staff(self):
+        staff = self.find_staff(self.selected_staff_id)
+        if not staff:
+            QMessageBox.information(self, "Nhân sự", "Vui lòng chọn nhân viên cần sửa.")
+            return
+        old_id = as_text(staff.get("id"))
+        dialog = StaffDialog(self, staff)
+        if dialog.exec() != QDialog.DialogCode.Accepted:
+            return
+        updated = dialog.data()
+        error = self.validate_staff(updated, old_id=old_id)
+        if error:
+            QMessageBox.warning(self, "Nhân sự", error)
+            return
+        if updated.get("id") != old_id and self.staff_order_counts().get(old_id):
+            reply = QMessageBox.question(self, "Đổi mã nhân viên", "Nhân viên đã có đơn liên quan. Cập nhật mã trong đơn hàng?")
+            if reply == QMessageBox.StandardButton.Yes:
+                for order in self.orders_data.get("orders", []):
+                    if as_text(order.get("staff_id")) == old_id:
+                        order["staff_id"] = updated.get("id")
+                data_store.save_orders(self.orders_data)
+            else:
+                updated["id"] = old_id
+        staff.clear()
+        staff.update(updated)
+        data_store.save_accounts(self.accounts_data)
+        self.refresh_all()
+        self.selected_staff_id = as_text(updated.get("id"))
+        self.update_hr_action_buttons()
+        QMessageBox.information(self, "Nhân sự", "Đã cập nhật nhân sự.")
+
+    def delete_selected_staff(self):
+        staff = self.find_staff(self.selected_staff_id)
+        if not staff:
+            QMessageBox.information(self, "Nhân sự", "Vui lòng chọn nhân viên cần xóa/khóa.")
+            return
+        reply = QMessageBox.question(self, "Xóa/khóa nhân sự", f"Bạn có chắc muốn xóa/khóa nhân viên {as_text(staff.get('name'))}?")
+        if reply != QMessageBox.StandardButton.Yes:
+            return
+        staff_id = as_text(staff.get("id"))
+        if self.staff_order_counts().get(staff_id):
+            staff["status"] = "inactive"
+        else:
+            self.accounts_data["employees"] = [item for item in self.accounts_data.get("employees", []) if as_text(item.get("id")) != staff_id]
+        data_store.save_accounts(self.accounts_data)
+        self.selected_staff_id = ""
+        self.refresh_all()
+        self.update_hr_action_buttons()
+        QMessageBox.information(self, "Nhân sự", "Đã xóa/khóa nhân sự.")
+
+    def refresh_services(self):
+        query = self.line_text("service_search_input").lower().strip()
+        filtered = []
+        rows = []
+        for service in self.services_data.get("services", []):
+            searchable = " ".join([as_text(service.get("id")), as_text(service.get("name")), as_text(service.get("film_type")), as_text(service.get("chemical_type")), as_text(service.get("status"))]).lower()
+            if query and query not in searchable:
+                continue
+            filtered.append(service)
+            rows.append([as_text(service.get("id")), as_text(service.get("name")), money(service.get("price")), as_text(service.get("chemical_type")), as_text(service.get("film_type")), as_text(service.get("status"), "active")])
+        self.service_rows = filtered
+        self.fill_table("service_table", ["Mã DV", "Tên dịch vụ", "Giá", "Hóa chất", "Khổ film", "Trạng thái"], rows)
+
+    def on_service_selected(self):
+        row = self.current_row("service_table")
+        if row < 0 or row >= len(self.service_rows):
+            return
+        service = self.service_rows[row]
+        self.selected_service_id = as_text(service.get("id"))
+        self.set_line_text("service_name_edit", as_text(service.get("name")))
+        self.set_line_text("service_price_edit", str(as_int(service.get("price"))))
+        self.set_line_text("txtLoaiHoaChat", as_text(service.get("chemical_type")))
+        self.set_line_text("txtKhoFilm", as_text(service.get("film_type")))
+
+    def find_service(self, service_id):
+        return next((service for service in self.services_data.get("services", []) if as_text(service.get("id")) == service_id), None)
+
+    def validate_service(self, service, old_id=""):
+        if not service.get("id") or not service.get("name"):
+            return "Mã dịch vụ và tên dịch vụ không được bỏ trống."
+        if as_int(service.get("price"), -1) < 0:
+            return "Giá phải là số nguyên >= 0."
+        for item in self.services_data.get("services", []):
+            if old_id and as_text(item.get("id")) == old_id:
+                continue
+            if as_text(item.get("id")) == service.get("id"):
+                return "Mã dịch vụ đã tồn tại."
+        return ""
+
+    def add_service(self):
+        dialog = ServiceDialog(self)
+        if dialog.exec() != QDialog.DialogCode.Accepted:
+            return
+        service = dialog.data()
+        error = self.validate_service(service)
+        if error:
+            QMessageBox.warning(self, "Dịch vụ", error)
+            return
+        self.services_data.setdefault("services", []).append(service)
+        data_store.save_services(self.services_data)
+        self.refresh_services()
+        QMessageBox.information(self, "Dịch vụ", "Đã thêm dịch vụ.")
+
+    def edit_selected_service(self):
+        service = self.find_service(self.selected_service_id)
+        if not service:
+            QMessageBox.information(self, "Dịch vụ", "Vui lòng chọn dịch vụ cần sửa.")
+            return
+        old_id = as_text(service.get("id"))
+        dialog = ServiceDialog(self, service)
+        if dialog.exec() != QDialog.DialogCode.Accepted:
+            return
+        updated = dialog.data()
+        error = self.validate_service(updated, old_id=old_id)
+        if error:
+            QMessageBox.warning(self, "Dịch vụ", error)
+            return
+        service.clear()
+        service.update(updated)
+        data_store.save_services(self.services_data)
+        self.selected_service_id = as_text(updated.get("id"))
+        self.refresh_services()
+        QMessageBox.information(self, "Dịch vụ", "Đã cập nhật dịch vụ.")
+
+    def delete_selected_service(self):
+        service = self.find_service(self.selected_service_id)
+        if not service:
+            QMessageBox.information(self, "Dịch vụ", "Vui lòng chọn dịch vụ cần xóa/khóa.")
+            return
+        reply = QMessageBox.question(self, "Xóa/khóa dịch vụ", f"Bạn có chắc muốn xóa/khóa dịch vụ {as_text(service.get('name'))}?")
+        if reply != QMessageBox.StandardButton.Yes:
+            return
+        used = any(as_text(film.get("service_id")) == self.selected_service_id for order in self.orders_data.get("orders", []) for film in order.get("films", []))
+        if used:
+            service["status"] = "inactive"
+        else:
+            self.services_data["services"] = [item for item in self.services_data.get("services", []) if as_text(item.get("id")) != self.selected_service_id]
+        data_store.save_services(self.services_data)
+        self.selected_service_id = ""
+        self.refresh_services()
+        QMessageBox.information(self, "Dịch vụ", "Đã xóa/khóa dịch vụ.")
+
+    def clear_service_form(self):
+        self.selected_service_id = ""
+        for field_name in ("service_name_edit", "service_price_edit", "txtLoaiHoaChat", "txtKhoFilm"):
+            self.set_line_text(field_name, "")
+        table = getattr(self, "service_table", None)
+        if table is not None:
+            table.clearSelection()
+
+    def refresh_sub_services(self):
+        query = self.line_text("txtSearchInput").lower().strip()
+        filtered = []
+        rows = []
+        for service in self.sub_services:
+            searchable = " ".join([as_text(service.get("MaDVCT")), as_text(service.get("TenDVCT")), as_text(service.get("TrangThai"))]).lower()
+            if query and query not in searchable:
+                continue
+            filtered.append(service)
+            rows.append([as_text(service.get("MaDVCT")), as_text(service.get("TenDVCT")), money(service.get("GiaCongThem")), as_text(service.get("TrangThai"), "active")])
+        self.sub_service_rows = filtered
+        self.fill_table("tableSubServices", ["Mã DVCT", "Tên DVCT", "Giá", "Trạng thái"], rows)
+
+    def on_sub_service_selected(self):
+        row = self.current_row("tableSubServices")
+        if row < 0 or row >= len(self.sub_service_rows):
+            return
+        service = self.sub_service_rows[row]
+        self.selected_sub_service_id = as_text(service.get("MaDVCT"))
+        self.set_label_text("lblSubServiceIDValue", as_text(service.get("MaDVCT")))
+        self.set_label_text("lblSubServiceNameValue", as_text(service.get("TenDVCT")))
+        self.set_label_text("lblPriceValue", money(service.get("GiaCongThem")))
+
+    def find_sub_service(self, service_id):
+        return next((item for item in self.sub_services if as_text(item.get("MaDVCT")) == service_id), None)
+
+    def validate_sub_service(self, service, old_id=""):
+        if not service.get("MaDVCT") or not service.get("TenDVCT"):
+            return "Mã và tên dịch vụ cộng thêm không được bỏ trống."
+        if as_int(service.get("GiaCongThem"), -1) < 0:
+            return "Giá phải là số nguyên >= 0."
+        for item in self.sub_services:
+            if old_id and as_text(item.get("MaDVCT")) == old_id:
+                continue
+            if as_text(item.get("MaDVCT")) == service.get("MaDVCT"):
+                return "Mã dịch vụ cộng thêm đã tồn tại."
+        return ""
+
+    def add_sub_service(self):
+        dialog = ExtraServiceDialog(self)
+        if dialog.exec() != QDialog.DialogCode.Accepted:
+            return
+        service = dialog.data()
+        error = self.validate_sub_service(service)
+        if error:
+            QMessageBox.warning(self, "DV cộng thêm", error)
+            return
+        self.sub_services.append(service)
+        write_json(SUB_SERVICES_PATH, self.sub_services)
+        self.refresh_sub_services()
+        QMessageBox.information(self, "DV cộng thêm", "Đã thêm dịch vụ cộng thêm.")
+
+    def edit_selected_sub_service(self):
+        service = self.find_sub_service(self.selected_sub_service_id)
+        if not service:
+            QMessageBox.information(self, "DV cộng thêm", "Vui lòng chọn dịch vụ cộng thêm cần sửa.")
+            return
+        old_id = as_text(service.get("MaDVCT"))
+        dialog = ExtraServiceDialog(self, service)
+        if dialog.exec() != QDialog.DialogCode.Accepted:
+            return
+        updated = dialog.data()
+        error = self.validate_sub_service(updated, old_id=old_id)
+        if error:
+            QMessageBox.warning(self, "DV cộng thêm", error)
+            return
+        service.clear()
+        service.update(updated)
+        write_json(SUB_SERVICES_PATH, self.sub_services)
+        self.selected_sub_service_id = as_text(updated.get("MaDVCT"))
+        self.refresh_sub_services()
+        QMessageBox.information(self, "DV cộng thêm", "Đã cập nhật dịch vụ cộng thêm.")
+
+    def delete_selected_sub_service(self):
+        service = self.find_sub_service(self.selected_sub_service_id)
+        if not service:
+            QMessageBox.information(self, "DV cộng thêm", "Vui lòng chọn dịch vụ cộng thêm cần xóa/khóa.")
+            return
+        reply = QMessageBox.question(self, "Xóa/khóa DVCT", f"Bạn có chắc muốn xóa/khóa {as_text(service.get('TenDVCT'))}?")
+        if reply != QMessageBox.StandardButton.Yes:
+            return
+        service["TrangThai"] = "inactive"
+        write_json(SUB_SERVICES_PATH, self.sub_services)
+        self.refresh_sub_services()
+        QMessageBox.information(self, "DV cộng thêm", "Đã xóa/khóa dịch vụ cộng thêm.")
+
+    def refresh_vouchers(self):
+        query = self.line_text("txtSearchInputVoucher").lower().strip()
+        filtered = []
+        rows = []
+        for voucher in self.vouchers:
+            searchable = " ".join([as_text(voucher.get("MaVoucher")), as_text(voucher.get("TenVoucher")), as_text(voucher.get("LoaiGiamGia")), as_text(voucher.get("TrangThai"))]).lower()
+            if query and query not in searchable:
+                continue
+            filtered.append(voucher)
+            rows.append([as_text(voucher.get("MaVoucher")), as_text(voucher.get("TenVoucher")), as_text(voucher.get("LoaiGiamGia")), as_text(voucher.get("GiaTriGiam")), as_text(voucher.get("NgayBatDau")), as_text(voucher.get("NgayKetThuc")), as_text(voucher.get("SoLuongDaSuDung")), as_text(voucher.get("SoLuongSuDungToiDa")), as_text(voucher.get("TrangThai"), "active")])
+        self.voucher_rows = filtered
+        self.fill_table("tableVouchers", ["Mã", "Tên", "Loại", "Giá trị", "Bắt đầu", "Kết thúc", "Đã dùng", "Giới hạn", "Trạng thái"], rows)
+
+    def on_voucher_selected(self):
+        row = self.current_row("tableVouchers")
+        if row < 0 or row >= len(self.voucher_rows):
+            return
+        voucher = self.voucher_rows[row]
+        self.selected_voucher_code = as_text(voucher.get("MaVoucher"))
+        self.set_label_text("lblVoucherIDValue", as_text(voucher.get("MaVoucher")))
+        self.set_label_text("lblVoucherNameValue", as_text(voucher.get("TenVoucher")))
+        self.set_label_text("lblVoucherValueInput", f"{voucher.get('GiaTriGiam', '')} - {voucher.get('LoaiGiamGia', '')}")
+        self.set_text_edit("txtVoucherDescription", self.voucher_description(voucher))
+        self.set_date_edit("dateEditStartDate", as_text(voucher.get("NgayBatDau")))
+        self.set_date_edit("dateEditEndDate", as_text(voucher.get("NgayKetThuc")))
+
+    def voucher_description(self, voucher):
+        return "\n".join([
+            f"Loại giảm giá: {as_text(voucher.get('LoaiGiamGia'))}",
+            f"Giá trị giảm: {as_text(voucher.get('GiaTriGiam'))}",
+            f"Lượt dùng: {as_text(voucher.get('SoLuongDaSuDung'))}/{as_text(voucher.get('SoLuongSuDungToiDa'))}",
+            f"Trạng thái: {as_text(voucher.get('TrangThai'), 'active')}",
+        ])
+
+    def find_voucher(self, code):
+        return next((item for item in self.vouchers if as_text(item.get("MaVoucher")) == code), None)
+
+    def validate_voucher(self, voucher, old_code=""):
+        if not voucher.get("MaVoucher") or not voucher.get("TenVoucher"):
+            return "Mã và tên voucher không được bỏ trống."
+        value = as_int(voucher.get("GiaTriGiam"), -1)
+        if value <= 0:
+            return "Giá trị giảm phải > 0."
+        if voucher.get("LoaiGiamGia") == "phan_tram" and not (1 <= value <= 100):
+            return "Giá trị giảm phần trăm phải từ 1 đến 100."
+        if as_text(voucher.get("NgayKetThuc")) < as_text(voucher.get("NgayBatDau")):
+            return "Ngày kết thúc không được trước ngày bắt đầu."
+        if as_int(voucher.get("SoLuongSuDungToiDa")) < as_int(voucher.get("SoLuongDaSuDung")):
+            return "Giới hạn sử dụng phải >= số lượt đã dùng."
+        for item in self.vouchers:
+            if old_code and as_text(item.get("MaVoucher")) == old_code:
+                continue
+            if as_text(item.get("MaVoucher")) == voucher.get("MaVoucher"):
+                return "Mã voucher đã tồn tại."
+        return ""
+
+    def add_voucher(self):
+        dialog = VoucherDialog(self)
+        if dialog.exec() != QDialog.DialogCode.Accepted:
+            return
+        voucher = dialog.data()
+        error = self.validate_voucher(voucher)
+        if error:
+            QMessageBox.warning(self, "Voucher", error)
+            return
+        self.vouchers.append(voucher)
+        data_store.save_vouchers(self.vouchers)
+        self.refresh_vouchers()
+        QMessageBox.information(self, "Voucher", "Đã thêm voucher.")
+
+    def edit_selected_voucher(self):
+        voucher = self.find_voucher(self.selected_voucher_code)
+        if not voucher:
+            QMessageBox.information(self, "Voucher", "Vui lòng chọn voucher cần sửa.")
+            return
+        old_code = as_text(voucher.get("MaVoucher"))
+        dialog = VoucherDialog(self, voucher)
+        if dialog.exec() != QDialog.DialogCode.Accepted:
+            return
+        updated = dialog.data()
+        error = self.validate_voucher(updated, old_code=old_code)
+        if error:
+            QMessageBox.warning(self, "Voucher", error)
+            return
+        voucher.clear()
+        voucher.update(updated)
+        data_store.save_vouchers(self.vouchers)
+        self.selected_voucher_code = as_text(updated.get("MaVoucher"))
+        self.refresh_vouchers()
+        QMessageBox.information(self, "Voucher", "Đã cập nhật voucher.")
+
+    def delete_selected_voucher(self):
+        voucher = self.find_voucher(self.selected_voucher_code)
+        if not voucher:
+            QMessageBox.information(self, "Voucher", "Vui lòng chọn voucher cần xóa/khóa.")
+            return
+        reply = QMessageBox.question(self, "Xóa/khóa voucher", f"Bạn có chắc muốn xóa/khóa voucher {as_text(voucher.get('MaVoucher'))}?")
+        if reply != QMessageBox.StandardButton.Yes:
+            return
+        voucher["TrangThai"] = "inactive"
+        data_store.save_vouchers(self.vouchers)
+        self.refresh_vouchers()
+        QMessageBox.information(self, "Voucher", "Đã xóa/khóa voucher.")
+
+    def export_report_excel(self):
+        try:
+            from openpyxl import Workbook
+            from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
+            from openpyxl.utils import get_column_letter
+        except Exception as error:
+            QMessageBox.critical(self, "Lỗi xuất Excel", f"Không import được openpyxl: {error}")
+            return
+
+        path, _ = QFileDialog.getSaveFileName(self, "Lưu báo cáo Excel", "bao_cao_411_lab.xlsx", "Excel (*.xlsx)")
+        if not path:
+            return
+        if not path.lower().endswith(".xlsx"):
+            path += ".xlsx"
+
+        try:
+            workbook = Workbook()
+            header_font = Font(bold=True, color="1F1A17")
+            fill = PatternFill("solid", fgColor="DED4C8")
+            border = Border(left=Side(style="thin", color="DED4C8"), right=Side(style="thin", color="DED4C8"), top=Side(style="thin", color="DED4C8"), bottom=Side(style="thin", color="DED4C8"))
+
+            def write_sheet(sheet, headers, rows):
+                sheet.append(headers)
+                for row in rows:
+                    sheet.append(row)
+                sheet.freeze_panes = "A2"
+                for cell in sheet[1]:
+                    cell.font = header_font
+                    cell.fill = fill
+                    cell.alignment = Alignment(horizontal="center")
+                for row in sheet.iter_rows():
+                    for cell in row:
+                        cell.border = border
+                for column in sheet.columns:
+                    width = max(len(as_text(cell.value)) for cell in column) + 2
+                    sheet.column_dimensions[get_column_letter(column[0].column)].width = min(40, max(10, width))
+
+            orders = self.orders_data.get("orders", [])
+            employees = self.accounts_data.get("employees", [])
+            services = self.services_data.get("services", [])
+            customers = self.accounts_data.get("customers", [])
+            overview = [
+                ["Tổng số đơn", len(orders)],
+                ["Tổng doanh thu", money(sum(as_int(order.get("total")) for order in orders))],
+                ["Tổng số cuộn film", sum(len(order.get("films", [])) for order in orders)],
+                ["Số đơn chờ tiếp nhận", sum(1 for order in orders if order.get("status") == "Chờ tiếp nhận")],
+                ["Số đơn đang xử lý", sum(1 for order in orders if order.get("status") == "Đang xử lý")],
+                ["Số đơn đã hoàn thành", sum(1 for order in orders if order.get("status") == "Đã hoàn thành")],
+                ["Số đơn đã lưu kho", sum(1 for order in orders if order.get("status") == "Đã lưu kho")],
+                ["Số khách hàng", len(customers)],
+                ["Số nhân viên", len(employees)],
+                ["Số dịch vụ", len(services)],
+                ["Số dịch vụ cộng thêm", len(self.sub_services)],
+                ["Số voucher", len(self.vouchers)],
+            ]
+            sheet = workbook.active
+            sheet.title = "TongQuan"
+            write_sheet(sheet, ["Chỉ số", "Giá trị"], overview)
+
+            write_sheet(workbook.create_sheet("DonHang"), ["Mã đơn", "Khách hàng", "SĐT", "Email", "Nhân viên", "Ngày tạo", "Ngày tiếp nhận", "Trạng thái", "Thanh toán", "Tổng tiền", "Nguồn đơn"], [[o.get("id"), o.get("customer_name"), o.get("customer_phone"), o.get("customer_email"), o.get("staff_name"), o.get("created_at"), o.get("received_at"), o.get("status"), o.get("payment_status"), money(o.get("total")), o.get("source")] for o in orders])
+            counts = self.staff_order_counts()
+            write_sheet(workbook.create_sheet("NhanSu"), ["Mã nhân viên", "Họ tên", "Username", "Email", "SĐT", "Vai trò", "Trạng thái", "Số đơn"], [[e.get("id"), e.get("name"), e.get("username"), e.get("email"), e.get("phone"), e.get("role"), e.get("status"), counts.get(as_text(e.get("id")), 0)] for e in employees])
+            write_sheet(workbook.create_sheet("DichVu"), ["Mã dịch vụ", "Tên dịch vụ", "Giá", "Loại hóa chất", "Khổ film", "Trạng thái"], [[s.get("id"), s.get("name"), money(s.get("price")), s.get("chemical_type"), s.get("film_type"), s.get("status", "active")] for s in services])
+            write_sheet(workbook.create_sheet("DichVuCongThem"), ["Mã", "Tên", "Giá", "Trạng thái"], [[s.get("MaDVCT"), s.get("TenDVCT"), money(s.get("GiaCongThem")), s.get("TrangThai", "active")] for s in self.sub_services])
+            write_sheet(workbook.create_sheet("Voucher"), ["Mã", "Tên", "Loại", "Giá trị", "Bắt đầu", "Kết thúc", "Đã dùng", "Giới hạn", "Trạng thái"], [[v.get("MaVoucher"), v.get("TenVoucher"), v.get("LoaiGiamGia"), v.get("GiaTriGiam"), v.get("NgayBatDau"), v.get("NgayKetThuc"), v.get("SoLuongDaSuDung"), v.get("SoLuongSuDungToiDa"), v.get("TrangThai", "active")] for v in self.vouchers])
+            workbook.save(path)
+            QMessageBox.information(self, "Xuất báo cáo", "Đã xuất báo cáo Excel thành công.")
+        except Exception as error:
+            QMessageBox.critical(self, "Lỗi xuất Excel", str(error))
+
+    def fill_table(self, table_name, headers, rows):
+        table = getattr(self, table_name, None)
+        if table is None:
+            return
+        table.setColumnCount(len(headers))
+        table.setHorizontalHeaderLabels(headers)
+        table.setRowCount(0)
+        for row_index, row_data in enumerate(rows):
+            table.insertRow(row_index)
+            for column_index, value in enumerate(row_data):
+                item = QTableWidgetItem(as_text(value))
+                item.setFlags(item.flags() & ~Qt.ItemFlag.ItemIsEditable)
+                table.setItem(row_index, column_index, item)
+        table.resizeRowsToContents()
+        table.viewport().update()
+
+    def current_row(self, table_name):
+        table = getattr(self, table_name, None)
+        return table.currentRow() if table is not None else -1
+
+    def line_text(self, field_name):
+        field = getattr(self, field_name, None)
+        return field.text().strip() if field is not None else ""
+
+    def combo_text(self, combo_name):
+        combo = getattr(self, combo_name, None)
+        return combo.currentText().strip() if combo is not None else ""
+
+    def set_line_text(self, field_name, text):
+        field = getattr(self, field_name, None)
+        if field is not None:
+            field.setText(as_text(text))
+
+    def set_label_text(self, label_name, text):
+        label = getattr(self, label_name, None)
+        if label is not None:
+            label.setText(as_text(text))
+
+    def set_text_edit(self, text_edit_name, text):
+        text_edit = getattr(self, text_edit_name, None)
+        if text_edit is not None:
+            text_edit.setPlainText(as_text(text))
+
+    def set_date_edit(self, date_edit_name, value):
+        date_edit = getattr(self, date_edit_name, None)
+        if date_edit is None:
+            return
+        date = QDate.fromString(value, "yyyy-MM-dd")
+        if date.isValid():
+            date_edit.setDate(date)
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self.fix_sidebar_geometry()
+        self.polish_table_geometry()
+
+    def logout(self):
+        from login_window import LoginWindow
+
+        self.login_window = LoginWindow()
+        self.login_window.show()
+        self.close()
+
 
 if __name__ == "__main__":
     app = QApplication(sys.argv)
-
     window = AdminWindow()
     window.show()
-
     sys.exit(app.exec())

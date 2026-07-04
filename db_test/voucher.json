@@ -1,0 +1,82 @@
+[
+    {
+        "MaVoucher": "VC001",
+        "TenVoucher": "Chào mừng khách hàng mới",
+        "LoaiGiamGia": "Phần trăm",
+        "GiaTriGiam": 10,
+        "NgayBatDau": "2026-01-01",
+        "NgayKetThuc": "2026-12-31",
+        "SoLuongDaSuDung": 46,
+        "SoLuongSuDungToiDa": 100
+    },
+    {
+        "MaVoucher": "VC002",
+        "TenVoucher": "Giảm giá mùa hè",
+        "LoaiGiamGia": "Số tiền",
+        "GiaTriGiam": 30000,
+        "NgayBatDau": "2026-06-01",
+        "NgayKetThuc": "2026-08-31",
+        "SoLuongDaSuDung": 20,
+        "SoLuongSuDungToiDa": 50
+    },
+    {
+        "MaVoucher": "VC003",
+        "TenVoucher": "Ưu đãi khách hàng thân thiết",
+        "LoaiGiamGia": "Phần trăm",
+        "GiaTriGiam": 15,
+        "NgayBatDau": "2026-03-01",
+        "NgayKetThuc": "2026-09-30",
+        "SoLuongDaSuDung": 30,
+        "SoLuongSuDungToiDa": 80
+    },
+    {
+        "MaVoucher": "VC004",
+        "TenVoucher": "Flash sale cuối tuần",
+        "LoaiGiamGia": "Số tiền",
+        "GiaTriGiam": 50000,
+        "NgayBatDau": "2026-07-01",
+        "NgayKetThuc": "2026-07-07",
+        "SoLuongDaSuDung": 10,
+        "SoLuongSuDungToiDa": 30
+    },
+    {
+        "MaVoucher": "VC005",
+        "TenVoucher": "Tri ân 411+ Lab",
+        "LoaiGiamGia": "Phần trăm",
+        "GiaTriGiam": 20,
+        "NgayBatDau": "2025-11-01",
+        "NgayKetThuc": "2025-12-31",
+        "SoLuongDaSuDung": 100,
+        "SoLuongSuDungToiDa": 100
+    },
+    {
+        "MaVoucher": "VC006",
+        "TenVoucher": "Ưu đãi lễ Quốc khánh 2/9",
+        "LoaiGiamGia": "Số tiền",
+        "GiaTriGiam": 25000,
+        "NgayBatDau": "2026-09-01",
+        "NgayKetThuc": "2026-09-05",
+        "SoLuongDaSuDung": 0,
+        "SoLuongSuDungToiDa": 40
+    },
+    {
+        "MaVoucher": "VC007",
+        "TenVoucher": "Giảm giá đơn tráng B&W",
+        "LoaiGiamGia": "Phần trăm",
+        "GiaTriGiam": 12,
+        "NgayBatDau": "2026-05-15",
+        "NgayKetThuc": "2026-10-15",
+        "SoLuongDaSuDung": 8,
+        "SoLuongSuDungToiDa": 25
+    },
+    {
+        "MaVoucher": "VC008",
+        "TenVoucher": "Giảm giá sinh viên",
+        "LoaiGiamGia": "Phần trăm",
+        "GiaTriGiam": 8,
+        "NgayBatDau": "2026-02-01",
+        "NgayKetThuc": "2026-11-30",
+        "SoLuongDaSuDung": 60,
+        "SoLuongSuDungToiDa": 150
+    }
+]

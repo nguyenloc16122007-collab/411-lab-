@@ -6,9 +6,15 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>1930</width>
-    <height>1086</height>
+    <width>1280</width>
+    <height>800</height>
    </rect>
+  </property>
+  <property name="minimumSize">
+   <size>
+    <width>1100</width>
+    <height>700</height>
+   </size>
   </property>
   <property name="windowTitle">
    <string>MainWindow</string>
@@ -20,10 +26,10 @@
    <widget class="QScrollArea" name="scrollArea">
     <property name="geometry">
      <rect>
-      <x>-10</x>
-      <y>-10</y>
-      <width>1931</width>
-      <height>1091</height>
+      <x>0</x>
+      <y>0</y>
+      <width>1280</width>
+      <height>760</height>
      </rect>
     </property>
     <property name="styleSheet">
@@ -41,7 +47,7 @@
       <rect>
        <x>0</x>
        <y>0</y>
-       <width>1908</width>
+       <width>1260</width>
        <height>1322</height>
       </rect>
      </property>
@@ -50,7 +56,7 @@
        <widget class="QWidget" name="widget" native="true">
         <property name="minimumSize">
          <size>
-          <width>1000</width>
+          <width>0</width>
           <height>1300</height>
          </size>
         </property>
@@ -60,21 +66,21 @@
         <widget class="QWidget" name="widget_2" native="true">
          <property name="geometry">
           <rect>
-           <x>-10</x>
+           <x>0</x>
            <y>0</y>
-           <width>1891</width>
-           <height>61</height>
+           <width>1260</width>
+           <height>74</height>
           </rect>
          </property>
          <property name="styleSheet">
-          <string notr="true">background:#4E3A2F;</string>
+          <string notr="true">background:#4A3329;</string>
          </property>
          <widget class="QPushButton" name="pushButtonDangNhap">
           <property name="geometry">
            <rect>
-            <x>1622</x>
-            <y>10</y>
-            <width>111</width>
+            <x>930</x>
+            <y>16</y>
+            <width>118</width>
             <height>41</height>
            </rect>
           </property>
@@ -99,9 +105,9 @@ QPushButton:hover{
          <widget class="QPushButton" name="pushButtonDangXuat">
           <property name="geometry">
            <rect>
-            <x>1742</x>
-            <y>10</y>
-            <width>101</width>
+            <x>930</x>
+            <y>16</y>
+            <width>118</width>
             <height>41</height>
            </rect>
           </property>
@@ -126,9 +132,9 @@ QPushButton:hover{
          <widget class="QToolButton" name="toolButtonGuiFilm">
           <property name="geometry">
            <rect>
-            <x>1290</x>
-            <y>10</y>
-            <width>121</width>
+            <x>455</x>
+            <y>16</y>
+            <width>122</width>
             <height>41</height>
            </rect>
           </property>
@@ -157,9 +163,9 @@ QToolButton:pressed{
          <widget class="QToolButton" name="toolButtonDonGuiFilm">
           <property name="geometry">
            <rect>
-            <x>1440</x>
-            <y>10</y>
-            <width>121</width>
+            <x>610</x>
+            <y>16</y>
+            <width>132</width>
             <height>41</height>
            </rect>
           </property>

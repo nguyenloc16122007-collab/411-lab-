@@ -7,11 +7,12 @@ from PyQt6.QtCore import QEvent, Qt
 from PyQt6.QtGui import QPixmap
 from PyQt6.QtWidgets import QMainWindow, QMessageBox, QLineEdit, QToolButton
 
+import data_store
+
 
 BASE_DIR = Path(__file__).resolve().parent
 UI_DIR = BASE_DIR / "ui"
 DB_TEST_DIR = BASE_DIR / "db_test"
-ACCOUNTS_PATH = DB_TEST_DIR / "accounts.json"
 
 
 def hash_password(password: str) -> str:
@@ -19,11 +20,7 @@ def hash_password(password: str) -> str:
 
 
 def load_accounts() -> dict:
-    if not ACCOUNTS_PATH.exists():
-        raise FileNotFoundError(f"Không tìm thấy file accounts.json tại: {ACCOUNTS_PATH}")
-
-    with open(ACCOUNTS_PATH, "r", encoding="utf-8") as file:
-        return json.load(file)
+    return data_store.load_accounts()
 
 
 def is_same_identifier(input_value: str, account_value) -> bool:
@@ -111,6 +108,7 @@ class LoginWindow(QMainWindow):
 
     def setup_ui(self):
         self.txt_kh_password_login.setEchoMode(QLineEdit.EchoMode.Password)
+        self.txt_kh_phone_login.setPlaceholderText("Nhập email, SĐT hoặc tên đăng nhập")
         self.setup_password_toggle_button()
 
         logo_paths = [
@@ -211,7 +209,7 @@ class LoginWindow(QMainWindow):
             QMessageBox.warning(
                 self,
                 "Thiếu thông tin",
-                "Vui lòng nhập Email/SĐT."
+                "Vui lòng nhập Email, SĐT hoặc tên đăng nhập."
             )
             self.txt_kh_phone_login.setFocus()
             return
@@ -235,14 +233,21 @@ class LoginWindow(QMainWindow):
                 QMessageBox.warning(
                     self,
                     "Tài khoản không tồn tại",
-                    "Không tìm thấy tài khoản phù hợp."
+                    "Không tìm thấy tài khoản phù hợp. Nếu đăng nhập nhân viên/quản trị viên, hãy tick ô nhân viên và nhập TenDangNhap."
                 )
                 return
 
             password_hash = hash_password(password)
             stored_password_hash = user.get("password_hash")
+            stored_plain_password = user.get("password")
 
-            if password_hash != stored_password_hash:
+            password_matches = (
+                bool(stored_password_hash) and password_hash == stored_password_hash
+            ) or (
+                bool(stored_plain_password) and password == stored_plain_password
+            )
+
+            if not password_matches:
                 QMessageBox.warning(
                     self,
                     "Sai mật khẩu",
