@@ -37,6 +37,7 @@ BASE_DIR = Path(__file__).resolve().parent
 UI_DIR = BASE_DIR / "ui"
 DB_DIR = BASE_DIR / "db_test"
 SUB_SERVICES_PATH = DB_DIR / "dich_vu_cong_them.json"
+STAFFS_PATH = DB_DIR / "staffs.json"
 
 
 def read_json(path: Path, default):
@@ -90,33 +91,25 @@ class StaffDialog(QDialog):
         self.staff_data = staff_data or {}
         self.setWindowTitle("Nhân sự")
 
-        self.id_edit = QLineEdit(as_text(self.staff_data.get("id")))
-        self.name_edit = QLineEdit(as_text(self.staff_data.get("name")))
-        self.username_edit = QLineEdit(as_text(self.staff_data.get("username")))
-        self.phone_edit = QLineEdit(as_text(self.staff_data.get("phone")))
-        self.email_edit = QLineEdit(as_text(self.staff_data.get("email")))
+        self.id_edit = QLineEdit(as_text(self.staff_data.get("MaNV")))
+        self.name_edit = QLineEdit(as_text(self.staff_data.get("TenNV")))
+        self.username_edit = QLineEdit(as_text(self.staff_data.get("TenDangNhap")))
+
         self.password_edit = QLineEdit()
         self.password_edit.setEchoMode(QLineEdit.EchoMode.Password)
 
         self.role_combo = QComboBox()
-        self.role_combo.addItems(["staff", "admin"])
-        role_index = self.role_combo.findText(as_text(self.staff_data.get("role")) or "staff")
+        self.role_combo.addItems(["Nhân viên tiếp nhận","Kỹ thuật viên", "Admin"])
+        saved_role=as_text(self.staff_data.get("role", self.staff_data.get("ChucVu")or self.staff_data.get("role")))
+        role_index = self.role_combo.findText(saved_role)
         self.role_combo.setCurrentIndex(max(0, role_index))
-
-        self.status_combo = QComboBox()
-        self.status_combo.addItems(["active", "inactive"])
-        status_index = self.status_combo.findText(as_text(self.staff_data.get("status")) or "active")
-        self.status_combo.setCurrentIndex(max(0, status_index))
 
         form = QFormLayout()
         form.addRow("Mã nhân viên:", self.id_edit)
         form.addRow("Họ tên:", self.name_edit)
         form.addRow("Tên đăng nhập:", self.username_edit)
-        form.addRow("SĐT:", self.phone_edit)
-        form.addRow("Email:", self.email_edit)
         form.addRow("Mật khẩu mới:", self.password_edit)
-        form.addRow("Vai trò:", self.role_combo)
-        form.addRow("Trạng thái:", self.status_combo)
+        form.addRow("Chức vụ:", self.role_combo)
 
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
         buttons.accepted.connect(self.accept)
@@ -128,22 +121,16 @@ class StaffDialog(QDialog):
 
     def data(self):
         result = dict(self.staff_data)
-        result.update({
-            "id": self.id_edit.text().strip(),
-            "name": self.name_edit.text().strip(),
-            "username": self.username_edit.text().strip(),
-            "phone": self.phone_edit.text().strip(),
-            "email": self.email_edit.text().strip(),
-            "role": self.role_combo.currentText(),
-            "position": "Quản trị viên" if self.role_combo.currentText() == "admin" else "Nhân viên",
-            "status": self.status_combo.currentText(),
-        })
+        selected_role = self.role_combo.currentText()
+        result["MaNV"] = self.id_edit.text().strip()
+        result["TenNV"] = self.name_edit.text().strip()
+        result["TenDangNhap"] = self.username_edit.text().strip()
+        result["ChucVu"] = selected_role
         password = self.password_edit.text().strip()
         if password:
-            result["password_hash"] = hash_password(password)
-            result.pop("password", None)
-        return result
+            result["MatKhau"] = password
 
+        return result
 
 class ServiceDialog(QDialog):
     def __init__(self, parent=None, service_data=None):
@@ -689,6 +676,9 @@ class AdminWindow(QMainWindow):
         self.sub_services = read_json(SUB_SERVICES_PATH, [])
         self.vouchers = data_store.load_vouchers()
         self.customers_raw = data_store.load_customers()
+        if not isinstance(self.accounts_data, dict):
+            self.accounts_data = {}
+        self.accounts_data["employees"] = read_json(STAFFS_PATH, [])
 
     def setup_tables(self):
         for table_name in ("table_recent_orders", "hr_table", "service_table", "tableSubServices", "tableVouchers", "customer_table"):
@@ -736,7 +726,7 @@ class AdminWindow(QMainWindow):
         self.connect_if_exists("hr_add_btn", self.add_staff)
         self.connect_if_exists("hr_edit_btn", self.edit_selected_staff)
         self.connect_if_exists("hr_delete_btn", self.delete_selected_staff)
-        self.connect_if_exists("hr_refresh_btn", self.refresh_hr)
+        self.connect_if_exists("hr_refresh_btn", self.refresh_hr_filters)
         self.connect_if_exists("service_add_btn", self.add_service)
         self.connect_if_exists("service_save_btn", self.edit_selected_service)
         self.connect_if_exists("service_delete_btn", self.delete_selected_service)
@@ -1194,41 +1184,57 @@ class AdminWindow(QMainWindow):
         return "Không"
 
     def normalize_role(self, role):
-        role = as_text(role).lower().strip()
-        if role in ("staff", "nhân viên", "nhan vien") or "nhân viên" in role:
-            return "staff"
-        if role in ("admin", "quản trị", "quan tri", "quản trị viên") or "quản trị" in role:
-            return "admin"
-        return role
+        role_str = as_text(role).strip()
+        role_lower = role_str.lower()
+        if "kỹ thuật" in role_lower or "ky thuat" in role_lower:
+            return "Kỹ thuật viên"
+        if "tiếp nhận" in role_lower or "tiep nhan" in role_lower:
+            return "Nhân viên tiếp nhận"
+        if role_lower in ("admin", "quản trị", "quan tri", "quản trị viên") or "quản trị" in role_lower:
+            return "Admin"
+        if role_lower in ("staff", "nhân viên", "nhan vien") or "nhân viên" in role_lower:
+            return "Nhân viên"
+        return role_str
 
     def refresh_hr(self):
         self.selected_staff_id = ""
         query = self.line_text("hr_search_input").lower().strip()
+        raw_combo_text = self.combo_text("hr_role_combo")
         role_filter = self.normalize_role(self.combo_text("hr_role_combo"))
         employees = self.accounts_data.get("employees", [])
-        order_counts = self.staff_order_counts()
         filtered = []
         rows = []
+
         for employee in employees:
-            role = self.normalize_role(employee.get("role") or employee.get("position"))
-            searchable = " ".join([as_text(employee.get("id")), as_text(employee.get("name")), as_text(employee.get("username")), as_text(employee.get("phone")), as_text(employee.get("email")), role, as_text(employee.get("status"))]).lower()
+            emp_id = as_text(employee.get("MaNV"))
+            emp_name = as_text(employee.get("TenNV"))
+            emp_username = as_text(employee.get("TenDangNhap"))
+            emp_role = as_text(employee.get("ChucVu"))
+            role = self.normalize_role(emp_role)
+
+            searchable = " ".join([emp_id, emp_name, emp_username, role]).lower()
             if query and query not in searchable:
                 continue
-            if role_filter and "tất cả" not in role_filter and role_filter not in ("", role):
+            if raw_combo_text and "tất cả" not in raw_combo_text.lower() and role_filter != role:
                 continue
             filtered.append(employee)
-            rows.append([as_text(employee.get("id")), as_text(employee.get("name")), role, as_text(employee.get("username")), as_text(employee.get("phone")), as_text(employee.get("email")), as_text(employee.get("status"), "active"), str(order_counts.get(as_text(employee.get("id")), 0))])
+            rows.append([
+                emp_id,
+                emp_name,
+                role,
+                emp_username
+            ])
         self.hr_rows = filtered
-        self.fill_table("hr_table", ["Mã NV", "Họ tên", "Vai trò", "Username", "SĐT", "Email", "Trạng thái", "Số đơn"], rows)
+        self.fill_table("hr_table", ["Mã NV", "Họ tên", "Chức vụ", "Tên đăng nhập"], rows)
         self.update_hr_action_buttons()
 
-    def staff_order_counts(self):
-        counts = {}
-        for order in self.orders_data.get("orders", []):
-            staff_id = as_text(order.get("staff_id"))
-            if staff_id:
-                counts[staff_id] = counts.get(staff_id, 0) + 1
-        return counts
+    def refresh_hr_filters(self):
+        if hasattr(self, "hr_search_input"):
+            self.hr_search_input.clear()
+        if hasattr(self, "hr_role_combo"):
+            self.hr_role_combo.setCurrentIndex(0)
+        self.selected_staff_id = ""
+        self.refresh_hr()
 
     def on_staff_selected(self):
         row = self.current_row("hr_table")
@@ -1236,27 +1242,32 @@ class AdminWindow(QMainWindow):
             self.selected_staff_id = ""
             self.update_hr_action_buttons()
             return
-        self.selected_staff_id = as_text(self.hr_rows[row].get("id"))
+        staff=self.hr_rows[row]
+        self.selected_staff_id = as_text(staff.get("MaNV"))
         self.update_hr_action_buttons()
 
     def find_staff(self, staff_id):
-        return next((staff for staff in self.accounts_data.get("employees", []) if as_text(staff.get("id")) == staff_id), None)
+        return next((staff for staff in self.accounts_data.get("employees", [])
+                     if as_text(staff.get("MaNV")) == staff_id), None)
 
     def validate_staff(self, staff, old_id=""):
-        if not staff.get("id") or not staff.get("name") or not staff.get("username"):
-            return "Mã nhân viên, họ tên và username không được bỏ trống."
+        staff_id = as_text(staff.get("MaNV"))
+        staff_name = as_text(staff.get("TenNV"))
+        staff_username = as_text(staff.get("TenDangNhap"))
+        if not staff_id or not staff_name or not staff_username:
+            return "Mã nhân viên, họ tên và tên đăng nhập không được bỏ trống."
+
         employees = self.accounts_data.get("employees", [])
         for item in employees:
-            if old_id and as_text(item.get("id")) == old_id:
+            item_id = as_text(item.get("MaNV"))
+            item_username = as_text(item.get("TenDangNhap"))
+
+            if old_id and item_id == old_id:
                 continue
-            if as_text(item.get("id")) == staff.get("id"):
+            if item_id == staff_id:
                 return "Mã nhân viên đã tồn tại."
-            if as_text(item.get("username")).lower() == as_text(staff.get("username")).lower():
-                return "Username đã tồn tại."
-            if staff.get("email") and as_text(item.get("email")).lower() == as_text(staff.get("email")).lower():
-                return "Email đã tồn tại."
-            if staff.get("phone") and as_text(item.get("phone")) == as_text(staff.get("phone")):
-                return "Số điện thoại đã tồn tại."
+            if item_username.lower() == staff_username.lower():
+                return "Tên đăng nhập đã tồn tại."
         return ""
 
     def add_staff(self):
@@ -1264,15 +1275,20 @@ class AdminWindow(QMainWindow):
         if dialog.exec() != QDialog.DialogCode.Accepted:
             return
         staff = dialog.data()
-        if not staff.get("password_hash") and not staff.get("password"):
+        if not staff.get("MatKhau"):
             QMessageBox.warning(self, "Nhân sự", "Mật khẩu không được bỏ trống khi thêm mới.")
             return
+
         error = self.validate_staff(staff)
         if error:
             QMessageBox.warning(self, "Nhân sự", error)
             return
         self.accounts_data.setdefault("employees", []).append(staff)
-        data_store.save_accounts(self.accounts_data)
+        write_json(STAFFS_PATH, self.accounts_data["employees"])
+        try:
+            data_store.save_accounts(self.accounts_data)
+        except Exception:
+            pass
         self.refresh_all()
         QMessageBox.information(self, "Nhân sự", "Đã thêm nhân sự.")
 
@@ -1281,7 +1297,7 @@ class AdminWindow(QMainWindow):
         if not staff:
             QMessageBox.information(self, "Nhân sự", "Vui lòng chọn nhân viên cần sửa.")
             return
-        old_id = as_text(staff.get("id"))
+        old_id = as_text(staff.get("MaNV"))
         dialog = StaffDialog(self, staff)
         if dialog.exec() != QDialog.DialogCode.Accepted:
             return
@@ -1290,20 +1306,17 @@ class AdminWindow(QMainWindow):
         if error:
             QMessageBox.warning(self, "Nhân sự", error)
             return
-        if updated.get("id") != old_id and self.staff_order_counts().get(old_id):
-            reply = QMessageBox.question(self, "Đổi mã nhân viên", "Nhân viên đã có đơn liên quan. Cập nhật mã trong đơn hàng?")
-            if reply == QMessageBox.StandardButton.Yes:
-                for order in self.orders_data.get("orders", []):
-                    if as_text(order.get("staff_id")) == old_id:
-                        order["staff_id"] = updated.get("id")
-                data_store.save_orders(self.orders_data)
-            else:
-                updated["id"] = old_id
         staff.clear()
         staff.update(updated)
-        data_store.save_accounts(self.accounts_data)
+
+        write_json(STAFFS_PATH, self.accounts_data["employees"])
+        try:
+            data_store.save_accounts(self.accounts_data)
+        except Exception:
+            pass
+
         self.refresh_all()
-        self.selected_staff_id = as_text(updated.get("id"))
+        self.selected_staff_id = as_text(updated.get("MaNV"))
         self.update_hr_action_buttons()
         QMessageBox.information(self, "Nhân sự", "Đã cập nhật nhân sự.")
 
@@ -1312,15 +1325,18 @@ class AdminWindow(QMainWindow):
         if not staff:
             QMessageBox.information(self, "Nhân sự", "Vui lòng chọn nhân viên cần xóa/khóa.")
             return
-        reply = QMessageBox.question(self, "Xóa/khóa nhân sự", f"Bạn có chắc muốn xóa/khóa nhân viên {as_text(staff.get('name'))}?")
+        reply = QMessageBox.question(self, "Xóa/khóa nhân sự",f"Bạn có chắc muốn xóa/khóa nhân viên {as_text(staff.get('TenNV'))}?")
         if reply != QMessageBox.StandardButton.Yes:
             return
-        staff_id = as_text(staff.get("id"))
-        if self.staff_order_counts().get(staff_id):
-            staff["status"] = "inactive"
-        else:
-            self.accounts_data["employees"] = [item for item in self.accounts_data.get("employees", []) if as_text(item.get("id")) != staff_id]
-        data_store.save_accounts(self.accounts_data)
+        staff_id = as_text(staff.get("MaNV"))
+        self.accounts_data["employees"] = [item for item in self.accounts_data.get("employees", []) if
+                                           as_text(item.get("MaNV")) != staff_id]
+        write_json(STAFFS_PATH, self.accounts_data["employees"])
+        try:
+            data_store.save_accounts(self.accounts_data)
+        except Exception:
+            pass
+
         self.selected_staff_id = ""
         self.refresh_all()
         self.update_hr_action_buttons()
@@ -1656,7 +1672,7 @@ class AdminWindow(QMainWindow):
             orders = self.orders_data.get("orders", [])
             employees = self.accounts_data.get("employees", [])
             services = self.services_data.get("services", [])
-            customers = self.accounts_data.get("customers", [])
+            customers = getattr(self, "customers_raw", [])
             overview = [
                 ["Tổng số đơn", len(orders)],
                 ["Tổng doanh thu", money(self.paid_revenue(orders))],
@@ -1677,7 +1693,7 @@ class AdminWindow(QMainWindow):
 
             write_sheet(workbook.create_sheet("DonHang"), ["Mã đơn", "Khách hàng", "SĐT", "Email", "Nhân viên", "Ngày tạo", "Ngày tiếp nhận", "Trạng thái", "Thanh toán", "Tổng tiền", "Nguồn đơn"], [[o.get("id"), o.get("customer_name"), o.get("customer_phone"), o.get("customer_email"), o.get("staff_name"), o.get("created_at"), o.get("received_at"), o.get("status"), o.get("payment_status"), money(o.get("total")), o.get("source")] for o in orders])
             counts = self.staff_order_counts()
-            write_sheet(workbook.create_sheet("NhanSu"), ["Mã nhân viên", "Họ tên", "Username", "Email", "SĐT", "Vai trò", "Trạng thái", "Số đơn"], [[e.get("id"), e.get("name"), e.get("username"), e.get("email"), e.get("phone"), e.get("role"), e.get("status"), counts.get(as_text(e.get("id")), 0)] for e in employees])
+            write_sheet(workbook.create_sheet("NhanSu"), ["Mã nhân viên", "Họ tên", "Tên đăng nhập","Chức vụ"], [[e.get("id"), e.get("name"), e.get("username"),e.get("role"or e.get("ChucVu")), counts.get(as_text(e.get("id")), 0)] for e in employees])
             write_sheet(workbook.create_sheet("DichVu"), ["Mã dịch vụ", "Tên dịch vụ", "Giá", "Loại hóa chất", "Khổ film", "Trạng thái"], [[s.get("id"), s.get("name"), money(s.get("price")), s.get("chemical_type"), s.get("film_type"), s.get("status", "active")] for s in services])
             write_sheet(workbook.create_sheet("DichVuCongThem"), ["Mã", "Tên", "Giá", "Trạng thái"], [[s.get("MaDVCT"), s.get("TenDVCT"), money(s.get("GiaCongThem")), s.get("TrangThai", "active")] for s in self.sub_services])
             write_sheet(workbook.create_sheet("Voucher"), ["Mã", "Tên", "Loại", "Giá trị", "Bắt đầu", "Kết thúc", "Đã dùng", "Giới hạn", "Trạng thái"], [[v.get("MaVoucher"), v.get("TenVoucher"), v.get("LoaiGiamGia"), v.get("GiaTriGiam"), v.get("NgayBatDau"), v.get("NgayKetThuc"), v.get("SoLuongDaSuDung"), v.get("SoLuongSuDungToiDa"), v.get("TrangThai", "active")] for v in self.vouchers])
