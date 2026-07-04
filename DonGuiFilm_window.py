@@ -2,7 +2,7 @@ import sys
 from pathlib import Path
 
 from PyQt6 import uic
-from PyQt6.QtCore import QTimer, Qt, QUrl
+from PyQt6.QtCore import QEvent, QTimer, Qt, QUrl
 from PyQt6.QtGui import QDesktopServices
 from PyQt6.QtWidgets import QApplication, QLabel, QListWidgetItem, QMainWindow, QMessageBox
 
@@ -39,6 +39,31 @@ def as_list(value):
 
 def money(value):
     return f"{as_int(value):,}".replace(",", ".") + " đ"
+
+
+def sanitize_links(text):
+    links = []
+    seen = set()
+    for line in as_text(text).splitlines():
+        link = line.strip()
+        if not link or link in seen:
+            continue
+        seen.add(link)
+        links.append(link)
+    return "\n".join(links)
+
+
+def first_present_text(data, keys):
+    for key in keys:
+        value = as_text(data.get(key)).strip()
+        if value:
+            return value
+    return ""
+
+
+def is_web_url(value):
+    text = as_text(value).strip().lower()
+    return text.startswith("http://") or text.startswith("https://")
 
 
 class DonGuiFilmWindow(QMainWindow):
@@ -341,6 +366,59 @@ class DonGuiFilmWindow(QMainWindow):
             self.listWidgetDanhSachDon.setGeometry(10, 100, list_w - 20, max(420, body_h - 120))
         if hasattr(self, "widgetChiTietDonHang"):
             self.widgetChiTietDonHang.setGeometry(left + list_w + gap, 360, detail_w, body_h)
+        self.position_order_link_controls()
+
+    def position_order_link_controls(self):
+        if not hasattr(self, "widgetChiTietDonHang"):
+            return
+
+        detail_width = max(520, self.widgetChiTietDonHang.width())
+        detail_height = max(700, self.widgetChiTietDonHang.height())
+        content_w = max(480, detail_width - 40)
+
+        if hasattr(self, "label_18"):
+            self.label_18.setGeometry(20, 58, 64, 34)
+            self.label_18.raise_()
+        if hasattr(self, "lineEditMaDon"):
+            self.lineEditMaDon.setGeometry(90, 58, 200, 41)
+            self.lineEditMaDon.raise_()
+        if hasattr(self, "label_17"):
+            self.label_17.setGeometry(310, 58, 74, 34)
+            self.label_17.raise_()
+        if hasattr(self, "lineEditNgayGui"):
+            self.lineEditNgayGui.setGeometry(390, 58, max(180, detail_width - 410), 41)
+            self.lineEditNgayGui.raise_()
+
+        note_y = 500
+        link_y = detail_height - 61
+        link_label_y = link_y - 28
+        note_h = max(90, min(120, link_label_y - note_y - 16))
+
+        if hasattr(self, "label_10"):
+            self.label_10.setGeometry(20, note_y - 28, 180, 22)
+            self.label_10.raise_()
+        if hasattr(self, "textEditGhiChu"):
+            self.textEditGhiChu.setGeometry(20, note_y, content_w, note_h)
+            self.textEditGhiChu.raise_()
+        if hasattr(self, "line_4"):
+            self.line_4.setGeometry(20, note_y + note_h + 8, content_w, 3)
+            self.line_4.raise_()
+        if hasattr(self, "label_22"):
+            self.label_22.setGeometry(20, link_label_y, 180, 22)
+            self.label_22.raise_()
+
+        button_w = 132
+        gap = 12
+        link_w = max(260, content_w - button_w - gap)
+
+        if hasattr(self, "lineEditLinkAnh"):
+            self.lineEditLinkAnh.setGeometry(20, link_y, link_w, 41)
+            self.lineEditLinkAnh.setVisible(True)
+            self.lineEditLinkAnh.raise_()
+        if hasattr(self, "pushButtonTaiAnhXuong"):
+            self.pushButtonTaiAnhXuong.setGeometry(20 + link_w + gap, link_y, button_w, 41)
+            self.pushButtonTaiAnhXuong.setVisible(True)
+            self.pushButtonTaiAnhXuong.raise_()
 
     def connect_signals(self):
         signal_map = {
@@ -495,10 +573,78 @@ class DonGuiFilmWindow(QMainWindow):
         self.set_text("textEditGhiChu", self.build_order_note(order, films))
         self.set_text("lineEditMaDon", as_text(order.get("id")))
         self.set_text("lineEditNgayGui", as_text(order.get("created_at")))
-        self.set_text("lineEditLinkAnh", as_text(order.get("drive_link")))
+        self.set_text("lineEditLinkAnh", self.customer_visible_image_link_text(order))
+        if hasattr(self, "lineEditLinkAnh"):
+            self.lineEditLinkAnh.setToolTip(self.customer_visible_image_link_text(order))
+        if hasattr(self, "pushButtonTaiAnhXuong"):
+            self.pushButtonTaiAnhXuong.setEnabled(bool(self.customer_openable_image_link(order)))
         self.update_progress_labels(status)
+        self.set_detail_editable(order)
+        self.position_order_link_controls()
+
+    def order_image_references(self, order):
+        folder_link = sanitize_links(first_present_text(order, (
+            "drive_link",
+            "LinkThuMucHinhAnh",
+            "link_thu_muc_hinh_anh",
+            "image_folder_link",
+            "folder_link",
+            "link_anh",
+        )))
+        if folder_link:
+            return folder_link
+
+        links = []
+        seen = set()
+        films = order.get("films", []) if isinstance(order.get("films"), list) else []
+        for film in films:
+            film_link = first_present_text(film, (
+                "LinkAnhChiTiet",
+                "image_link",
+                "drive_link",
+            ))
+            for line in sanitize_links(film_link).splitlines():
+                if line and line not in seen:
+                    seen.add(line)
+                    links.append(line)
+        return "\n".join(links)
+
+    def order_image_links(self, order):
+        return "\n".join(
+            line
+            for line in self.order_image_references(order).splitlines()
+            if is_web_url(line)
+        )
+
+    def primary_order_image_link(self, order):
+        links = self.order_image_links(order)
+        return links.splitlines()[0].strip() if links else ""
+
+    def is_order_paid(self, order):
+        payment_status = first_present_text(order, ("payment_status", "TrangThaiThanhToan"))
+        return payment_status == "Đã thanh toán"
+
+    def customer_openable_image_link(self, order):
+        if not self.is_order_paid(order):
+            return ""
+        return self.primary_order_image_link(order)
+
+    def customer_visible_image_link_text(self, order):
+        if not self.is_order_paid(order):
+            return "Vui lòng thanh toán để nhận link ảnh."
+
+        references = self.order_image_references(order)
+        if not references:
+            return "Đơn đã thanh toán, đang chờ cập nhật link ảnh."
+
+        link = self.primary_order_image_link(order)
+        if not link:
+            return "Ảnh đã được lab chuẩn bị. Nhân viên sẽ gửi file/thư mục ảnh cho bạn."
+        return link
 
     def build_order_note(self, order, films):
+        customer_note = self.customer_note_text(order)
+        image_links = self.order_image_links(order)
         lines = [
             f"Trạng thái đơn: {as_text(order.get('status'))}",
             f"Thanh toán: {as_text(order.get('payment_status'))}",
@@ -506,16 +652,79 @@ class DonGuiFilmWindow(QMainWindow):
             f"Tạm tính: {money(order.get('subtotal'))}",
             f"Giảm giá: {money(order.get('discount'))}",
             f"Tổng thanh toán: {money(order.get('total'))}",
+            f"Ghi chú khách hàng: {customer_note or 'Không có'}",
         ]
+        if image_links:
+            lines.append("Link ảnh:")
+            lines.extend(f"- {line}" for line in image_links.splitlines())
 
         for film in films:
             extra_text = ", ".join(self.film_extra_service_names(film)) or "Không"
+            film_links = sanitize_links(first_present_text(film, ("LinkAnhChiTiet", "image_link", "drive_link", "link_anh_chi_tiet")))
             lines.append(
                 f"{as_text(film.get('id'))} - {as_text(film.get('film_name'))} - "
                 f"{as_text(film.get('status'))} - DV thêm: {extra_text}"
             )
+            if film_links:
+                lines.extend(f"  Link cuộn: {line}" for line in film_links.splitlines())
 
         return "\n".join(lines)
+
+    def customer_note_text(self, order):
+        return first_present_text(order, (
+            "customer_note",
+            "note",
+            "GhiChuKhachHang",
+            "YeuCauKhachHang",
+            "YeuCauRieng",
+            "GhiChu",
+        ))
+
+    def is_waiting_order(self, order):
+        return as_text(order.get("status") or order.get("TrangThaiDH")).strip() == "Chờ tiếp nhận"
+
+    def set_detail_editable(self, order):
+        editable = self.is_waiting_order(order)
+        for name in (
+            "lineEditDichVu",
+            "lineEditLoaiFilm",
+            "lineEditSoLuong",
+            "lineEditThanhTien",
+            "lineEditDichVuCongThem",
+            "lineEditMaDon",
+            "lineEditNgayGui",
+            "lineEditLinkAnh",
+        ):
+            widget = getattr(self, name, None)
+            if widget is not None and hasattr(widget, "setReadOnly"):
+                widget.setReadOnly(not editable)
+                widget.setToolTip("" if editable else "Chỉ đơn Chờ tiếp nhận mới được chỉnh sửa.")
+                widget.installEventFilter(self)
+        if hasattr(self, "textEditGhiChu"):
+            self.textEditGhiChu.setReadOnly(not editable)
+            self.textEditGhiChu.setToolTip("" if editable else "Chỉ đơn Chờ tiếp nhận mới được chỉnh sửa.")
+            self.textEditGhiChu.installEventFilter(self)
+
+    def eventFilter(self, obj, event):
+        if event.type() == QEvent.Type.KeyPress and self.selected_order and not self.is_waiting_order(self.selected_order):
+            detail_widgets = {
+                getattr(self, name, None)
+                for name in (
+                    "lineEditDichVu",
+                    "lineEditLoaiFilm",
+                    "lineEditSoLuong",
+                    "lineEditThanhTien",
+                    "lineEditDichVuCongThem",
+                    "lineEditMaDon",
+                    "lineEditNgayGui",
+                    "lineEditLinkAnh",
+                    "textEditGhiChu",
+                )
+            }
+            if obj in detail_widgets:
+                QMessageBox.warning(self, "Không thể chỉnh sửa", "Chỉ đơn Chờ tiếp nhận mới được chỉnh sửa.")
+                return True
+        return super().eventFilter(obj, event)
 
     def update_progress_labels(self, status):
         active_style = "background:#6B4F3F; color:white; border-radius:17px; font-weight:700;"
@@ -540,6 +749,8 @@ class DonGuiFilmWindow(QMainWindow):
         ):
             self.set_text(name, "")
         self.set_text("textEditGhiChu", "Chưa có đơn gửi film.")
+        if hasattr(self, "pushButtonTaiAnhXuong"):
+            self.pushButtonTaiAnhXuong.setEnabled(False)
 
     def set_text(self, widget_name, value):
         widget = getattr(self, widget_name, None)
@@ -551,9 +762,13 @@ class DonGuiFilmWindow(QMainWindow):
             QMessageBox.information(self, "Chưa chọn đơn", "Vui lòng chọn đơn cần xem link ảnh.")
             return
 
-        link = as_text(self.selected_order.get("drive_link"))
+        if not self.is_order_paid(self.selected_order):
+            QMessageBox.warning(self, "Link ảnh", "Vui lòng thanh toán để nhận link ảnh.")
+            return
+
+        link = self.customer_openable_image_link(self.selected_order)
         if not link:
-            QMessageBox.information(self, "Chưa có link ảnh", "Đơn này chưa có link ảnh để tải xuống.")
+            QMessageBox.warning(self, "Link ảnh", self.customer_visible_image_link_text(self.selected_order))
             return
 
         QDesktopServices.openUrl(QUrl(link))

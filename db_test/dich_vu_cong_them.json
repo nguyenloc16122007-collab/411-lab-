@@ -1,10 +1,48 @@
 [
-  { "MaDVCT": "DVCT01", "TenDVCT": "Push 1 stop", "GiaCongThem": 20000 },
-  { "MaDVCT": "DVCT02", "TenDVCT": "Push 2 stop", "GiaCongThem": 30000 },
-  { "MaDVCT": "DVCT03", "TenDVCT": "Pull 1 stop", "GiaCongThem": 20000 },
-  { "MaDVCT": "DVCT04", "TenDVCT": "Scan độ phân giải cao", "GiaCongThem": 40000 },
-  { "MaDVCT": "DVCT05", "TenDVCT": "Xử lý khẩn (lấy trong 24h)", "GiaCongThem": 50000 },
-  { "MaDVCT": "DVCT06", "TenDVCT": "Scan kèm viền film", "GiaCongThem": 15000 },
-  { "MaDVCT": "DVCT07", "TenDVCT": "Xuất file TIFF chất lượng cao", "GiaCongThem": 25000 },
-  { "MaDVCT": "DVCT08", "TenDVCT": "Chỉnh màu theo yêu cầu", "GiaCongThem": 30000 }
+    {
+        "MaDVCT": "DVCT01",
+        "TenDVCT": "Push 1 stop",
+        "GiaCongThem": 20000
+    },
+    {
+        "MaDVCT": "DVCT02",
+        "TenDVCT": "Push 2 stop",
+        "GiaCongThem": 30000
+    },
+    {
+        "MaDVCT": "DVCT03",
+        "TenDVCT": "Pull 1 stop",
+        "GiaCongThem": 20000
+    },
+    {
+        "MaDVCT": "DVCT04",
+        "TenDVCT": "Scan độ phân giải cao",
+        "GiaCongThem": 40000
+    },
+    {
+        "MaDVCT": "DVCT05",
+        "TenDVCT": "Xử lý khẩn (lấy trong 24h)",
+        "GiaCongThem": 50000
+    },
+    {
+        "MaDVCT": "DVCT06",
+        "TenDVCT": "Scan kèm viền film",
+        "GiaCongThem": 15000
+    },
+    {
+        "MaDVCT": "DVCT07",
+        "TenDVCT": "Xuất file TIFF chất lượng cao",
+        "GiaCongThem": 25000
+    },
+    {
+        "MaDVCT": "DVCT08",
+        "TenDVCT": "Chỉnh màu theo yêu cầu",
+        "GiaCongThem": 30000
+    },
+    {
+        "MaDVCT": "DVCT09",
+        "TenDVCT": "HEHE",
+        "GiaCongThem": 20000,
+        "TrangThai": "active"
+    }
 ]

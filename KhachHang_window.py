@@ -455,22 +455,10 @@ class KhachHangWindow(QMainWindow):
             self.comboBoxDichVu.addItem(label, service)
 
     def bind_extra_service_checkboxes(self):
-        checkbox_map = {
-            "checkBoxPush": ("push", "DVCT01", "DVCT001"),
-            "checkBoxPull": ("pull", "DVCT03", "DVCT002"),
-            "checkBoxScan": ("scan", "DVCT04", "DVCT001"),
-            "checkBoxXuLyKhan": ("khẩn", "DVCT05", "DVCT003"),
-        }
-
-        for checkbox_name, keys in checkbox_map.items():
+        for checkbox_name in ("checkBoxPush", "checkBoxPull", "checkBoxScan", "checkBoxXuLyKhan"):
             checkbox = getattr(self, checkbox_name, None)
-            if checkbox is None:
-                continue
-
-            service = self.find_extra_service(*keys)
-            if service:
-                checkbox.setProperty("extra_service", service)
-                checkbox.setText(f"{service['name']} (+{money(service['price'])})")
+            if checkbox is not None:
+                checkbox.hide()
 
     def setup_film_roll_controls(self):
         if not hasattr(self, "verticalLayout_2"):
@@ -484,18 +472,71 @@ class KhachHangWindow(QMainWindow):
             "film_combo": getattr(self, "comboBoxLoaiFilm", None),
             "quantity_spin": getattr(self, "spinBoxSoluong", None),
             "total_label": getattr(self, "label_21", None),
-            "extra_checkboxes": [
-                getattr(self, "checkBoxPush", None),
-                getattr(self, "checkBoxPull", None),
-                getattr(self, "checkBoxScan", None),
-                getattr(self, "checkBoxXuLyKhan", None),
-            ],
+            "extra_checkboxes": [],
             "no_extra_checkbox": getattr(self, "checkBoxKhong", None),
             "remove_button": None,
         }
-        first_roll["extra_checkboxes"] = [checkbox for checkbox in first_roll["extra_checkboxes"] if checkbox is not None]
+        self.rebuild_extra_service_controls(first_roll)
         self.film_rolls.append(first_roll)
         self.prepare_roll_controls(first_roll, 1)
+
+    def make_extra_service_checkbox(self, service):
+        checkbox = QCheckBox(f"{service['name']} (+{money(service['price'])})")
+        checkbox.setProperty("extra_service", service)
+        checkbox.setStyleSheet("color:#1F1A17;background:transparent;border:none;")
+        checkbox.setToolTip(f"{service['id']} - {service['name']}")
+        return checkbox
+
+    def rebuild_extra_service_controls(self, roll):
+        parent = roll.get("widget")
+        if parent is None:
+            return
+
+        old_container = roll.get("extra_services_container")
+        if old_container is not None:
+            old_container.setParent(None)
+            old_container.deleteLater()
+
+        container = QWidget(parent)
+        container.setObjectName("dynamicExtraServicesContainer")
+        container.setStyleSheet("background: transparent; border: none;")
+        container.setGeometry(10, 180, max(620, parent.width() - 20), self.extra_services_grid_height())
+
+        extra_layout = QGridLayout(container)
+        extra_layout.setContentsMargins(0, 0, 0, 0)
+        extra_layout.setHorizontalSpacing(18)
+        extra_layout.setVerticalSpacing(6)
+
+        no_extra = roll.get("no_extra_checkbox")
+        if no_extra is None:
+            no_extra = QCheckBox("Không")
+            roll["no_extra_checkbox"] = no_extra
+        else:
+            no_extra.setParent(container)
+            no_extra.show()
+        no_extra.setText("Không")
+        no_extra.setStyleSheet("color:#1F1A17;background:transparent;border:none;")
+        extra_layout.addWidget(no_extra, 0, 0)
+
+        checkboxes = []
+        columns = 2
+        for service_index, service in enumerate(self.extra_services, start=1):
+            checkbox = self.make_extra_service_checkbox(service)
+            checkboxes.append(checkbox)
+            extra_layout.addWidget(checkbox, service_index // columns, service_index % columns)
+
+        roll["extra_services_container"] = container
+        roll["extra_checkboxes"] = checkboxes
+
+        rows = max(1, (len(self.extra_services) + columns) // columns)
+        if parent.minimumHeight() < 210 + rows * 30:
+            parent.setMinimumHeight(210 + rows * 30)
+        container.show()
+
+    def extra_services_grid_height(self):
+        columns = 2
+        rows = max(1, (len(self.extra_services) + columns) // columns)
+        return max(90, rows * 31)
 
     def prepare_roll_controls(self, roll, index):
         title = roll.get("title")
@@ -725,14 +766,15 @@ class KhachHangWindow(QMainWindow):
         extra_layout.addWidget(no_extra, 0, 0)
 
         extra_checkboxes = []
-        for extra_index, service in enumerate(self.extra_services[:4], start=1):
-            checkbox = QCheckBox(f"{service['name']} (+{money(service['price'])})")
-            checkbox.setProperty("extra_service", service)
-            checkbox.setStyleSheet("color:#1F1A17;background:transparent;border:none;")
+        columns = 2
+        for extra_index, service in enumerate(self.extra_services, start=1):
+            checkbox = self.make_extra_service_checkbox(service)
             extra_checkboxes.append(checkbox)
-            extra_layout.addWidget(checkbox, extra_index // 2, extra_index % 2)
+            extra_layout.addWidget(checkbox, extra_index // columns, extra_index % columns)
 
         layout.addLayout(extra_layout)
+        rows = max(1, (len(self.extra_services) + columns) // columns)
+        widget.setMinimumHeight(max(300, 230 + rows * 30))
 
         roll = {
             "widget": widget,
@@ -1128,9 +1170,8 @@ class KhachHangWindow(QMainWindow):
             self.comboBoxLoaiFilm.setCurrentIndex(0)
         if hasattr(self, "checkBoxKhong"):
             self.checkBoxKhong.setChecked(True)
-        for checkbox_name in ("checkBoxPush", "checkBoxPull", "checkBoxScan", "checkBoxXuLyKhan"):
-            checkbox = getattr(self, checkbox_name, None)
-            if checkbox is not None:
+        if self.film_rolls:
+            for checkbox in self.film_rolls[0].get("extra_checkboxes", []):
                 checkbox.setChecked(False)
         if hasattr(self, "radioButtonKhong"):
             self.radioButtonKhong.setChecked(True)

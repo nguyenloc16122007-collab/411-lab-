@@ -1520,5 +1520,43 @@
         "TenDVCTs": [
             "Scan độ phân giải cao"
         ]
+    },
+    {
+        "MaChiTietFilm": "CTF101",
+        "MaDH": "DH038",
+        "MaDV": "DV012",
+        "TenFilm": "Fomapan 100",
+        "KieuFilm": "35mm",
+        "MaVachRoll": "ROLL996876",
+        "PhuThu": 0,
+        "ThanhTien": 90000,
+        "TrangThaiXuLy": "Hoàn thành",
+        "LinkAnhChiTiet": "https://drive.google.com/file/d/1jVRp38OYlPIaEqab5iFJKfxDZWEsVW7S/view?usp=sharing",
+        "NhanAmBan": 1,
+        "MaDVCTs": [
+            "DVCT02"
+        ],
+        "TenDVCTs": [
+            "Push 2 stop"
+        ]
+    },
+    {
+        "MaChiTietFilm": "CTF102",
+        "MaDH": "DH038",
+        "MaDV": "DV012",
+        "TenFilm": "Fomapan 100",
+        "KieuFilm": "35mm",
+        "MaVachRoll": "ROLL996877",
+        "PhuThu": 0,
+        "ThanhTien": 90000,
+        "TrangThaiXuLy": "Hoàn thành",
+        "LinkAnhChiTiet": "https://drive.google.com/file/d/1jVRp38OYlPIaEqab5iFJKfxDZWEsVW7S/view?usp=sharing",
+        "NhanAmBan": 1,
+        "MaDVCTs": [
+            "DVCT02"
+        ],
+        "TenDVCTs": [
+            "Push 2 stop"
+        ]
     }
 ]

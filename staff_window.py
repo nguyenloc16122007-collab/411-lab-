@@ -14,6 +14,7 @@ from PyQt6.QtWidgets import (
     QLineEdit,
     QComboBox,
     QCheckBox,
+    QFileDialog,
     QPushButton,
     QHBoxLayout,
     QLabel,
@@ -572,9 +573,20 @@ class StaffWindow(QMainWindow):
         self.tableWidget.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.tableWidget.customContextMenuRequested.connect(self.show_receive_order_context_menu)
         self.setup_receive_waiting_order_actions()
+        self.setup_delivery_action_labels()
 
         self.set_readonly_fields()
         self.reset_receive_form()
+
+    def setup_delivery_action_labels(self):
+        if hasattr(self, "btnUpdate_3"):
+            self.btnUpdate_3.setText("Chọn thư mục")
+            self.btnUpdate_3.setToolTip("Chọn thư mục ảnh local đã tổng hợp cho đơn.")
+        if hasattr(self, "btnSave"):
+            self.btnSave.setText("Lưu thanh toán")
+            self.btnSave.setToolTip("Chỉ lưu phương thức và trạng thái thanh toán.")
+        if hasattr(self, "btnFinishDelivery"):
+            self.btnFinishDelivery.setToolTip("Hoàn tất bàn giao sau khi có link ảnh và đã thanh toán.")
 
     def setup_receive_waiting_order_actions(self):
         if hasattr(self, "btnViewWaitingOrderDetail") and hasattr(self, "btnConfirmWaitingOrder"):
@@ -754,8 +766,8 @@ class StaffWindow(QMainWindow):
         self.btnRefreshOrder.clicked.connect(self.load_delivery_orders)
         self.txtSearchOrders.returnPressed.connect(self.load_delivery_orders)
         self.tableDeliveryOrder.itemSelectionChanged.connect(self.load_selected_delivery_order)
-        self.btnUpdate_3.clicked.connect(self.save_delivery_info)
-        self.btnSave.clicked.connect(self.save_delivery_info)
+        self.btnUpdate_3.clicked.connect(self.choose_delivery_image_folder)
+        self.btnSave.clicked.connect(self.save_payment_info)
         self.btnFinishDelivery.clicked.connect(self.finish_delivery_order)
 
         if hasattr(self, "rdbPaid"):
@@ -1447,7 +1459,24 @@ class StaffWindow(QMainWindow):
             if drive_link:
                 links.append(drive_link)
 
+        return self.sanitize_drive_links("\n".join(links))
+
+    def sanitize_drive_links(self, text: str) -> str:
+        links = []
+        seen = set()
+        for line in as_text(text).splitlines():
+            link = line.strip()
+            if not link or link in seen:
+                continue
+            seen.add(link)
+            links.append(link)
         return "\n".join(links)
+
+    def first_delivery_link(self, order: dict) -> str:
+        drive_link = self.sanitize_drive_links(order.get("drive_link"))
+        if drive_link:
+            return drive_link
+        return self.collect_order_drive_links(order)
 
 
     def load_delivery_orders(self):
@@ -1560,17 +1589,93 @@ class StaffWindow(QMainWindow):
 
         self.set_payment_radio_from_status("Chưa thanh toán")
 
-    def save_delivery_info(self):
+    def choose_delivery_image_folder(self):
         if not self.selected_delivery_order:
             QMessageBox.warning(
                 self,
                 "Chưa chọn đơn",
-                "Vui lòng chọn một đơn hàng cần lưu thông tin bàn giao."
+                "Vui lòng chọn một đơn hàng cần chọn thư mục ảnh."
+            )
+            return
+
+        folder = QFileDialog.getExistingDirectory(self, "Chọn thư mục ảnh")
+        folder_path = self.sanitize_drive_links(folder)
+        if not folder_path:
+            return
+
+        self.txtDriveLinkValue.setText(folder_path)
+        self.save_delivery_image_folder(folder_path)
+
+    def update_delivery_image_folder(self):
+        folder_path = self.sanitize_drive_links(self.txtDriveLinkValue.text())
+        if not folder_path:
+            QMessageBox.warning(
+                self,
+                "Thiếu thư mục ảnh",
+                "Vui lòng chọn thư mục ảnh hoặc nhập link ảnh trước khi lưu."
+            )
+            return
+        self.save_delivery_image_folder(folder_path)
+
+    def save_delivery_image_folder(self, folder_path):
+        if not self.selected_delivery_order:
+            QMessageBox.warning(
+                self,
+                "Chưa chọn đơn",
+                "Vui lòng chọn một đơn hàng cần cập nhật thư mục ảnh."
             )
             return
 
         order_id = self.selected_delivery_order.get("id")
-        drive_link = self.txtDriveLinkValue.text().strip()
+        folder_path = self.sanitize_drive_links(folder_path)
+
+        orders_data = load_orders()
+        orders = orders_data["orders"]
+
+        updated = False
+
+        for order in orders:
+            if order.get("id") != order_id:
+                continue
+
+            if order.get("staff_id") != self.current_user.get("id"):
+                QMessageBox.warning(
+                    self,
+                    "Không có quyền",
+                    "Bạn chỉ được thao tác trên đơn do chính mình tiếp nhận."
+                )
+                return
+
+            order["drive_link"] = folder_path
+            updated = True
+            break
+
+        if not updated:
+            QMessageBox.warning(self, "Không tìm thấy đơn", "Không tìm thấy đơn hàng trong dữ liệu JSON.")
+            return
+
+        save_orders(orders_data)
+
+        QMessageBox.information(
+            self,
+            "Đã cập nhật thư mục ảnh",
+            "Đã lưu link/thư mục ảnh tổng hợp cho đơn."
+        )
+
+        self.load_delivery_orders()
+        self.load_my_orders()
+        self.txtDriveLinkValue.setText(folder_path)
+
+    def save_payment_info(self):
+        if not self.selected_delivery_order:
+            QMessageBox.warning(
+                self,
+                "Chưa chọn đơn",
+                "Vui lòng chọn một đơn hàng cần lưu thanh toán."
+            )
+            return
+
+        order_id = self.selected_delivery_order.get("id")
         payment_method = self.get_selected_payment_method()
         payment_status = self.get_selected_payment_status()
 
@@ -1591,7 +1696,6 @@ class StaffWindow(QMainWindow):
                 )
                 return
 
-            order["drive_link"] = drive_link
             order["payment_method"] = payment_method
             order["payment_status"] = payment_status
             updated = True
@@ -1605,12 +1709,15 @@ class StaffWindow(QMainWindow):
 
         QMessageBox.information(
             self,
-            "Đã lưu",
-            "Đã cập nhật thông tin bàn giao."
+            "Đã lưu thanh toán",
+            "Đã cập nhật phương thức và trạng thái thanh toán."
         )
 
         self.load_delivery_orders()
         self.load_my_orders()
+
+    def save_delivery_info(self):
+        self.save_payment_info()
 
     def finish_delivery_order(self):
         if not self.selected_delivery_order:
@@ -1622,23 +1729,33 @@ class StaffWindow(QMainWindow):
             return
 
         order_id = self.selected_delivery_order.get("id")
-        drive_link = self.txtDriveLinkValue.text().strip()
+        drive_link = self.sanitize_drive_links(self.txtDriveLinkValue.text())
         payment_method = self.get_selected_payment_method()
         payment_status = self.get_selected_payment_status()
 
-        if not drive_link:
+        existing_link = self.first_delivery_link(self.selected_delivery_order)
+        delivery_link = drive_link or existing_link
+        if not delivery_link:
             QMessageBox.warning(
                 self,
                 "Thiếu link ảnh",
-                "Vui lòng nhập link ảnh tổng trước khi bàn giao khách hàng."
+                "Vui lòng chọn thư mục ảnh hoặc nhập link ảnh trước khi bàn giao."
             )
             self.txtDriveLinkValue.setFocus()
+            return
+
+        if payment_status != "Đã thanh toán":
+            QMessageBox.warning(
+                self,
+                "Chưa thanh toán",
+                "Vui lòng xác nhận Đã thanh toán trước khi hoàn tất bàn giao."
+            )
             return
 
         reply = QMessageBox.question(
             self,
             "Xác nhận bàn giao",
-            "Xác nhận đã gửi link ảnh cho khách và lưu trạng thái thanh toán hiện tại?",
+            "Xác nhận đã gửi link ảnh cho khách và hoàn tất bàn giao?",
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
         )
 
@@ -1662,7 +1779,7 @@ class StaffWindow(QMainWindow):
                 )
                 return
 
-            order["drive_link"] = drive_link
+            order["drive_link"] = delivery_link
             order["payment_method"] = payment_method
             order["payment_status"] = payment_status
             order["status"] = "Đã lưu kho"

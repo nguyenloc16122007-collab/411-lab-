@@ -625,7 +625,24 @@
         "TongTien": 270000,
         "TrangThaiThanhToan": "Đã thanh toán",
         "HinhThucThanhToan": "Chuyển khoản",
-        "LinkThuMucHinhAnh": "https://drive.google.com/file/d/1jVRp38OYlPIaEqab5iFJKfxDZWEsVW7S/view?usp=sharing\nhttps://drive.google.com/file/d/1jVRp38OYlPIaEqab5iFJKfxDZWEsVW7S/view?usp=sharing",
+        "LinkThuMucHinhAnh": "C:/Users/FPTSHOP/Downloads/2025_Slides_EN",
+        "TrangThaiDH": "Đã lưu kho"
+    },
+    {
+        "MaDH": "DH038",
+        "MaKH": "KH001",
+        "MaNV": "NV001",
+        "HinhThucGuiFilm": "Tại lab",
+        "NgayNhan": "2026-07-04 22:38:03",
+        "NgayHoanThanh": "2026-07-04",
+        "NgayBanGiao": "2026-07-04 22:42:11",
+        "MaVoucher": null,
+        "TamTinh": 180000,
+        "GiamGia": 0,
+        "TongTien": 180000,
+        "TrangThaiThanhToan": "Đã thanh toán",
+        "HinhThucThanhToan": "Tiền mặt",
+        "LinkThuMucHinhAnh": "https://drive.google.com/file/d/1jVRp38OYlPIaEqab5iFJKfxDZWEsVW7S/view?usp=sharing",
         "TrangThaiDH": "Đã lưu kho"
     }
 ]

@@ -826,7 +826,7 @@ class AdminWindow(QMainWindow):
     def refresh_dashboard(self):
         orders = self.filtered_orders(self.line_text("txt_search_dashboard"))
         self.dashboard_order_rows = orders
-        total_revenue = sum(as_int(order.get("total")) for order in self.orders_data["orders"])
+        total_revenue = self.paid_revenue(self.orders_data.get("orders", []))
         film_count = sum(len(order.get("films", [])) for order in self.orders_data["orders"] if isinstance(order, dict))
         new_orders = sum(1 for order in self.orders_data["orders"] if order.get("status") in ("Chờ tiếp nhận", "Đang xử lý"))
         self.set_label_text("labelNumberOfRevenue", money(total_revenue))
@@ -846,6 +846,14 @@ class AdminWindow(QMainWindow):
         if not query:
             return orders
         return [order for order in orders if query in " ".join([as_text(order.get("id")), as_text(order.get("customer_name")), as_text(order.get("customer_phone")), as_text(order.get("status"))]).lower()]
+
+    def paid_revenue(self, orders):
+        return sum(
+            as_int(order.get("total") or order.get("TongTien"))
+            for order in orders
+            if as_text(order.get("payment_status") or order.get("TrangThaiThanhToan")).strip() == "Đã thanh toán"
+            and as_text(order.get("status") or order.get("TrangThaiDH")).strip() != "Đã hủy"
+        )
 
     def normalize_customer(self, customer):
         return {
@@ -1116,7 +1124,7 @@ class AdminWindow(QMainWindow):
             f"Tạm tính: {money(order.get('subtotal'))}",
             f"Giảm giá: {money(order.get('discount'))}",
             f"Tổng thanh toán: {money(order.get('total'))}",
-            f"Link ảnh: {as_text(order.get('drive_link'))}",
+            f"Thư mục ảnh nội bộ/Link ảnh: {self.order_image_reference(order)}",
             f"Ghi chú: {as_text(order.get('note'))}",
             "",
             "Danh sách film:",
@@ -1140,10 +1148,24 @@ class AdminWindow(QMainWindow):
                 f"   Nhận âm bản: {negative_text}",
                 f"   Trạng thái film: {as_text(film.get('status'))}",
                 f"   Giá: {money(film.get('price'))}",
-                f"   Link ảnh riêng: {as_text(film.get('drive_link'))}",
+                f"   Link ảnh riêng: {self.film_image_reference(film)}",
                 f"   Ghi chú: {as_text(film.get('note'))}",
             ])
         return "\n".join(lines)
+
+    def order_image_reference(self, order: dict) -> str:
+        for key in ("drive_link", "LinkThuMucHinhAnh", "link_thu_muc_hinh_anh", "image_folder_link", "folder_link", "link_anh"):
+            value = as_text(order.get(key)).strip()
+            if value:
+                return value
+        return ""
+
+    def film_image_reference(self, film: dict) -> str:
+        for key in ("drive_link", "LinkAnhChiTiet", "image_link"):
+            value = as_text(film.get(key)).strip()
+            if value:
+                return value
+        return ""
 
     def format_extra_services(self, film: dict) -> str:
         names = [as_text(name).strip() for name in as_list(film.get("extra_service_names")) if as_text(name).strip()]
@@ -1637,7 +1659,7 @@ class AdminWindow(QMainWindow):
             customers = self.accounts_data.get("customers", [])
             overview = [
                 ["Tổng số đơn", len(orders)],
-                ["Tổng doanh thu", money(sum(as_int(order.get("total")) for order in orders))],
+                ["Tổng doanh thu", money(self.paid_revenue(orders))],
                 ["Tổng số cuộn film", sum(len(order.get("films", [])) for order in orders)],
                 ["Số đơn chờ tiếp nhận", sum(1 for order in orders if order.get("status") == "Chờ tiếp nhận")],
                 ["Số đơn đang xử lý", sum(1 for order in orders if order.get("status") == "Đang xử lý")],
