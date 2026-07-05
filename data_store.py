@@ -1,4 +1,3 @@
-import hashlib
 import json
 from pathlib import Path
 
@@ -50,11 +49,6 @@ def as_list(value):
     if isinstance(value, tuple):
         return list(value)
     return [item.strip() for item in str(value).split(",") if item.strip()]
-
-
-def hash_password(password: str) -> str:
-    return hashlib.sha256(password.encode("utf-8")).hexdigest()
-
 
 def first_list_value(item, keys):
     for key in keys:
@@ -155,32 +149,18 @@ def save_accounts(data):
     raw_staffs = []
     for employee in employees:
         raw = dict(employee.get("raw") or {})
-        role = as_text(employee.get("role"))
-        position = as_text(employee.get("position"))
-        if not position:
-            position = "Quản trị viên" if role == "admin" else "Nhân viên"
-        password_hash = as_text(employee.get("password_hash"))
-        legacy_password = as_text(employee.get("password"))
-        if not password_hash and legacy_password:
-            password_hash = hash_password(legacy_password)
+        position = (
+                as_text(employee.get("position"))
+                or as_text(raw.get("ChucVu"))
+        )
 
         raw.update({
             "MaNV": as_text(employee.get("id")),
             "TenNV": as_text(employee.get("name")),
             "ChucVu": position,
             "TenDangNhap": as_text(employee.get("username")),
+            "MatKhau": as_text(employee.get("password")),
         })
-        if password_hash:
-            raw["password_hash"] = password_hash
-            raw.pop("MatKhau", None)
-        elif legacy_password:
-            raw["MatKhau"] = legacy_password
-        if employee.get("phone"):
-            raw["SoDienThoai"] = as_text(employee.get("phone"))
-        if employee.get("email"):
-            raw["Email"] = as_text(employee.get("email"))
-        if employee.get("status"):
-            raw["TrangThai"] = as_text(employee.get("status"))
         raw_staffs.append(raw)
     save_staffs(raw_staffs)
 
@@ -190,9 +170,9 @@ def customer_to_account(customer):
         "id": as_text(customer.get("MaKH")),
         "name": as_text(customer.get("HoTen")),
         "phone": as_text(customer.get("SoDienThoai")),
+        "password": as_text(customer.get("MatKhau")),
         "email": as_text(customer.get("Email")),
         "address": as_text(customer.get("DiaChi")),
-        "password_hash": as_text(customer.get("password_hash")),
         "role": "customer",
         "raw": customer,
     }
@@ -214,22 +194,10 @@ def staff_to_account(staff):
         "name": as_text(staff.get("TenNV")),
         "username": username,
         "password": as_text(staff.get("MatKhau")),
-        "password_hash": as_text(staff.get("password_hash")),
-        "phone": as_text(staff.get("SoDienThoai")),
-        "email": as_text(staff.get("Email")),
-        "status": as_text(staff.get("TrangThai")) or "active",
         "role": role,
         "position": position,
         "raw": staff,
     }
-
-
-def load_accounts():
-    return {
-        "customers": [customer_to_account(customer) for customer in load_customers()],
-        "employees": [staff_to_account(staff) for staff in load_staffs()],
-    }
-
 
 def next_id(prefix, values, width=3):
     max_number = 0
@@ -250,8 +218,7 @@ def add_customer(customer):
         "Email": as_text(customer.get("email")),
         "DiaChi": as_text(customer.get("address")),
     }
-    if customer.get("password_hash"):
-        raw_customer["password_hash"] = customer.get("password_hash")
+    raw_customer["MatKhau"] = as_text(customer.get("password"))
     customers.append(raw_customer)
     save_customers(customers)
     return customer_to_account(raw_customer)

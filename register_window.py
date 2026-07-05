@@ -1,5 +1,3 @@
-import json
-import hashlib
 import re
 from pathlib import Path
 
@@ -13,20 +11,6 @@ from ui_utils import apply_auth_window_size, open_window_with_geometry
 
 BASE_DIR = Path(__file__).resolve().parent
 UI_DIR = BASE_DIR / "ui"
-DB_TEST_DIR = BASE_DIR / "db_test"
-
-
-def hash_password(password: str) -> str:
-    return hashlib.sha256(password.encode("utf-8")).hexdigest()
-
-
-def load_accounts() -> dict:
-    return data_store.load_accounts()
-
-
-def save_accounts(data: dict):
-    return None
-
 
 def is_same_identifier(input_value: str, account_value) -> bool:
     if account_value is None:
@@ -34,51 +18,35 @@ def is_same_identifier(input_value: str, account_value) -> bool:
 
     return input_value.strip().lower() == str(account_value).strip().lower()
 
-
 def is_valid_email(email: str) -> bool:
     pattern = r"^[\w\.-]+@[\w\.-]+\.\w+$"
     return re.match(pattern, email) is not None
 
-
 def is_valid_phone(phone: str) -> bool:
-    return phone.isdigit() and 9 <= len(phone) <= 15
-
+    return (
+            phone.isdigit()
+            and len(phone) == 10
+            and phone.startswith("0")
+    )
 
 def customer_phone_exists(phone: str) -> bool:
-    data = load_accounts()
-
-    for customer in data.get("customers", []):
-        if is_same_identifier(phone, customer.get("phone")):
+    for customer in data_store.load_customers():
+        if is_same_identifier(phone, customer.get("SoDienThoai")):
             return True
-
     return False
-
 
 def customer_email_exists(email: str) -> bool:
-    data = load_accounts()
-
-    for customer in data.get("customers", []):
-        if is_same_identifier(email, customer.get("email")):
+    for customer in data_store.load_customers():
+        if is_same_identifier(email, customer.get("Email")):
             return True
-
     return False
 
-
 def generate_customer_id() -> str:
-    data = load_accounts()
-    max_number = 0
-
-    for customer in data.get("customers", []):
-        customer_id = str(customer.get("id", ""))
-
-        if customer_id.startswith("KH"):
-            number_part = customer_id.replace("KH", "")
-
-            if number_part.isdigit():
-                max_number = max(max_number, int(number_part))
-
-    return f"KH{max_number + 1:03d}"
-
+    customers = data_store.load_customers()
+    return data_store.next_id(
+        "KH",
+        [customer.get("MaKH") for customer in customers]
+    )
 
 class RegisterWindow(QMainWindow):
     def __init__(self):
@@ -239,6 +207,7 @@ class RegisterWindow(QMainWindow):
             line_edit.setEchoMode(QLineEdit.EchoMode.Password)
             button.setText("Hiện")
             button.setToolTip("Hiện mật khẩu")
+
     def handle_register(self):
         full_name = self.txt_kh_name.text().strip()
         phone = self.txt_kh_phone.text().strip()
@@ -269,7 +238,7 @@ class RegisterWindow(QMainWindow):
             QMessageBox.warning(
                 self,
                 "Số điện thoại không hợp lệ",
-                "Số điện thoại chỉ được chứa số và có độ dài từ 9 đến 15 chữ số."
+                "Số điện thoại phải gồm đúng 10 chữ số và bắt đầu bằng số 0."
             )
             self.txt_kh_phone.setFocus()
             return
@@ -357,13 +326,11 @@ class RegisterWindow(QMainWindow):
                 return
 
             new_customer = {
-                "id": generate_customer_id(),
                 "name": full_name,
                 "phone": phone,
                 "email": email,
                 "address": "",
-                "password_hash": hash_password(password),
-                "role": "customer"
+                "password":password
             }
 
             data_store.add_customer(new_customer)
