@@ -1,5 +1,4 @@
 import json
-import hashlib
 from pathlib import Path
 
 from PyQt6 import uic
@@ -15,15 +14,6 @@ BASE_DIR = Path(__file__).resolve().parent
 UI_DIR = BASE_DIR / "ui"
 DB_TEST_DIR = BASE_DIR / "db_test"
 
-
-def hash_password(password: str) -> str:
-    return hashlib.sha256(password.encode("utf-8")).hexdigest()
-
-
-def load_accounts() -> dict:
-    return data_store.load_accounts()
-
-
 def is_same_identifier(input_value: str, account_value) -> bool:
     if account_value is None:
         return False
@@ -32,49 +22,27 @@ def is_same_identifier(input_value: str, account_value) -> bool:
 
 
 def find_customer(identifier: str):
-    data = load_accounts()
-
-    for customer in data.get("customers", []):
+    customers = data_store.load_customers()
+    for customer in customers:
         if (
-            is_same_identifier(identifier, customer.get("phone"))
-            or is_same_identifier(identifier, customer.get("email"))
+            is_same_identifier(identifier, customer.get("SoDienThoai"))
+            or is_same_identifier(identifier, customer.get("Email"))
         ):
+            customer = customer.copy()
+            customer["role"] = "customer"
             return customer
-
     return None
-
 
 def find_employee(identifier: str):
-    data = load_accounts()
-
-    for employee in data.get("employees", []):
-        if (
-            is_same_identifier(identifier, employee.get("username"))
-            or is_same_identifier(identifier, employee.get("phone"))
-            or is_same_identifier(identifier, employee.get("email"))
-        ):
+    staffs = data_store.load_staffs()
+    for employee in staffs:
+        if is_same_identifier(identifier, employee.get("TenDangNhap")):
+            if employee.get("ChucVu")=="Quản trị viên":
+                employee["role"]="admin"
+            else:
+                employee["role"]="staff"
             return employee
-
     return None
-
-
-def is_inactive_employee(user: dict) -> bool:
-    status = str(user.get("status", "")).strip().lower()
-    position = str(user.get("position", "")).strip().lower()
-    inactive_values = {
-        "inactive",
-        "locked",
-        "lock",
-        "disabled",
-        "đã khóa",
-        "da khoa",
-        "khóa",
-        "khoa",
-        "ngừng hoạt động",
-        "ngung hoat dong",
-    }
-    return status in inactive_values or position in inactive_values
-
 
 class LoginWindow(QMainWindow):
     def __init__(self):
@@ -257,24 +225,16 @@ class LoginWindow(QMainWindow):
                 )
                 return
 
-            if is_employee_login and is_inactive_employee(user):
-                QMessageBox.warning(
+            stored_password = user.get("MatKhau")
+            if stored_password is None:
+                QMessageBox.critical(
                     self,
-                    "Tài khoản bị khóa",
-                    "Tài khoản đã bị khóa hoặc ngừng hoạt động."
+                    "Lỗi dữ liệu",
+                    "Tài khoản chưa có mật khẩu!"
                 )
                 return
 
-            password_hash = hash_password(password)
-            stored_password_hash = user.get("password_hash")
-            stored_plain_password = user.get("password")
-
-            if stored_password_hash:
-                password_matches = password_hash == stored_password_hash
-            else:
-                password_matches = bool(stored_plain_password) and password == stored_plain_password
-
-            if not password_matches:
+            if password!=stored_password:
                 QMessageBox.warning(
                     self,
                     "Sai mật khẩu",
@@ -286,11 +246,14 @@ class LoginWindow(QMainWindow):
 
             self.current_user = user
             role = user.get("role")
-
+            display_name=(user.get('HoTen') or user.get("TenNV") or "Người dùng")
+            role_name = ("Khách hàng"
+                if not is_employee_login
+                else user.get("ChucVu", "Nhân viên"))
             QMessageBox.information(
                 self,
                 "Đăng nhập thành công",
-                f"Xin chào {user.get('name')}!"
+                f"Xin chào {display_name}!\n\n Quyền: {role_name}"
             )
 
             self.route_by_role(role)
