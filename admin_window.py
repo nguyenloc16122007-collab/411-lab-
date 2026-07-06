@@ -137,16 +137,11 @@ class ServiceDialog(QDialog):
         super().__init__(parent)
         self.service_data = service_data or {}
         self.setWindowTitle("Dịch vụ")
-
-        self.id_edit = QLineEdit(as_text(self.service_data.get("id")))
-        self.name_edit = QLineEdit(as_text(self.service_data.get("name")))
-        self.price_edit = QLineEdit(str(as_int(self.service_data.get("price"))))
-        self.chemical_edit = QLineEdit(as_text(self.service_data.get("chemical_type")))
-        self.film_type_edit = QLineEdit(as_text(self.service_data.get("film_type")))
-        self.estimated_edit = QLineEdit(as_text(self.service_data.get("estimated_time")))
-        self.status_combo = QComboBox()
-        self.status_combo.addItems(["active", "inactive"])
-        self.status_combo.setCurrentText(as_text(self.service_data.get("status")) or "active")
+        self.id_edit = QLineEdit(as_text(self.service_data.get("MaDV")))
+        self.name_edit = QLineEdit(as_text(self.service_data.get("TenDV")))
+        self.price_edit = QLineEdit(str(as_int(self.service_data.get("GiaGoc"))))
+        self.chemical_edit = QLineEdit(as_text(self.service_data.get("LoaiHoaChat")))
+        self.film_type_edit = QLineEdit(as_text(self.service_data.get("KhoFilm")))
 
         form = QFormLayout()
         form.addRow("Mã dịch vụ:", self.id_edit)
@@ -154,8 +149,6 @@ class ServiceDialog(QDialog):
         form.addRow("Giá:", self.price_edit)
         form.addRow("Loại hóa chất:", self.chemical_edit)
         form.addRow("Khổ film:", self.film_type_edit)
-        form.addRow("Thời gian dự kiến:", self.estimated_edit)
-        form.addRow("Trạng thái:", self.status_combo)
 
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
         buttons.accepted.connect(self.accept)
@@ -166,14 +159,11 @@ class ServiceDialog(QDialog):
 
     def data(self):
         return {
-            **self.service_data,
-            "id": self.id_edit.text().strip(),
-            "name": self.name_edit.text().strip(),
-            "price": as_int(self.price_edit.text(), -1),
-            "chemical_type": self.chemical_edit.text().strip(),
-            "film_type": self.film_type_edit.text().strip(),
-            "estimated_time": self.estimated_edit.text().strip(),
-            "status": self.status_combo.currentText(),
+            "MaDV": self.id_edit.text().strip(),
+            "TenDV": self.name_edit.text().strip(),
+            "GiaGoc": as_int(self.price_edit.text(), -1),
+            "LoaiHoaChat": self.chemical_edit.text().strip(),
+            "KhoFilm": self.film_type_edit.text().strip()
         }
 
 
@@ -186,15 +176,11 @@ class ExtraServiceDialog(QDialog):
         self.id_edit = QLineEdit(as_text(self.service_data.get("MaDVCT")))
         self.name_edit = QLineEdit(as_text(self.service_data.get("TenDVCT")))
         self.price_edit = QLineEdit(str(as_int(self.service_data.get("GiaCongThem"))))
-        self.status_combo = QComboBox()
-        self.status_combo.addItems(["active", "inactive"])
-        self.status_combo.setCurrentText(as_text(self.service_data.get("TrangThai")) or "active")
 
         form = QFormLayout()
         form.addRow("Mã DVCT:", self.id_edit)
         form.addRow("Tên DVCT:", self.name_edit)
         form.addRow("Giá:", self.price_edit)
-        form.addRow("Trạng thái:", self.status_combo)
 
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
         buttons.accepted.connect(self.accept)
@@ -205,11 +191,9 @@ class ExtraServiceDialog(QDialog):
 
     def data(self):
         return {
-            **self.service_data,
             "MaDVCT": self.id_edit.text().strip(),
             "TenDVCT": self.name_edit.text().strip(),
-            "GiaCongThem": as_int(self.price_edit.text(), -1),
-            "TrangThai": self.status_combo.currentText(),
+            "GiaCongThem": as_int(self.price_edit.text(), -1)
         }
 
 
@@ -235,10 +219,6 @@ class VoucherDialog(QDialog):
         self.end_date.setCalendarPopup(True)
         self.used_edit = QLineEdit(str(as_int(self.voucher_data.get("SoLuongDaSuDung"))))
         self.limit_edit = QLineEdit(str(as_int(self.voucher_data.get("SoLuongSuDungToiDa"))))
-        self.status_combo = QComboBox()
-        self.status_combo.addItems(["active", "inactive"])
-        self.status_combo.setCurrentText(as_text(self.voucher_data.get("TrangThai")) or "active")
-
         self.start_date.setDate(self.parse_date(self.voucher_data.get("NgayBatDau")) or QDate.currentDate())
         self.end_date.setDate(self.parse_date(self.voucher_data.get("NgayKetThuc")) or QDate.currentDate().addMonths(1))
 
@@ -266,18 +246,15 @@ class VoucherDialog(QDialog):
 
     def data(self):
         return {
-            **self.voucher_data,
             "MaVoucher": self.code_edit.text().strip(),
             "TenVoucher": self.name_edit.text().strip(),
             "LoaiGiamGia": self.type_combo.currentText(),
-            "GiaTriGiam": as_int(self.value_edit.text(), -1),
+            "GiaTriGiam": as_int(self.value_edit.text(), 0),
             "NgayBatDau": self.start_date.date().toString("yyyy-MM-dd"),
             "NgayKetThuc": self.end_date.date().toString("yyyy-MM-dd"),
             "SoLuongDaSuDung": as_int(self.used_edit.text(), 0),
-            "SoLuongSuDungToiDa": as_int(self.limit_edit.text(), 0),
-            "TrangThai": self.status_combo.currentText(),
+            "SoLuongSuDungToiDa": as_int(self.limit_edit.text(), 0)
         }
-
 
 class CustomerDialog(QDialog):
     def __init__(self, parent=None, customer_data=None):
@@ -670,15 +647,12 @@ class AdminWindow(QMainWindow):
         setattr(self, object_name, button)
 
     def load_data(self):
-        self.accounts_data = data_store.load_accounts()
+        self.accounts_data = {"employees": data_store.load_staffs()}
         self.orders_data = data_store.load_orders()
         self.services_data = data_store.load_services()
         self.sub_services = read_json(SUB_SERVICES_PATH, [])
         self.vouchers = data_store.load_vouchers()
         self.customers_raw = data_store.load_customers()
-        if not isinstance(self.accounts_data, dict):
-            self.accounts_data = {}
-        self.accounts_data["employees"] = read_json(STAFFS_PATH, [])
 
     def setup_tables(self):
         for table_name in ("table_recent_orders", "hr_table", "service_table", "tableSubServices", "tableVouchers", "customer_table"):
@@ -816,35 +790,91 @@ class AdminWindow(QMainWindow):
     def refresh_dashboard(self):
         orders = self.filtered_orders(self.line_text("txt_search_dashboard"))
         self.dashboard_order_rows = orders
+
+        customers = data_store.load_customers()
+        customer_name_map = {c.get("MaKH"): c.get("HoTen", "") for c in customers if isinstance(c, dict)}
+
+        services_data = data_store.load_services()
+        services_list = services_data.get("services", []) if isinstance(services_data, dict) else []
+        service_name_map = {s.get("MaDV"): s.get("TenDV", "") for s in services_list if isinstance(s, dict)}
+
         total_revenue = self.paid_revenue(self.orders_data.get("orders", []))
-        film_count = sum(len(order.get("films", [])) for order in self.orders_data["orders"] if isinstance(order, dict))
-        new_orders = sum(1 for order in self.orders_data["orders"] if order.get("status") in ("Chờ tiếp nhận", "Đang xử lý"))
+        film_count = 0
+        new_orders = 0
+        for order in self.orders_data.get("orders", []):
+            if isinstance(order, dict):
+                film_count += len(order.get("films", []))
+                status = order.get("TrangThaiDH", "")
+                if status in ("Chờ tiếp nhận", "Đang xử lý"):
+                    new_orders += 1
         self.set_label_text("labelNumberOfRevenue", money(total_revenue))
         self.set_label_text("labelNumberOfNewOrder", f"{new_orders} đơn")
         self.set_label_text("labelNumberOfFilms", f"{film_count} cuộn")
         rows = []
         for order in orders:
-            films = order.get("films", []) if isinstance(order.get("films"), list) else []
-            service_names = sorted({as_text(film.get("service_name")) for film in films if isinstance(film, dict)})
-            rows.append([as_text(order.get("id")), as_text(order.get("customer_name")), ", ".join(service_names), str(len(films)), money(order.get("total")), as_text(order.get("status"))])
-        self.fill_table("table_recent_orders", ["Mã đơn", "Khách hàng", "Dịch vụ", "Số cuộn", "Tổng tiền", "Trạng thái"], rows)
+            if isinstance(order, dict):
+                films = order.get("films", []) if isinstance(order.get("films"), list) else []
+                service_names =[]
+                for film in films:
+                    if isinstance(film, dict):
+                        ma_dv = film.get("MaDV")
+                        service_name = service_name_map.get(ma_dv, "")
+                        if service_name and service_name not in service_names:
+                            service_names.append(service_name)
+
+                customer_name = customer_name_map.get(order.get("MaKH"), "Không rõ")
+                rows.append([
+                    as_text(order.get("MaDH")),
+                    customer_name,
+                    ", ".join(service_names) if service_names else "Không rõ",
+                    money(order.get("TongTien", 0)),
+                    as_text(order.get("TrangThaiDH", "Chưa rõ"))
+                ])
+        self.fill_table("table_recent_orders", ["Mã đơn", "Khách hàng", "Dịch vụ", "Tổng tiền", "Trạng thái"], rows)
 
     def filtered_orders(self, query):
         query = query.lower().strip()
         orders = list(self.orders_data.get("orders", []))
-        orders.sort(key=lambda order: as_text(order.get("created_at")), reverse=True)
+
+        orders.sort(key=lambda order: as_text(order.get("NgayNhan")), reverse=True)
         if not query:
             return orders
-        return [order for order in orders if query in " ".join([as_text(order.get("id")), as_text(order.get("customer_name")), as_text(order.get("customer_phone")), as_text(order.get("status"))]).lower()]
+        customers = data_store.load_customers()
+        customer_map = {c.get("MaKH"): c.get("HoTen", "") for c in customers if isinstance(c, dict)}
+
+        filtered = []
+        for order in orders:
+            if isinstance(order, dict):
+                customer_name = customer_map.get(order.get("MaKH"), "")
+                searchable = " ".join([
+                    as_text(order.get("MaDH")),
+                    customer_name,
+                    as_text(order.get("TrangThaiDH"))
+                ]).lower()
+                if query in searchable:
+                    filtered.append(order)
+
+        return filtered
 
     def paid_revenue(self, orders):
-        return sum(
-            as_int(order.get("total") or order.get("TongTien"))
-            for order in orders
-            if as_text(order.get("payment_status") or order.get("TrangThaiThanhToan")).strip() == "Đã thanh toán"
-            and as_text(order.get("status") or order.get("TrangThaiDH")).strip() != "Đã hủy"
-        )
+        total = 0
+        for order in orders:
+            if isinstance(order, dict):
+                payment_status = as_text(order.get("TrangThaiThanhToan"))
+                status = as_text(order.get("TrangThaiDH"))
+                if payment_status == "Đã thanh toán" and status != "Đã hủy":
+                    total += as_int(order.get("TongTien", 0))
+        return total
 
+    def normalize_role(self, role_text):
+        role_text = as_text(role_text).lower()
+        if "quản trị" in role_text or "admin" in role_text:
+            return "admin"
+        if "kỹ thuật" in role_text or "ky thuat" in role_text:
+            return "technician"
+        if "tiếp nhận" in role_text or "tiep nhan" in role_text:
+            return "receptionist"
+        return "staff"
     def normalize_customer(self, customer):
         return {
             "id": as_text(customer.get("id") or customer.get("MaKH")),
@@ -1052,7 +1082,7 @@ class AdminWindow(QMainWindow):
 
     def show_order_detail_dialog(self, order: dict):
         dialog = QDialog(self)
-        order_id = as_text(order.get("id"))
+        order_id = as_text(order.get("MaDH"))
         dialog.setWindowTitle(f"Chi tiết đơn hàng {order_id}")
         dialog.setMinimumSize(820, 620)
         dialog.resize(900, 680)
@@ -1094,28 +1124,31 @@ class AdminWindow(QMainWindow):
         dialog.exec()
 
     def build_order_detail_text(self, order: dict):
-        lines = [
-            f"Mã đơn: {as_text(order.get('id'))}",
-            f"Khách hàng: {as_text(order.get('customer_name'))}",
-            f"SĐT: {as_text(order.get('customer_phone'))}",
-            f"Email: {as_text(order.get('customer_email'))}",
-            f"Địa chỉ: {as_text(order.get('customer_address'))}",
-            f"Nguồn đơn: {as_text(order.get('source'))}",
-            f"Nhân viên tiếp nhận: {as_text(order.get('staff_name')) or as_text(order.get('staff_id'))}",
-            f"Ngày tạo: {as_text(order.get('created_at'))}",
-            f"Ngày lab tiếp nhận: {as_text(order.get('received_at'))}",
-            f"Ngày hoàn thành: {as_text(order.get('completed_at'))}",
-            f"Ngày bàn giao: {as_text(order.get('delivered_at'))}",
-            f"Trạng thái đơn: {as_text(order.get('status'))}",
-            f"Trạng thái thanh toán: {as_text(order.get('payment_status'))}",
-            f"Phương thức thanh toán: {as_text(order.get('payment_method'))}",
-            f"Hình thức gửi/nhận: {as_text(order.get('delivery_type'))}",
-            f"Voucher: {as_text(order.get('voucher'))}",
-            f"Tạm tính: {money(order.get('subtotal'))}",
-            f"Giảm giá: {money(order.get('discount'))}",
-            f"Tổng thanh toán: {money(order.get('total'))}",
-            f"Thư mục ảnh nội bộ/Link ảnh: {self.order_image_reference(order)}",
-            f"Ghi chú: {as_text(order.get('note'))}",
+        customers = data_store.load_customers()
+        customer_name_map = {c.get("MaKH"): c.get("HoTen", "") for c in customers if isinstance(c, dict)}
+        customer_phone_map = {c.get("MaKH"): c.get("SoDienThoai", "") for c in customers if isinstance(c, dict)}
+        customer_email_map = {c.get("MaKH"): c.get("Email", "") for c in customers if isinstance(c, dict)}
+        customer_address_map = {c.get("MaKH"): c.get("DiaChi", "") for c in customers if isinstance(c, dict)}
+
+        customer_id = order.get("MaKH")
+        lines =  [
+            f"Mã đơn: {as_text(order.get('MaDH'))}",
+            f"Khách hàng: {customer_name_map.get(customer_id, 'Không rõ')}",
+            f"SĐT: {customer_phone_map.get(customer_id, 'Không rõ')}",
+            f"Email: {customer_email_map.get(customer_id, 'Không rõ')}",
+            f"Địa chỉ: {customer_address_map.get(customer_id, 'Không rõ')}",
+            f"Hình thức gửi: {as_text(order.get('HinhThucGuiFilm'))}",
+            f"Ngày nhận: {as_text(order.get('NgayNhan'))}",
+            f"Ngày hoàn thành: {as_text(order.get('NgayHoanThanh'))}",
+            f"Ngày bàn giao: {as_text(order.get('NgayBanGiao'))}",
+            f"Trạng thái đơn: {as_text(order.get('TrangThaiDH'))}",
+            f"Trạng thái thanh toán: {as_text(order.get('TrangThaiThanhToan'))}",
+            f"Phương thức thanh toán: {as_text(order.get('HinhThucThanhToan'))}",
+            f"Tạm tính: {money(order.get('TamTinh', 0))}",
+            f"Giảm giá: {money(order.get('GiamGia', 0))}",
+            f"Tổng thanh toán: {money(order.get('TongTien', 0))}",
+            f"Link ảnh: {as_text(order.get('LinkThuMucHinhAnh'))}",
+            f"Voucher: {as_text(order.get('MaVoucher'))}",
             "",
             "Danh sách film:",
         ]
@@ -1123,24 +1156,24 @@ class AdminWindow(QMainWindow):
         films = order.get("films", []) if isinstance(order.get("films"), list) else []
         if not films:
             lines.append("Không có cuộn film.")
-            return "\n".join(lines)
-
-        for index, film in enumerate(films, start=1):
-            extra_text = self.format_extra_services(film)
-            negative_text = "Có" if film.get("receive_negative") else "Không"
-            lines.extend([
-                "",
-                f"{index}. {as_text(film.get('id'))} - {as_text(film.get('film_name'))}",
-                f"   Barcode: {as_text(film.get('barcode'))}",
-                f"   Loại film: {as_text(film.get('film_type'))}",
-                f"   Dịch vụ: {as_text(film.get('service_name'))}",
-                f"   DV cộng thêm: {extra_text}",
-                f"   Nhận âm bản: {negative_text}",
-                f"   Trạng thái film: {as_text(film.get('status'))}",
-                f"   Giá: {money(film.get('price'))}",
-                f"   Link ảnh riêng: {self.film_image_reference(film)}",
-                f"   Ghi chú: {as_text(film.get('note'))}",
-            ])
+        else:
+            for index, film in enumerate(films, start=1):
+                if not isinstance(film, dict):
+                    continue
+                extra_text = self.format_extra_services(film)
+                negative_text = "Có" if film.get("NhanAmBan") == 1 else "Không"
+                lines.extend([
+                    "",
+                    f"{index}. {as_text(film.get('TenFilm'))}",
+                    f"   Barcode: {as_text(film.get('MaVachRoll'))}",
+                    f"   Loại film: {as_text(film.get('KieuFilm'))}",
+                    f"   Dịch vụ: {as_text(film.get('MaDV'))}",
+                    f"   DV cộng thêm: {extra_text}",
+                    f"   Nhận âm bản: {negative_text}",
+                    f"   Trạng thái film: {as_text(film.get('TrangThaiXuLy'))}",
+                    f"   Giá: {money(film.get('ThanhTien', 0))}",
+                    f"   Link ảnh: {as_text(film.get('LinkAnhChiTiet'))}",
+                ])
         return "\n".join(lines)
 
     def order_image_reference(self, order: dict) -> str:
@@ -1183,24 +1216,11 @@ class AdminWindow(QMainWindow):
 
         return "Không"
 
-    def normalize_role(self, role):
-        role_str = as_text(role).strip()
-        role_lower = role_str.lower()
-        if "kỹ thuật" in role_lower or "ky thuat" in role_lower:
-            return "Kỹ thuật viên"
-        if "tiếp nhận" in role_lower or "tiep nhan" in role_lower:
-            return "Nhân viên tiếp nhận"
-        if role_lower in ("admin", "quản trị", "quan tri", "quản trị viên") or "quản trị" in role_lower:
-            return "Admin"
-        if role_lower in ("staff", "nhân viên", "nhan vien") or "nhân viên" in role_lower:
-            return "Nhân viên"
-        return role_str
-
     def refresh_hr(self):
         self.selected_staff_id = ""
         query = self.line_text("hr_search_input").lower().strip()
         raw_combo_text = self.combo_text("hr_role_combo")
-        role_filter = self.normalize_role(self.combo_text("hr_role_combo"))
+        role_filter = self.normalize_role(raw_combo_text)
         employees = self.accounts_data.get("employees", [])
         filtered = []
         rows = []
@@ -1344,16 +1364,32 @@ class AdminWindow(QMainWindow):
 
     def refresh_services(self):
         query = self.line_text("service_search_input").lower().strip()
+        services_data = self.services_data.get("services", [])
+        if not isinstance(services_data, list):
+            services_data = []
         filtered = []
         rows = []
-        for service in self.services_data.get("services", []):
-            searchable = " ".join([as_text(service.get("id")), as_text(service.get("name")), as_text(service.get("film_type")), as_text(service.get("chemical_type")), as_text(service.get("status"))]).lower()
+        for service in services_data:
+            if not isinstance(service, dict):
+                continue
+            searchable = " ".join([
+                as_text(service.get("MaDV")),
+                as_text(service.get("TenDV")),
+                as_text(service.get("KhoFilm")),
+                as_text(service.get("LoaiHoaChat"))
+            ]).lower()
             if query and query not in searchable:
                 continue
             filtered.append(service)
-            rows.append([as_text(service.get("id")), as_text(service.get("name")), money(service.get("price")), as_text(service.get("chemical_type")), as_text(service.get("film_type")), as_text(service.get("status"), "active")])
+            rows.append([
+                as_text(service.get("MaDV")),
+                as_text(service.get("TenDV")),
+                money(service.get("GiaGoc", 0)),
+                as_text(service.get("LoaiHoaChat")),
+                as_text(service.get("KhoFilm"))
+            ])
         self.service_rows = filtered
-        self.fill_table("service_table", ["Mã DV", "Tên dịch vụ", "Giá", "Hóa chất", "Khổ film", "Trạng thái"], rows)
+        self.fill_table("service_table", ["Mã DV", "Tên dịch vụ", "Giá", "Hóa chất", "Khổ film"], rows)
 
     def on_service_selected(self):
         row = self.current_row("service_table")
@@ -1651,7 +1687,12 @@ class AdminWindow(QMainWindow):
             workbook = Workbook()
             header_font = Font(bold=True, color="1F1A17")
             fill = PatternFill("solid", fgColor="DED4C8")
-            border = Border(left=Side(style="thin", color="DED4C8"), right=Side(style="thin", color="DED4C8"), top=Side(style="thin", color="DED4C8"), bottom=Side(style="thin", color="DED4C8"))
+            border = Border(
+                left=Side(style="thin", color="DED4C8"),
+                right=Side(style="thin", color="DED4C8"),
+                top=Side(style="thin", color="DED4C8"),
+                bottom=Side(style="thin", color="DED4C8")
+            )
 
             def write_sheet(sheet, headers, rows):
                 sheet.append(headers)
@@ -1666,21 +1707,42 @@ class AdminWindow(QMainWindow):
                     for cell in row:
                         cell.border = border
                 for column in sheet.columns:
-                    width = max(len(as_text(cell.value)) for cell in column) + 2
-                    sheet.column_dimensions[get_column_letter(column[0].column)].width = min(40, max(10, width))
+                    try:
+                        width = max(len(as_text(cell.value)) for cell in column) + 2
+                        sheet.column_dimensions[get_column_letter(column[0].column)].width = min(40, max(10, width))
+                    except:
+                        pass
 
             orders = self.orders_data.get("orders", [])
             employees = self.accounts_data.get("employees", [])
             services = self.services_data.get("services", [])
             customers = getattr(self, "customers_raw", [])
+
+            # Lấy thông tin khách hàng để map
+            customer_map = {}
+            for c in customers:
+                if isinstance(c, dict):
+                    customer_map[c.get("MaKH")] = c
+
+            # Lấy thông tin nhân viên để map
+            staff_map = {}
+            for e in employees:
+                if isinstance(e, dict):
+                    staff_map[e.get("MaNV")] = e
+
+            # === SHEET 1: TỔNG QUAN ===
             overview = [
                 ["Tổng số đơn", len(orders)],
                 ["Tổng doanh thu", money(self.paid_revenue(orders))],
-                ["Tổng số cuộn film", sum(len(order.get("films", [])) for order in orders)],
-                ["Số đơn chờ tiếp nhận", sum(1 for order in orders if order.get("status") == "Chờ tiếp nhận")],
-                ["Số đơn đang xử lý", sum(1 for order in orders if order.get("status") == "Đang xử lý")],
-                ["Số đơn đã hoàn thành", sum(1 for order in orders if order.get("status") == "Đã hoàn thành")],
-                ["Số đơn đã lưu kho", sum(1 for order in orders if order.get("status") == "Đã lưu kho")],
+                ["Tổng số cuộn film", sum(len(order.get("films", [])) for order in orders if isinstance(order, dict))],
+                ["Số đơn chờ tiếp nhận",
+                 sum(1 for order in orders if isinstance(order, dict) and order.get("TrangThaiDH") == "Chờ tiếp nhận")],
+                ["Số đơn đang xử lý",
+                 sum(1 for order in orders if isinstance(order, dict) and order.get("TrangThaiDH") == "Đang xử lý")],
+                ["Số đơn đã hoàn thành",
+                 sum(1 for order in orders if isinstance(order, dict) and order.get("TrangThaiDH") == "Đã hoàn thành")],
+                ["Số đơn đã lưu kho",
+                 sum(1 for order in orders if isinstance(order, dict) and order.get("TrangThaiDH") == "Đã lưu kho")],
                 ["Số khách hàng", len(customers)],
                 ["Số nhân viên", len(employees)],
                 ["Số dịch vụ", len(services)],
@@ -1691,14 +1753,115 @@ class AdminWindow(QMainWindow):
             sheet.title = "TongQuan"
             write_sheet(sheet, ["Chỉ số", "Giá trị"], overview)
 
-            write_sheet(workbook.create_sheet("DonHang"), ["Mã đơn", "Khách hàng", "SĐT", "Email", "Nhân viên", "Ngày tạo", "Ngày tiếp nhận", "Trạng thái", "Thanh toán", "Tổng tiền", "Nguồn đơn"], [[o.get("id"), o.get("customer_name"), o.get("customer_phone"), o.get("customer_email"), o.get("staff_name"), o.get("created_at"), o.get("received_at"), o.get("status"), o.get("payment_status"), money(o.get("total")), o.get("source")] for o in orders])
-            counts = self.staff_order_counts()
-            write_sheet(workbook.create_sheet("NhanSu"), ["Mã nhân viên", "Họ tên", "Tên đăng nhập","Chức vụ"], [[e.get("id"), e.get("name"), e.get("username"),e.get("role"or e.get("ChucVu")), counts.get(as_text(e.get("id")), 0)] for e in employees])
-            write_sheet(workbook.create_sheet("DichVu"), ["Mã dịch vụ", "Tên dịch vụ", "Giá", "Loại hóa chất", "Khổ film", "Trạng thái"], [[s.get("id"), s.get("name"), money(s.get("price")), s.get("chemical_type"), s.get("film_type"), s.get("status", "active")] for s in services])
-            write_sheet(workbook.create_sheet("DichVuCongThem"), ["Mã", "Tên", "Giá", "Trạng thái"], [[s.get("MaDVCT"), s.get("TenDVCT"), money(s.get("GiaCongThem")), s.get("TrangThai", "active")] for s in self.sub_services])
-            write_sheet(workbook.create_sheet("Voucher"), ["Mã", "Tên", "Loại", "Giá trị", "Bắt đầu", "Kết thúc", "Đã dùng", "Giới hạn", "Trạng thái"], [[v.get("MaVoucher"), v.get("TenVoucher"), v.get("LoaiGiamGia"), v.get("GiaTriGiam"), v.get("NgayBatDau"), v.get("NgayKetThuc"), v.get("SoLuongDaSuDung"), v.get("SoLuongSuDungToiDa"), v.get("TrangThai", "active")] for v in self.vouchers])
+            # === SHEET 2: ĐƠN HÀNG ===
+            order_rows = []
+            for order in orders:
+                if not isinstance(order, dict):
+                    continue
+                customer = customer_map.get(order.get("MaKH"), {})
+                staff = staff_map.get(order.get("MaNV"), {})
+                order_rows.append([
+                    as_text(order.get("MaDH")),
+                    as_text(customer.get("HoTen", "")),
+                    as_text(customer.get("SoDienThoai", "")),
+                    as_text(customer.get("Email", "")),
+                    as_text(staff.get("TenNV", "")),
+                    as_text(order.get("NgayNhan", "")),
+                    as_text(order.get("NgayHoanThanh", "")),
+                    as_text(order.get("TrangThaiDH", "")),
+                    as_text(order.get("TrangThaiThanhToan", "")),
+                    money(order.get("TongTien", 0)),
+                    as_text(order.get("HinhThucGuiFilm", "")),
+                ])
+            write_sheet(
+                workbook.create_sheet("DonHang"),
+                ["Mã đơn", "Khách hàng", "SĐT", "Email", "Nhân viên", "Ngày nhận", "Ngày hoàn thành", "Trạng thái",
+                 "Thanh toán", "Tổng tiền", "Hình thức gửi"],
+                order_rows
+            )
+
+            # === SHEET 3: NHÂN SỰ ===
+            staff_rows = []
+            for employee in employees:
+                if not isinstance(employee, dict):
+                    continue
+                # Đếm số đơn của nhân viên
+                order_count = sum(
+                    1 for order in orders if isinstance(order, dict) and order.get("MaNV") == employee.get("MaNV"))
+                staff_rows.append([
+                    as_text(employee.get("MaNV")),
+                    as_text(employee.get("TenNV")),
+                    as_text(employee.get("TenDangNhap")),
+                    as_text(employee.get("ChucVu", "Nhân viên")),
+                    str(order_count),
+                ])
+            write_sheet(
+                workbook.create_sheet("NhanSu"),
+                ["Mã nhân viên", "Họ tên", "Tên đăng nhập", "Chức vụ", "Số đơn"],
+                staff_rows
+            )
+
+            # === SHEET 4: DỊCH VỤ ===
+            service_rows = []
+            for service in services:
+                if not isinstance(service, dict):
+                    continue
+                service_rows.append([
+                    as_text(service.get("MaDV")),
+                    as_text(service.get("TenDV")),
+                    money(service.get("GiaGoc", 0)),
+                    as_text(service.get("LoaiHoaChat", "")),
+                    as_text(service.get("KhoFilm", "")),
+                    as_text(service.get("TrangThai", "active")),
+                ])
+            write_sheet(
+                workbook.create_sheet("DichVu"),
+                ["Mã dịch vụ", "Tên dịch vụ", "Giá", "Loại hóa chất", "Khổ film", "Trạng thái"],
+                service_rows
+            )
+
+            # === SHEET 5: DỊCH VỤ CỘNG THÊM ===
+            extra_rows = []
+            for service in self.sub_services:
+                if not isinstance(service, dict):
+                    continue
+                extra_rows.append([
+                    as_text(service.get("MaDVCT")),
+                    as_text(service.get("TenDVCT")),
+                    money(service.get("GiaCongThem", 0)),
+                    as_text(service.get("TrangThai", "active")),
+                ])
+            write_sheet(
+                workbook.create_sheet("DichVuCongThem"),
+                ["Mã", "Tên", "Giá", "Trạng thái"],
+                extra_rows
+            )
+
+            # === SHEET 6: VOUCHER ===
+            voucher_rows = []
+            for voucher in self.vouchers:
+                if not isinstance(voucher, dict):
+                    continue
+                voucher_rows.append([
+                    as_text(voucher.get("MaVoucher")),
+                    as_text(voucher.get("TenVoucher")),
+                    as_text(voucher.get("LoaiGiamGia")),
+                    as_text(voucher.get("GiaTriGiam")),
+                    as_text(voucher.get("NgayBatDau")),
+                    as_text(voucher.get("NgayKetThuc")),
+                    as_text(voucher.get("SoLuongDaSuDung")),
+                    as_text(voucher.get("SoLuongSuDungToiDa")),
+                    as_text(voucher.get("TrangThai", "active")),
+                ])
+            write_sheet(
+                workbook.create_sheet("Voucher"),
+                ["Mã", "Tên", "Loại", "Giá trị", "Bắt đầu", "Kết thúc", "Đã dùng", "Giới hạn", "Trạng thái"],
+                voucher_rows
+            )
+
             workbook.save(path)
             QMessageBox.information(self, "Xuất báo cáo", "Đã xuất báo cáo Excel thành công.")
+
         except Exception as error:
             QMessageBox.critical(self, "Lỗi xuất Excel", str(error))
 
@@ -1716,6 +1879,7 @@ class AdminWindow(QMainWindow):
                 item.setFlags(item.flags() & ~Qt.ItemFlag.ItemIsEditable)
                 table.setItem(row_index, column_index, item)
         table.resizeRowsToContents()
+        table.resizeColumnsToContents()
         table.viewport().update()
 
     def current_row(self, table_name):
