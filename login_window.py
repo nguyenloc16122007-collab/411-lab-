@@ -40,10 +40,15 @@ def find_employee(identifier: str):
         if is_same_identifier(identifier, employee.get("TenDangNhap")):
             employee = employee.copy()
             employee["id"] = data_store.as_text(employee.get("MaNV"))
-            if employee.get("ChucVu")=="Quản trị viên":
+            employee["MaNV"] = data_store.as_text(employee.get("MaNV"))
+            chuc_vu = employee.get("ChucVu", "")
+            if "Quản trị viên" in chuc_vu or "admin" in chuc_vu.lower():
                 employee["role"]="admin"
             else:
                 employee["role"]="staff"
+            employee["name"] = employee.get("TenNV", "")
+            employee["username"] = employee.get("TenDangNhap", "")
+            employee["MatKhau"] = employee.get("MatKhau", "")
             return employee
     return None
 

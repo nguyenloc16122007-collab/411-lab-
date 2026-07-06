@@ -61,38 +61,22 @@ def as_list(value) -> list:
 
 
 def order_films(order: dict) -> list:
-    return as_list(order.get("films"))
-
+    films = order.get("films", [])
+    if isinstance(films, list):
+        return films
+    return []
 
 def film_extra_service_names(film: dict) -> list:
+    extra_ids = as_list(film.get("MaDVCTs"))
     names = []
-
-    for name in as_list(film.get("extra_service_names")):
-        text = as_text(name).strip()
-
-        if text:
-            names.append(text)
-
-    if not names:
-        extra_ids = as_list(
-            film.get("extra_service_ids")
-            or film.get("sub_service_ids")
-            or film.get("extra_services")
-            or film.get("sub_services")
-            or film.get("service_extras")
-            or film.get("MaDVCTs")
-            or film.get("MaDVCT")
-        )
-        if extra_ids:
-            extra_services = load_services().get("extra_services", [])
-            extra_by_id = {as_text(service.get("id")): as_text(service.get("name")) for service in extra_services}
-            for extra_id in extra_ids:
-                extra_name = extra_by_id.get(as_text(extra_id))
-                if extra_name:
-                    names.append(extra_name)
-
+    if extra_ids:
+        extra_services = data_store.load_sub_services()
+        extra_by_id = {as_text(s.get("MaDVCT")): as_text(s.get("TenDVCT")) for s in extra_services}
+        for extra_id in extra_ids:
+            name = extra_by_id.get(as_text(extra_id))
+            if name:
+                names.append(name)
     return names
-
 
 def load_accounts() -> dict:
     return data_store.load_accounts()
@@ -106,27 +90,11 @@ def save_accounts(data: dict):
 def load_services() -> dict:
     return data_store.load_services()
 
-
-def normalize_orders_data(data) -> dict:
-    if isinstance(data, dict) and isinstance(data.get("orders"), list):
-        return data
-
-    if isinstance(data, dict) and data.get("id"):
-        return {"orders": [data]}
-
-    if isinstance(data, list):
-        return {"orders": data}
-
-    return {"orders": []}
-
-
 def load_orders() -> dict:
     return data_store.load_orders()
 
-
 def save_orders(data: dict):
-    data_store.save_orders(normalize_orders_data(data))
-
+    data_store.save_orders(data)
 
 def generate_next_id(prefix: str, existing_ids: list[str], width: int = 3) -> str:
     max_number = 0
@@ -162,18 +130,14 @@ def generate_barcode() -> str:
 
 
 def find_customer_by_phone(phone: str):
-    accounts = load_accounts()
-
-    for customer in accounts.get("customers", []):
-        if str(customer.get("phone", "")).strip() == phone.strip():
+    customers = data_store.load_customers()
+    for customer in customers:
+        if str(customer.get("SoDienThoai", "")).strip() == phone.strip():
             return customer
-
     return None
-
 
 def add_customer_to_json(customer: dict):
     data_store.add_customer(customer)
-
 
 class CustomerDialog(QDialog):
     def __init__(self, phone: str, parent=None):
@@ -223,13 +187,12 @@ class CustomerDialog(QDialog):
             return
 
         self.customer_data = {
-            "id": generate_customer_id(),
-            "name": name,
-            "phone": phone,
-            "email": email,
-            "address": address,
-            "password_hash": "",
-            "role": "customer"
+            "MaKH": generate_customer_id(),
+            "HoTen": name,
+            "SoDienThoai": phone,
+            "Email": email,
+            "DiaChi": address,
+            "MatKhau": "",
         }
 
         self.accept()
@@ -238,27 +201,25 @@ class CustomerDialog(QDialog):
 class AddFilmDialog(QDialog):
     def __init__(self, parent=None, film_data: dict | None = None):
         super().__init__(parent)
-
         self.original_film_data = film_data or {}
         self.setWindowTitle("Sửa cuộn film" if film_data else "Thêm cuộn film")
         self.film_data = None
 
-        services_data = load_services()
-        self.services = services_data.get("services", [])
-        self.extra_services = services_data.get("extra_services", [])
+        services_data = data_store.load_services()
+        services_list = services_data.get("services", []) if isinstance(services_data, dict) else []
 
         self.txtFilmName = QLineEdit()
         self.cboFilmType = QComboBox()
         self.cboService = QComboBox()
         self.chkNegative = QCheckBox("Khách nhận lại âm bản")
 
-        self.cboFilmType.addItems(["35mm", "120", "110"])
+        self.cboFilmType.addItems(["35", "120", "110"])
 
-        for service in self.services:
+        for service in services_list:
             service_text = (
-                f"{service.get('name')} - "
-                f"{service.get('film_type')} - "
-                f"{money(int(service.get('price', 0)))}"
+                f"{service.get('TenDV')} - "
+                f"{service.get('KhoFilm')} - "
+                f"{money(int(service.get('GiaGoc', 0)))}"
             )
             self.cboService.addItem(service_text, service)
 
@@ -272,12 +233,12 @@ class AddFilmDialog(QDialog):
         layout.addLayout(form)
 
         self.extra_checkboxes = []
-
-        for extra_service in self.extra_services:
+        extra_services = data_store.load_sub_services()
+        for extra in extra_services:
             checkbox = QCheckBox(
-                f"{extra_service.get('name')} - {money(int(extra_service.get('price', 0)))}"
+                f"{extra.get('TenDVCT')} - {money(int(extra.get('GiaCongThem', 0)))}"
             )
-            checkbox.setProperty("extra_service", extra_service)
+            checkbox.setProperty("extra_service",extra)
             self.extra_checkboxes.append(checkbox)
             layout.addWidget(checkbox)
 
@@ -299,28 +260,28 @@ class AddFilmDialog(QDialog):
         if not self.original_film_data:
             return
 
-        self.txtFilmName.setText(as_text(self.original_film_data.get("film_name")))
+        self.txtFilmName.setText(as_text(self.original_film_data.get("TenFilm")))
 
-        film_type_index = self.cboFilmType.findText(as_text(self.original_film_data.get("film_type")))
+        film_type_index = self.cboFilmType.findText(as_text(self.original_film_data.get("KieuFilm")))
         if film_type_index >= 0:
             self.cboFilmType.setCurrentIndex(film_type_index)
 
-        service_id = as_text(self.original_film_data.get("service_id"))
+        service_id = as_text(self.original_film_data.get("MaDV"))
         for index in range(self.cboService.count()):
             service = self.cboService.itemData(index)
-            if service and as_text(service.get("id")) == service_id:
+            if service and as_text(service.get("MaDV")) == service_id:
                 self.cboService.setCurrentIndex(index)
                 break
 
-        selected_extra_ids = set(as_list(self.original_film_data.get("extra_service_ids")))
+        selected_extra_ids = set(as_list(self.original_film_data.get("MaDVCTs")))
         selected_extra_names = set(film_extra_service_names(self.original_film_data))
         for checkbox in self.extra_checkboxes:
             extra_service = checkbox.property("extra_service")
-            extra_id = as_text(extra_service.get("id")) if extra_service else ""
-            extra_name = as_text(extra_service.get("name")) if extra_service else ""
+            extra_id = as_text(extra_service.get("MaDVCT")) if extra_service else ""
+            extra_name = as_text(extra_service.get("TenDVCT")) if extra_service else ""
             checkbox.setChecked(extra_id in selected_extra_ids or extra_name in selected_extra_names)
 
-        self.chkNegative.setChecked(bool(self.original_film_data.get("receive_negative")))
+        self.chkNegative.setChecked(bool(self.original_film_data.get("NhanAmBan")))
 
     def save_film(self):
         film_name = self.txtFilmName.text().strip()
@@ -342,24 +303,24 @@ class AddFilmDialog(QDialog):
             if checkbox.isChecked():
                 selected_extra_services.append(checkbox.property("extra_service"))
 
-        service_price = int(service.get("price", 0))
-        extra_total = sum(int(extra.get("price", 0)) for extra in selected_extra_services)
+        service_price = int(service.get("GiaGoc", 0))
+        extra_total = sum(int(extra.get("GiaCongThem", 0)) for extra in selected_extra_services)
         total_price = service_price + extra_total
 
         self.film_data = {
-            "id": as_text(self.original_film_data.get("id")) or generate_film_id(),
-            "barcode": as_text(self.original_film_data.get("barcode")) or generate_barcode(),
-            "film_name": film_name,
-            "film_type": self.cboFilmType.currentText(),
-            "service_id": service.get("id"),
-            "service_name": service.get("name"),
-            "extra_service_ids": [extra.get("id") for extra in selected_extra_services],
-            "extra_service_names": [extra.get("name") for extra in selected_extra_services],
-            "receive_negative": self.chkNegative.isChecked(),
-            "status": as_text(self.original_film_data.get("status")) or "Chờ tráng",
-            "drive_link": as_text(self.original_film_data.get("drive_link")),
-            "note": as_text(self.original_film_data.get("note")),
-            "price": total_price
+            "MaChiTietFilm": as_text(self.original_film_data.get("MaChiTietFilm")) or generate_film_id(),
+            "MaDH": as_text(self.original_film_data.get("MaDH")),
+            "MaDV": service.get("MaDV"),
+            "TenFilm": film_name,
+            "KieuFilm": self.cboFilmType.currentText(),
+            "MaVachRoll": as_text(self.original_film_data.get("MaVachRoll")) or generate_barcode(),
+            "PhuThu": 0,
+            "ThanhTien": total_price,
+            "TrangThaiXuLy": as_text(self.original_film_data.get("TrangThaiXuLy")) or "Chờ tráng",
+            "LinkAnhChiTiet": as_text(self.original_film_data.get("LinkAnhChiTiet")),
+            "NhanAmBan": 1 if self.chkNegative.isChecked() else 0,
+            "MaDVCTs": [extra.get("MaDVCT") for extra in selected_extra_services],
+            "TenDVCTs": [extra.get("TenDVCT") for extra in selected_extra_services]
         }
 
         self.accept()
@@ -577,6 +538,14 @@ class StaffWindow(QMainWindow):
 
         self.set_readonly_fields()
         self.reset_receive_form()
+        self.hide_unused_fields()
+        self.setup_processing_table_header()
+
+
+    def setup_processing_table_header(self):
+        headers = ["STT", "Mã đơn", "Mã vạch", "Tên film", "Loại film", "Trạng thái xử lý"]
+        self.tableQueue.setColumnCount(len(headers))
+        self.tableQueue.setHorizontalHeaderLabels(headers)
 
     def setup_delivery_action_labels(self):
         if hasattr(self, "btnUpdate_3"):
@@ -826,13 +795,9 @@ class StaffWindow(QMainWindow):
     def render_customer_info(self):
         if not self.current_customer:
             return
-
-        self.lblCustomerFullName.setText(self.current_customer.get("name", ""))
-        self.lblPhoneValue.setText(self.current_customer.get("phone", ""))
-        self.lblVoucherValue.setText("Không có")
-        self.lblStatusValue.setText("Đang tạo đơn")
-        self.lblDeliveryValue.setText("Tại lab")
-        self.lblAddressValue.setText(self.current_customer.get("address", ""))
+        self.lblCustomerFullName.setText(self.current_customer.get("HoTen", ""))
+        self.lblPhoneValue.setText(self.current_customer.get("SoDienThoai", ""))
+        self.lblAddressValue.setText(self.current_customer.get("DiaChi", ""))
         self.update_receive_datetime_label()
 
     def add_film(self):
@@ -885,25 +850,29 @@ class StaffWindow(QMainWindow):
             self.tableFilm.insertRow(row)
 
             extra_text = ", ".join(film_extra_service_names(film)) or "Không"
-            negative_text = "Có" if film.get("receive_negative") else "Không"
-
+            negative_text = "Có" if film.get("NhanAmBan") == 1 else "Không"
+            services_data = data_store.load_services()
+            services_list = services_data.get("services", []) if isinstance(services_data, dict) else []
+            service_name = "Không rõ"
+            for s in services_list:
+                if s.get("MaDV") == film.get("MaDV"):
+                    service_name = s.get("TenDV", "")
+                    break
             values = [
                 str(index + 1),
-                as_text(film.get("film_name")),
-                as_text(film.get("film_type")),
-                as_text(film.get("service_name")),
+                as_text(film.get("TenFilm")),
+                as_text(film.get("KieuFilm")),
+                service_name,
                 extra_text,
                 negative_text,
-                as_text(film.get("barcode")),
-                money(as_int(film.get("price"))),
+                as_text(film.get("MaVachRoll")),
+                money(as_int(film.get("ThanhTien"))),
             ]
-
             self.set_table_row(self.tableFilm, row, values)
-
         self.tableFilm.resizeColumnsToContents()
 
     def update_payment_summary(self):
-        subtotal = sum(as_int(film.get("price")) for film in self.temp_films)
+        subtotal = sum(as_int(film.get("ThanhTien")) for film in self.temp_films)
         discount = 0
         grand_total = subtotal - discount
 
@@ -921,46 +890,62 @@ class StaffWindow(QMainWindow):
             return
 
         try:
-            accounts = load_accounts()
-            existing_customer = find_customer_by_phone(self.current_customer.get("phone", ""))
+            existing_customer = find_customer_by_phone(self.current_customer.get("SoDienThoai", ""))
 
             if existing_customer is None:
                 add_customer_to_json(self.current_customer)
 
             order_id = generate_order_id()
             now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-            total = sum(as_int(film.get("price")) for film in self.temp_films)
+            total = sum(as_int(film.get("ThanhTien")) for film in self.temp_films)
 
             new_order = {
-                "id": order_id,
-                "customer_id": self.current_customer.get("id"),
-                "customer_name": self.current_customer.get("name"),
-                "customer_phone": self.current_customer.get("phone"),
-                "customer_email": self.current_customer.get("email", ""),
-                "customer_address": self.current_customer.get("address", ""),
-                "staff_id": self.current_user.get("id"),
-                "staff_name": self.current_user.get("name"),
-                "created_at": now,
-                "received_at": now,
-                "completed_at": "",
-                "delivered_at": "",
-                "source": "staff_counter",
-                "status": "Đang xử lý",
-                "payment_status": "Chưa thanh toán",
-                "payment_method": "",
-                "delivery_type": "Tại lab",
-                "voucher": "",
-                "subtotal": total,
-                "discount": 0,
-                "total": total,
-                "drive_link": "",
-                "note": "",
-                "films": self.temp_films
+                "MaDH": order_id,
+                "MaKH": self.current_customer.get("MaKH"),
+                "MaNV": self.current_user.get("MaNV") or self.current_user.get("id"),
+                "HinhThucGuiFilm": "Gửi tại lab",
+                "NgayNhan": now,
+                "NgayHoanThanh": "",
+                "NgayBanGiao": "",
+                "MaVoucher": "",
+                "TrangThaiThanhToan": "Chưa thanh toán",
+                "HinhThucThanhToan": "",
+                "TamTinh": total,
+                "GiamGia": 0,
+                "TongTien": total,
+                "LinkThuMucHinhAnh": "",
+                "TrangThaiDH": "Đang xử lý"
             }
 
             orders_data = load_orders()
-            orders_data["orders"].append(new_order)
+            orders = orders_data.get("orders", [])
+            if not isinstance(orders, list):
+                orders = []
+            orders.append(new_order)
+            orders_data["orders"] = orders
             save_orders(orders_data)
+
+            for film in self.temp_films:
+                film["MaDH"] = order_id
+
+            if hasattr(data_store, 'load_films') and hasattr(data_store, 'save_films'):
+                films_data = data_store.load_films()
+                films_data.extend(self.temp_films)
+                data_store.save_films(films_data)
+            else:
+                import json
+                film_file_path = BASE_DIR / "db_test" / "chi_tiet_film.json"
+                if not film_file_path.exists():
+                    film_file_path = BASE_DIR / "chi_tiet_film.json"
+
+                try:
+                    with open(film_file_path, "r", encoding="utf-8") as f:
+                        current_films = json.load(f)
+                except:
+                    current_films = []
+                current_films.extend(self.temp_films)
+                with open(film_file_path, "w", encoding="utf-8") as f:
+                    json.dump(current_films, f, ensure_ascii=False, indent=4)
 
             QMessageBox.information(
                 self,
@@ -996,13 +981,17 @@ class StaffWindow(QMainWindow):
 
     def load_receive_waiting_orders(self):
         orders_data = load_orders()
+        if not isinstance(orders_data, dict):
+            orders_data = {"orders": []}
         orders = orders_data["orders"]
+        if not isinstance(orders, list):
+            orders = []
 
         receive_orders = []
 
         for order in orders:
-            status = as_text(order.get("status"))
-            staff_id = as_text(order.get("staff_id"))
+            status = as_text(order.get("TrangThaiDH"))
+            staff_id = as_text(order.get("MaNV"))
 
             if status == "Chờ tiếp nhận" and not staff_id:
                 receive_orders.append(order)
@@ -1014,16 +1003,13 @@ class StaffWindow(QMainWindow):
         for order in receive_orders:
             row = self.tableWidget.rowCount()
             self.tableWidget.insertRow(row)
-
-            source_text = "Online" if order.get("source") == "customer_online" else as_text(order.get("delivery_type"))
-
+            customer_name = order.get("HoTen", "")
+            customer_phone = order.get("SoDienThoai", "")
             values = [
-                as_text(order.get("id")),
-                as_text(order.get("customer_name")),
-                as_text(order.get("customer_phone")),
-                as_text(order.get("created_at")),
-                str(len(order_films(order))),
-                source_text,
+                as_text(order.get("MaDH")),
+                as_text(customer_name),
+                as_text(customer_phone),
+                as_text(order.get("NgayNhan"))
             ]
 
             self.set_table_row(self.tableWidget, row, values)
@@ -1036,7 +1022,7 @@ class StaffWindow(QMainWindow):
 
         selected_order = self.receive_order_rows[row]
 
-        if selected_order.get("status") != "Chờ tiếp nhận" or as_text(selected_order.get("staff_id")):
+        if selected_order.get("TrangThaiDH") != "Chờ tiếp nhận" or as_text(selected_order.get("MaNV")):
             self.show_order_summary(selected_order, "Đơn đã tiếp nhận")
             return
 
@@ -1054,19 +1040,17 @@ class StaffWindow(QMainWindow):
         now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         updated = False
 
-        for order in orders_data["orders"]:
-            if order.get("id") != selected_order.get("id"):
+        for order in orders_data:
+            if order.get("MaDH") != selected_order.get("MaDH"):
                 continue
 
-            if as_text(order.get("staff_id")):
+            if as_text(order.get("MaNV")):
                 QMessageBox.warning(self, "Đã được tiếp nhận", "Đơn này đã được nhân viên khác tiếp nhận.")
                 return
 
-            order["staff_id"] = self.current_user.get("id")
-            order["staff_name"] = self.current_user.get("name")
-            order["received_at"] = now
-            order["status"] = "Đang xử lý"
-            order["source"] = as_text(order.get("source"), "customer_online")
+            order["MaNV"] = self.current_user.get("MaNV")
+            order["NgayNhan"] = now
+            order["TrangThaiDH"] = "Đang xử lý"
             updated = True
             break
 
@@ -1118,63 +1102,49 @@ class StaffWindow(QMainWindow):
         self.show_order_summary(self.receive_order_rows[row], "Chi tiết đơn chờ tiếp nhận")
 
     def load_my_orders(self):
-        orders_data = load_orders()
-        orders = orders_data["orders"]
-
+        orders_data=load_orders()
+        if not isinstance(orders_data, dict):
+            orders_data = {"orders": []}
+        orders = orders_data.get("orders", [])
+        if not isinstance(orders, list):
+            orders = []
+        customers = data_store.load_customers()
+        if not isinstance(customers, list):
+            customers = []
+        customer_phone_map = {c.get("MaKH"): c.get("SoDienThoai", "") for c in customers if isinstance(c, dict)}
+        customer_name_map = {c.get("MaKH"): c.get("HoTen", "") for c in customers if isinstance(c, dict)}
         keyword_order = self.txtSearchOrder.text().strip().lower()
         keyword_phone = self.txtSearchPhone.text().strip().lower()
-        status_filter = self.comboBox.currentText()
-
-        date_from = self.dateFrom.date().toPyDate()
-        date_to = self.dateTo.date().toPyDate()
 
         filtered_orders = []
-
         for order in orders:
-            if order.get("staff_id") != self.current_user.get("id"):
+            current_id = self.current_user.get("id") or self.current_user.get("MaNV")
+            if order.get("MaNV") != current_id:
                 continue
-
-            if keyword_order and keyword_order not in as_text(order.get("id")).lower():
+            if keyword_order and keyword_order not in as_text(order.get("MaDH")).lower():
                 continue
-
-            if keyword_phone and keyword_phone not in as_text(order.get("customer_phone")).lower():
+            order_phone = customer_phone_map.get(order.get("MaKH"), "")
+            if keyword_phone and keyword_phone not in order_phone.lower():
                 continue
-
-            if status_filter != "Tất cả" and order.get("status") != status_filter:
-                continue
-
-            try:
-                created_date = datetime.strptime(
-                    as_text(order.get("created_at")),
-                    "%Y-%m-%d %H:%M:%S"
-                ).date()
-            except ValueError:
-                created_date = None
-
-            if created_date:
-                if created_date < date_from or created_date > date_to:
-                    continue
-
             filtered_orders.append(order)
-
         self.my_order_rows = filtered_orders
-        self.tableOrders.setRowCount(0)
 
+        self.tableOrders.setRowCount(0)
         for index, order in enumerate(filtered_orders):
             row = self.tableOrders.rowCount()
             self.tableOrders.insertRow(row)
-
+            cust_id = order.get("MaKH")
+            customer_name = customer_name_map.get(cust_id, "Ẩn danh")
+            customer_phone = customer_phone_map.get(cust_id, "Không có")
             values = [
                 str(index + 1),
-                as_text(order.get("id")),
-                as_text(order.get("customer_name")),
-                as_text(order.get("customer_phone")),
-                as_text(order.get("created_at")),
-                as_text(order.get("delivery_type")),
-                str(len(order_films(order))),
-                money(as_int(order.get("total"))),
-                as_text(order.get("payment_status")),
-                as_text(order.get("status")),
+                as_text(order.get("MaDH")),
+                customer_name,
+                customer_phone,
+                as_text(order.get("NgayNhan")),
+                money(int(order.get("TongTien", 0))),
+                as_text(order.get("TrangThaiDH")),
+                as_text(order.get("TrangThaiThanhToan"))
             ]
 
             self.set_table_row(self.tableOrders, row, values)
@@ -1200,74 +1170,121 @@ class StaffWindow(QMainWindow):
         self.show_order_summary(order, "Chi tiết đơn hàng")
 
     def show_order_summary(self, order: dict, title: str = "Chi tiết đơn hàng"):
+        customers = data_store.load_customers()
+        customer_info = {}
+        for c in customers:
+            if c.get("MaKH") == order.get("MaKH"):
+                customer_info = c
+                break
+
+        customer_name = customer_info.get("HoTen", "Không rõ")
+        customer_phone = customer_info.get("SoDienThoai", "Không rõ")
+        customer_email = customer_info.get("Email", "Không rõ")
+        customer_address = customer_info.get("DiaChi", "Không rõ")
+
         films = order_films(order)
         film_lines = []
 
+        services_data = data_store.load_services()
+        services_list = services_data.get("services", []) if isinstance(services_data, dict) else []
+
+        extra_services = data_store.load_sub_services()
+        extra_by_id = {s.get("MaDVCT"): s.get("TenDVCT") for s in extra_services} if isinstance(extra_services,
+                                                                                                list) else {}
         for index, film in enumerate(films, start=1):
-            extra_text = ", ".join(film_extra_service_names(film)) or "Không"
-            negative_text = "Có" if film.get("receive_negative") else "Không"
+            service_name = film.get("MaDV", "Không rõ")
+            for s in services_list:
+                if s.get("MaDV") == film.get("MaDV"):
+                    service_name = s.get("TenDV", "Không rõ")
+                    break
+            extra_ids = as_list(film.get("MaDVCTs"))
+            extra_names = []
+            for extra_id in extra_ids:
+                name = extra_by_id.get(extra_id)
+                if name:
+                    extra_names.append(name)
+            extra_text = ", ".join(extra_names) if extra_names else "Không"
+            negative_text = "Có" if film.get("NhanAmBan")==1 else "Không"
             film_lines.append(
                 "\n".join([
-                    f"{index}. {as_text(film.get('film_name'))}",
-                    f"   Mã vạch: {as_text(film.get('barcode'))}",
-                    f"   Kiểu film: {as_text(film.get('film_type'))}",
-                    f"   Dịch vụ: {as_text(film.get('service_name'))}",
+                    f"{index}. {as_text(film.get('TenFilm', 'Chưa có tên'))}",
+                    f"   Mã vạch: {as_text(film.get('MaVachRoll', 'Chưa có'))}",
+                    f"   Kiểu film: {as_text(film.get('KieuFilm', 'Chưa rõ'))}",
+                    f"   Dịch vụ: {service_name}",
                     f"   DV thêm: {extra_text}",
                     f"   Âm bản: {negative_text}",
-                    f"   Trạng thái film: {as_text(film.get('status'))}",
-                    f"   Giá: {money(as_int(film.get('price')))}",
+                    f"   Trạng thái film: {as_text(film.get('TrangThaiXuLy', 'Chưa rõ'))}",
+                    f"   Giá: {money(as_int(film.get('ThanhTien', 0)))}",
                 ])
             )
 
         detail_text = "\n".join([
-            f"Mã đơn: {as_text(order.get('id'))}",
-            f"Khách hàng: {as_text(order.get('customer_name'))}",
-            f"SĐT: {as_text(order.get('customer_phone'))}",
-            f"Email: {as_text(order.get('customer_email'))}",
-            f"Địa chỉ: {as_text(order.get('customer_address'))}",
-            f"Ngày tạo: {as_text(order.get('created_at'))}",
-            f"Ngày lab tiếp nhận: {as_text(order.get('received_at'))}",
-            f"Nguồn đơn: {as_text(order.get('source'))}",
-            f"Hình thức: {as_text(order.get('delivery_type'))}",
-            f"Trạng thái đơn: {as_text(order.get('status'))}",
-            f"Thanh toán: {as_text(order.get('payment_status'))}",
-            f"Tạm tính: {money(as_int(order.get('subtotal'), sum(as_int(film.get('price')) for film in films)))}",
-            f"Giảm giá: {money(as_int(order.get('discount')))}",
-            f"Tổng thanh toán: {money(as_int(order.get('total')))}",
-            f"Ghi chú: {as_text(order.get('note'))}",
+            f"Mã đơn: {as_text(order.get('MaDH', 'Chưa có'))}",
+            f"Khách hàng: {customer_name}",
+            f"SĐT: {customer_phone}",
+            f"Email: {customer_email}",
+            f"Địa chỉ: {customer_address}",
+            f"Ngày nhận: {as_text(order.get('NgayNhan', 'Chưa có'))}",
+            f"Ngày hoàn thành: {as_text(order.get('NgayHoanThanh', 'Chưa có'))}",
+            f"Ngày bàn giao: {as_text(order.get('NgayBanGiao', 'Chưa có'))}",
+            f"Hình thức gửi: {as_text(order.get('HinhThucGuiFilm', 'Chưa rõ'))}",
+            f"Trạng thái đơn: {as_text(order.get('TrangThaiDH', 'Chưa rõ'))}",
+            f"Thanh toán: {as_text(order.get('TrangThaiThanhToan', 'Chưa rõ'))}",
+            f"Tạm tính: {money(as_int(order.get('TamTinh', 0)))}",
+            f"Giảm giá: {money(as_int(order.get('GiamGia', 0)))}",
+            f"Tổng thanh toán: {money(as_int(order.get('TongTien', 0)))}",
+            f"Link ảnh: {as_text(order.get('LinkThuMucHinhAnh', 'Chưa có'))}",
+            f"Voucher: {as_text(order.get('MaVoucher', 'Không có'))}",
             "",
             "Danh sách film:",
             "\n\n".join(film_lines) if film_lines else "Không có cuộn film.",
         ])
 
-        summary_text = f"Đơn {as_text(order.get('id'))} - {as_text(order.get('customer_name'))}"
+        summary_text = f"Đơn {as_text(order.get('MaDH'))} - {customer_name}"
         dialog = OrderDetailDialog(self, title, summary_text, detail_text)
         dialog.exec()
 
     def load_processing_films(self):
         orders_data = load_orders()
-        orders = orders_data["orders"]
+        if not isinstance(orders_data, dict):
+            orders_data = {"orders": []}
 
+        orders = orders_data.get("orders", [])
+        if not isinstance(orders, list):
+            orders = []
         keyword = self.txtSearchFilm.text().strip().lower()
-        status_filter = self.cboStatusFilter.currentText()
+        #status_filter = self.cboStatusFilter.currentText()
+
+        customers = data_store.load_customers()
+        customer_name_map = {c.get("MaKH"): c.get("HoTen", "") for c in customers if isinstance(c, dict)}
 
         self.processing_rows = []
+        current_id = self.current_user.get("MaNV") or self.current_user.get("id")
 
         for order in orders:
-            if order.get("staff_id") != self.current_user.get("id"):
+            if not isinstance(order, dict):
+                continue
+            if order.get("MaNV") != current_id:
                 continue
 
-            for film in order_films(order):
-                if film.get("status") == "Hoàn thành":
-                    continue
+            customer_name = customer_name_map.get(order.get("MaKH"), "Không rõ")
 
-                if status_filter != "Tất cả" and film.get("status") != status_filter:
+            films = order.get("films", [])
+            if not isinstance(films, list):
+                films = []
+
+            for film in films:
+                if not isinstance(film, dict):
                     continue
+                film_status = as_text(film.get("TrangThaiXuLy"))
+
+               #if status_filter != "Tất cả" and film_status != status_filter:
+                    #continue
 
                 searchable = " ".join([
-                    as_text(order.get("id")),
-                    as_text(film.get("barcode")),
-                    as_text(film.get("film_name")),
+                    as_text(order.get("MaDH")),
+                    as_text(film.get("MaVachRoll")),
+                    as_text(film.get("TenFilm")),
                 ]).lower()
 
                 if keyword and keyword not in searchable:
@@ -1275,31 +1292,55 @@ class StaffWindow(QMainWindow):
 
                 self.processing_rows.append({
                     "order": order,
-                    "film": film
+                    "film": film,
+                    "customer_name": customer_name
                 })
+        headers = ["STT", "Mã đơn", "Khách hàng", "Mã vạch", "Tên film", "Loại film", "Trạng thái xử lý"]
+        self.tableQueue.setColumnCount(len(headers))
+        self.tableQueue.setHorizontalHeaderLabels(headers)
 
         self.tableQueue.setRowCount(0)
 
         for index, item in enumerate(self.processing_rows):
             order = item["order"]
             film = item["film"]
+            customer_name = item.get("customer_name", "Không rõ")
 
             row = self.tableQueue.rowCount()
             self.tableQueue.insertRow(row)
 
             values = [
-                str(index + 1),
-                as_text(order.get("id")),
-                as_text(film.get("barcode")),
-                as_text(film.get("film_name")),
-                as_text(film.get("film_type")),
-                as_text(film.get("status")),
+                str(index + 1),  # STT
+                as_text(order.get("MaDH")),  # Mã đơn
+                customer_name,
+                as_text(film.get("MaVachRoll")),  # Mã vạch
+                as_text(film.get("TenFilm")),  # Tên film
+                as_text(film.get("KieuFilm")),  # Loại film
+                as_text(film.get("TrangThaiXuLy"))  # Trạng thái xử lý
             ]
-
             self.set_table_row(self.tableQueue, row, values)
 
         self.tableQueue.resizeColumnsToContents()
         self.clear_processing_detail()
+
+    def hide_unused_fields(self):
+        if hasattr(self, "lblTechnician"):
+            self.lblTechnician.hide()
+        if hasattr(self, "txtTechnician"):
+            self.txtTechnician.hide()
+        if hasattr(self, "lblNote"):
+            self.lblNote.hide()
+        if hasattr(self, "txtNote"):
+            self.txtNote.hide()
+        if hasattr(self, "cboStatusFilter"):
+            self.cboStatusFilter.setEnabled(False)
+            self.cboStatusFilter.setToolTip("Chức năng lọc theo trạng thái đã bị vô hiệu hóa")
+        if hasattr(self, "cboStatusFilter"):
+            self.cboStatusFilter.setVisible(False)
+        if hasattr(self, "lblStatusFilter"):
+            self.lblStatusFilter.setVisible(False)
+        if hasattr(self, "framecboStatusFilter"):
+            self.framecboStatusFilter.setVisible(False)
 
     def load_selected_processing_film(self):
         selected_row = self.tableQueue.currentRow()
@@ -1311,29 +1352,34 @@ class StaffWindow(QMainWindow):
 
         order = self.selected_processing_film["order"]
         film = self.selected_processing_film["film"]
+        customer_name = self.selected_processing_film.get("customer_name", "Không rõ")
 
-        self.txtOrderID.setText(as_text(order.get("id")))
-        self.txtBarcode.setText(as_text(film.get("barcode")))
-        self.txtCUstomer.setText(as_text(order.get("customer_name")))
-        self.txtReceiveDate.setText(as_text(order.get("created_at")))
+        self.txtOrderID.setText(as_text(order.get("MaDH")))
+        self.txtBarcode.setText(as_text(film.get("MaVachRoll")))
+        self.txtCUstomer.setText(customer_name)
+        self.txtReceiveDate.setText(as_text(order.get("NgayNhan")))
         self.txtProcessDate.setText(datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
 
-        self.txtFilm.setText(as_text(film.get("film_name")))
-        self.txtFilmType.setText(as_text(film.get("film_type")))
-        self.txtService.setText(as_text(film.get("service_name")))
+        self.txtFilm.setText(as_text(film.get("TenFilm")))
+        self.txtFilmType.setText(as_text(film.get("KieuFilm")))
+        self.txtService.setText(as_text(film.get("MaDV")))
         self.txtSubService.setText(", ".join(film_extra_service_names(film)) or "Không")
 
-        self.txtDriveLink.setText(as_text(film.get("drive_link")))
-        self.txtNote.setPlainText(as_text(film.get("note")))
-        self.txtTechnician.setText(self.current_user.get("name", ""))
+        self.txtDriveLink.setText(as_text(film.get("LinkAnhChiTiet")))
 
-        order_status_index = self.cbOrderStatus.findText(as_text(order.get("status")))
+        order_status_index = self.cbOrderStatus.findText(as_text(order.get("TrangThaiDH")))
         if order_status_index >= 0:
             self.cbOrderStatus.setCurrentIndex(order_status_index)
-
-        film_status_index = self.cbProcessStatus.findText(as_text(film.get("status")))
+        current_film_status = as_text(film.get("TrangThaiXuLy"))
+        film_status_index = self.cbProcessStatus.findText(current_film_status)
         if film_status_index >= 0:
             self.cbProcessStatus.setCurrentIndex(film_status_index)
+        else:
+            self.cbProcessStatus.addItem(current_film_status)
+            self.cbProcessStatus.setCurrentIndex(self.cbProcessStatus.count() - 1)
+
+        # Ẩn các trường không sử dụng
+        self.hide_unused_fields()
 
     def clear_processing_detail(self):
         self.selected_processing_film = None
@@ -1348,8 +1394,6 @@ class StaffWindow(QMainWindow):
         self.txtService.clear()
         self.txtSubService.clear()
         self.txtDriveLink.clear()
-        self.txtTechnician.clear()
-        self.txtNote.clear()
 
     def is_valid_film_status_transition(self, current_status: str, new_status: str) -> bool:
         status_flow = ["Chờ tráng", "Đang tráng", "Đang scan", "Hoàn thành"]
@@ -1367,25 +1411,25 @@ class StaffWindow(QMainWindow):
         if not self.selected_processing_film:
             QMessageBox.warning(self, "Chưa chọn film", "Vui lòng chọn một cuộn film.")
             return
+        order = self.selected_processing_film["order"]
+        film = self.selected_processing_film["film"]
+        order_id = order.get("MaDH")
+        film_id = film.get("MaChiTietFilm")
 
-        order_id = self.selected_processing_film["order"].get("id")
-        film_id = self.selected_processing_film["film"].get("id")
-        current_status = as_text(self.selected_processing_film["film"].get("status"))
-
+        current_status = as_text(film.get("TrangThaiXuLy"))
         new_status = self.cbProcessStatus.currentText()
         drive_link = self.txtDriveLink.text().strip()
-        note = self.txtNote.toPlainText().strip()
 
         if not self.is_valid_film_status_transition(current_status, new_status):
             QMessageBox.warning(
                 self,
                 "Trạng thái không hợp lệ",
-                "Không thể chuyển trạng thái film sai thứ tự.\n"
-                "Quy trình hợp lệ: Chờ tráng -> Đang tráng -> Đang scan -> Hoàn thành."
-            )
-            status_index = self.cbProcessStatus.findText(current_status)
+            f"Không thể chuyển từ '{current_status}' sang '{new_status}'.\n"
+            "Quy trình hợp lệ: Chờ tráng -> Đang tráng -> Đang scan -> Hoàn thành."
+        )
+            status_index = self.cboStatusFilter.findText(current_status)
             if status_index >= 0:
-                self.cbProcessStatus.setCurrentIndex(status_index)
+                self.cboStatusFilter.setCurrentIndex(status_index)
             return
 
         if new_status in ["Đang scan", "Hoàn thành"] and not drive_link:
@@ -1400,11 +1444,13 @@ class StaffWindow(QMainWindow):
         orders_data = load_orders()
         orders = orders_data["orders"]
 
-        for order in orders:
-            if order.get("id") != order_id:
+        current_id = self.current_user.get("MaNV") or self.current_user.get("id")
+        updated = False
+        for ord_item in orders:
+            if ord_item.get("MaDH") != order_id:
                 continue
 
-            if order.get("staff_id") != self.current_user.get("id"):
+            if ord_item.get("MaNV") != current_id:
                 QMessageBox.warning(
                     self,
                     "Không có quyền",
@@ -1412,35 +1458,40 @@ class StaffWindow(QMainWindow):
                 )
                 return
 
-            for film in order_films(order):
-                if film.get("id") == film_id:
-                    film["status"] = new_status
-                    film["drive_link"] = drive_link
-                    film["note"] = note
+                films = ord_item.get("films", [])
+                for film_item in films:
+                    if film_item.get("MaChiTietFilm") == film_id:
+                        film_item["TrangThaiXuLy"] = new_status
+                        film_item["LinkAnhChiTiet"] = drive_link
+                        updated = True
+                        break
 
-            all_completed = all(
-                film.get("status") == "Hoàn thành"
-                for film in order_films(order)
-            )
+                if updated:
+                    all_completed = all(
+                        f.get("TrangThaiXuLy") == "Hoàn thành"
+                        for f in ord_item.get("films", [])
+                    )
 
-            if all_completed:
-                order["status"] = "Đã hoàn thành"
-                order["completed_at"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-                order["drive_link"] = self.collect_order_drive_links(order)
+                    if all_completed:
+                        ord_item["TrangThaiDH"] = "Đã hoàn thành"
+                        ord_item["NgayHoanThanh"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+                        ord_item["LinkThuMucHinhAnh"] = self.collect_order_drive_links(ord_item)
+                    else:
+                        if ord_item.get("TrangThaiDH") in ["Chờ tiếp nhận", "Đang xử lý"]:
+                            ord_item["TrangThaiDH"] = "Đang xử lý"
+                    break
+
+            if updated:
+                orders_data["orders"] = orders
+                data_store.save_orders(orders_data)
+                QMessageBox.information(self, "Cập nhật thành công", f"Đã cập nhật film sang '{new_status}'.")
             else:
-                if order.get("status") in ["Chờ tiếp nhận", "Đang xử lý"]:
-                    order["status"] = "Đang xử lý"
+                QMessageBox.warning(self, "Không tìm thấy film", "Không tìm thấy film cần cập nhật.")
 
-            break
-
-        save_orders(orders_data)
-
-        QMessageBox.information(self, "Cập nhật thành công", "Đã cập nhật cuộn film.")
-
-        self.load_receive_waiting_orders()
-        self.load_my_orders()
-        self.load_processing_films()
-        self.load_delivery_orders()
+            self.load_receive_waiting_orders()
+            self.load_my_orders()
+            self.load_processing_films()
+            self.load_delivery_orders()
 
     def finish_current_film(self):
         index = self.cbProcessStatus.findText("Hoàn thành")
@@ -1481,44 +1532,50 @@ class StaffWindow(QMainWindow):
 
     def load_delivery_orders(self):
         orders_data = load_orders()
-        orders = orders_data["orders"]
-
+        if not isinstance(orders_data, dict):
+            orders_data = {"orders": []}
+        orders = orders_data.get("orders", [])
+        if not isinstance(orders, list):
+            orders = []
+        customers = data_store.load_customers()
+        customer_phone_map = {c.get("MaKH"): c.get("SoDienThoai", "") for c in customers}
+        customer_name_map = {c.get("MaKH"): c.get("HoTen", "") for c in customers}
         keyword = self.txtSearchOrders.text().strip().lower()
         self.delivery_rows = []
-
+        current_id = self.current_user.get("id") or self.current_user.get("MaNV")
         for order in orders:
-            if order.get("staff_id") != self.current_user.get("id"):
+            if order.get("MaNV") != current_id:
                 continue
 
-            if order.get("status") not in ["Đã hoàn thành", "Đã lưu kho"]:
+            if order.get("TrangThaiDH") not in ["Đã hoàn thành", "Đã lưu kho"]:
                 continue
-
+            cust_id = order.get("MaKH")
+            customer_name = customer_name_map.get(cust_id, "Ẩn danh")
+            customer_phone = customer_phone_map.get(cust_id, "Không có")
             searchable = " ".join([
-                as_text(order.get("id")),
-                as_text(order.get("customer_name")),
-                as_text(order.get("customer_phone")),
+                as_text(order.get("MaDH")),
+                customer_name.lower(),
+                customer_phone
             ]).lower()
 
             if keyword and keyword not in searchable:
                 continue
-
             self.delivery_rows.append(order)
 
         self.tableDeliveryOrder.setRowCount(0)
 
-        for order in self.delivery_rows:
+        for index, order in enumerate(self.delivery_rows):
             row = self.tableDeliveryOrder.rowCount()
             self.tableDeliveryOrder.insertRow(row)
-
+            cust_id = order.get("MaKH")
             values = [
-                as_text(order.get("id")),
-                as_text(order.get("customer_name")),
-                as_text(order.get("customer_phone")),
-                as_text(order.get("created_at")),
-                money(as_int(order.get("total"))),
-                as_text(order.get("payment_status"), "Chưa thanh toán"),
+                as_text(order.get("MaDH")),  # Cột 0: Mã đơn
+                customer_name_map.get(cust_id, "Ẩn danh"),  # Cột 1: Khách
+                customer_phone_map.get(cust_id, "Không có"),  # Cột 2: SĐT
+                as_text(order.get("NgayNhan")),  # Cột 3: Ngày nhận
+                money(as_int(order.get("TongTien", 0))),  # Cột 4: Tổng tiền
+                as_text(order.get("TrangThaiThanhToan"), "Chưa thanh toán"),  # Cột 5: Thanh toán
             ]
-
             self.set_table_row(self.tableDeliveryOrder, row, values)
 
         self.tableDeliveryOrder.resizeColumnsToContents()
@@ -1560,12 +1617,12 @@ class StaffWindow(QMainWindow):
         order = self.delivery_rows[selected_row]
         self.selected_delivery_order = order
 
-        self.txtOrderIDValue.setText(as_text(order.get("id")))
-        self.txtCusNameValue.setText(as_text(order.get("customer_name")))
-        self.txtCusPhone.setText(as_text(order.get("customer_phone")))
-        self.txtReceiveDateValue.setText(as_text(order.get("created_at")))
-        self.txtTotalValue.setText(money(as_int(order.get("total"))))
-        self.txtDriveLinkValue.setText(as_text(order.get("drive_link")))
+        self.txtOrderIDValue.setText(as_text(order.get("MaDH")))
+        self.txtCusNameValue.setText(as_text(order.get("MaKH")))
+        self.txtCusPhone.setText(as_text(order.get("MaNV")))
+        self.txtReceiveDateValue.setText(as_text(order.get("NgayNhan")))
+        self.txtTotalValue.setText(money(as_int(order.get("TongTien"))))
+        self.txtDriveLinkValue.setText(as_text(order.get("LinkThuMucHinhAnh")))
 
         payment_method = as_text(order.get("payment_method"))
 
@@ -1626,7 +1683,7 @@ class StaffWindow(QMainWindow):
             )
             return
 
-        order_id = self.selected_delivery_order.get("id")
+        order_id = self.selected_delivery_order.get("MaDH")
         folder_path = self.sanitize_drive_links(folder_path)
 
         orders_data = load_orders()
@@ -1635,10 +1692,10 @@ class StaffWindow(QMainWindow):
         updated = False
 
         for order in orders:
-            if order.get("id") != order_id:
+            if order.get("MaDH") != order_id:
                 continue
 
-            if order.get("staff_id") != self.current_user.get("id"):
+            if order.get("MaNV") != self.current_user.get("id"):
                 QMessageBox.warning(
                     self,
                     "Không có quyền",
@@ -1675,7 +1732,7 @@ class StaffWindow(QMainWindow):
             )
             return
 
-        order_id = self.selected_delivery_order.get("id")
+        order_id = self.selected_delivery_order.get("MaDH")
         payment_method = self.get_selected_payment_method()
         payment_status = self.get_selected_payment_status()
 
@@ -1685,10 +1742,10 @@ class StaffWindow(QMainWindow):
         updated = False
 
         for order in orders:
-            if order.get("id") != order_id:
+            if order.get("MaDH") != order_id:
                 continue
 
-            if order.get("staff_id") != self.current_user.get("id"):
+            if order.get("MaNV") != self.current_user.get("id"):
                 QMessageBox.warning(
                     self,
                     "Không có quyền",
@@ -1728,7 +1785,7 @@ class StaffWindow(QMainWindow):
             )
             return
 
-        order_id = self.selected_delivery_order.get("id")
+        order_id = self.selected_delivery_order.get("MaDH")
         drive_link = self.sanitize_drive_links(self.txtDriveLinkValue.text())
         payment_method = self.get_selected_payment_method()
         payment_status = self.get_selected_payment_status()
@@ -1768,10 +1825,10 @@ class StaffWindow(QMainWindow):
         updated = False
 
         for order in orders:
-            if order.get("id") != order_id:
+            if order.get("MaDH") != order_id:
                 continue
 
-            if order.get("staff_id") != self.current_user.get("id"):
+            if order.get("MaNV") != self.current_user.get("id"):
                 QMessageBox.warning(
                     self,
                     "Không có quyền",
@@ -1779,11 +1836,11 @@ class StaffWindow(QMainWindow):
                 )
                 return
 
-            order["drive_link"] = delivery_link
-            order["payment_method"] = payment_method
-            order["payment_status"] = payment_status
-            order["status"] = "Đã lưu kho"
-            order["delivered_at"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+            order["LinkThuMucHinhAnh"] = delivery_link
+            order["HinhThucThanhToan"] = payment_method
+            order["TrangThaiThanhToan"] = payment_status
+            order["TrangThaiDH"] = "Đã lưu kho"
+            order["NgayBanGiao"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
             updated = True
             break
 
