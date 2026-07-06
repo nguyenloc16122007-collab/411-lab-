@@ -385,47 +385,18 @@ class KhachHangWindow(QMainWindow):
 
     def load_reference_data(self):
         services_data = data_store.load_services()
-        self.services = self.normalize_services(services_data)
-        self.extra_services = self.normalize_extra_services(services_data)
 
-        external_extra_services = read_json(EXTRA_SERVICES_PATH, [])
-        self.extra_services.extend(self.normalize_extra_services(external_extra_services))
+        self.services = services_data.get("services", [])
+        self.extra_services = services_data.get("extra_services", [])
 
-        seen_ids = set()
-        unique_extra_services = []
-        for service in self.extra_services:
-            service_id = service.get("id")
-            if service_id and service_id not in seen_ids:
-                seen_ids.add(service_id)
-                unique_extra_services.append(service)
-        self.extra_services = unique_extra_services
+        if not self.extra_services:
+            external_extra_services = read_json(EXTRA_SERVICES_PATH, [])
+            if isinstance(external_extra_services, list):
+                self.extra_services = external_extra_services
 
         self.vouchers = self.normalize_vouchers(read_json(VOUCHERS_PATH, []))
         self.populate_service_combo()
         self.bind_extra_service_checkboxes()
-
-    def normalize_services(self, data):
-        raw_services = data.get("services", []) if isinstance(data, dict) else data
-        services = []
-        for item in raw_services if isinstance(raw_services, list) else []:
-            services.append({
-                "id": as_text(item.get("id") or item.get("MaDV")),
-                "name": normalize_service_name(as_text(item.get("name") or item.get("TenDV"))),
-                "film_type": as_text(item.get("film_type") or item.get("LoaiFilm"), "35mm"),
-                "price": as_int(item.get("price") or item.get("GiaDichVu")),
-            })
-        return [service for service in services if service["id"] and service["name"]]
-
-    def normalize_extra_services(self, data):
-        raw_services = data.get("extra_services", []) if isinstance(data, dict) else data
-        services = []
-        for item in raw_services if isinstance(raw_services, list) else []:
-            services.append({
-                "id": as_text(item.get("id") or item.get("MaDVCT")),
-                "name": normalize_service_name(as_text(item.get("name") or item.get("TenDVCT"))),
-                "price": as_int(item.get("price") or item.get("GiaCongThem")),
-            })
-        return [service for service in services if service["id"] and service["name"]]
 
     def normalize_vouchers(self, data):
         raw_vouchers = data.get("vouchers", []) if isinstance(data, dict) else data
@@ -450,7 +421,7 @@ class KhachHangWindow(QMainWindow):
 
         self.comboBoxDichVu.clear()
         for service in self.services:
-            label = f"{service['name']} - {money(service['price'])}"
+            label = f"{service.get('TenDV', 'Không rõ')} - {money(service.get('GiaGoc', 0))}"
             self.comboBoxDichVu.addItem(label, service)
 
     def bind_extra_service_checkboxes(self):
@@ -480,10 +451,12 @@ class KhachHangWindow(QMainWindow):
         self.prepare_roll_controls(first_roll, 1)
 
     def make_extra_service_checkbox(self, service):
-        checkbox = QCheckBox(f"{service['name']} (+{money(service['price'])})")
+        name = service.get("TenDVCT", "Không rõ")
+        price = service.get("GiaCongThem", 0)
+        checkbox = QCheckBox(f"{name} (+{money(price)})")
         checkbox.setProperty("extra_service", service)
         checkbox.setStyleSheet("color:#1F1A17;background:transparent;border:none;")
-        checkbox.setToolTip(f"{service['id']} - {service['name']}")
+        checkbox.setToolTip(f"{service.get('MaDVCT', '')} - {name}")
         return checkbox
 
     def rebuild_extra_service_controls(self, roll):
@@ -792,7 +765,8 @@ class KhachHangWindow(QMainWindow):
     def populate_service_combo_widget(self, combo):
         combo.clear()
         for service in self.services:
-            combo.addItem(f"{service['name']} - {money(service['price'])}", service)
+            label = f"{service.get('TenDV', 'Không rõ')} - {money(service.get('GiaGoc', 0))}"
+            combo.addItem(label, service)
 
     def remove_film_roll(self, roll):
         if roll not in self.film_rolls or len(self.film_rolls) <= 1:
@@ -880,8 +854,10 @@ class KhachHangWindow(QMainWindow):
     def roll_total(self, roll):
         service = self.roll_service(roll)
         quantity = self.roll_quantity(roll)
-        service_price = service["price"] if service else 0
-        extra_total = sum(item["price"] for item in self.roll_extra_services(roll))
+        if service is None:
+            return 0
+        service_price = service.get("GiaGoc", 0)
+        extra_total = sum(item.get("GiaCongThem", 0) for item in self.roll_extra_services(roll))
         return quantity * (service_price + extra_total)
 
     def selected_quantity(self):
@@ -1060,15 +1036,17 @@ class KhachHangWindow(QMainWindow):
             if service is None:
                 continue
             extras = self.roll_extra_services(roll)
-            unit_price = service["price"] + sum(item["price"] for item in extras)
+            service_price = service.get("GiaGoc", 0)
+            extra_price = sum(item.get("GiaCongThem", 0) for item in extras)
+            unit_price = service_price + extra_price
 
             for _ in range(self.roll_quantity(roll)):
                 raw_films.append({
                     "TenFilm": self.roll_film_name(roll),
-                    "KieuFilm": service.get("film_type", ""),
-                    "MaDV": service["id"],
-                    "MaDVCTs": [item["id"] for item in extras],
-                    "TenDVCTs": [item["name"] for item in extras],
+                    "KieuFilm": service.get("KhoFilm", ""),
+                    "MaDV": service["MaDV"],
+                    "MaDVCTs": [item.get("MaDVCT", "") for item in extras],
+                "TenDVCTs": [item.get("TenDVCT", "") for item in extras],
                     "raw_price": unit_price,
                 })
 

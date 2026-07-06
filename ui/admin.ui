@@ -54,7 +54,7 @@ QPushButton#btnSubService,
 QPushButton#btnVoucher {
     background-color: transparent;
     color: #FFF7EF;
-    font-family: "Segoe UI";
+    font-family: &quot;Segoe UI&quot;;
     font-size: 10pt;
     font-weight: 700;
     border: 1px solid #8A6A55;
@@ -84,11 +84,11 @@ QPushButton#pushButtonService:pressed, QPushButton#pushButtonService:checked, QP
     border: 1px solid #FFF7EF;
 }
 
-QPushButton#pushButtonOverview[active="true"],
-QPushButton#pushButtonHR[active="true"],
-QPushButton#pushButtonService[active="true"],
-QPushButton#btnSubService[active="true"],
-QPushButton#btnVoucher[active="true"] {
+QPushButton#pushButtonOverview[active=&quot;true&quot;],
+QPushButton#pushButtonHR[active=&quot;true&quot;],
+QPushButton#pushButtonService[active=&quot;true&quot;],
+QPushButton#btnSubService[active=&quot;true&quot;],
+QPushButton#btnVoucher[active=&quot;true&quot;] {
     background-color: #FFF7EF;
     color: #2A160C;
     border: 1px solid #FFF7EF;
@@ -510,7 +510,7 @@ QDateEdit::drop-down{
     <item>
      <widget class="QStackedWidget" name="stackedWidget_main">
       <property name="currentIndex">
-       <number>0</number>
+       <number>2</number>
       </property>
       <widget class="QWidget" name="pageOverview">
        <property name="styleSheet">
@@ -975,11 +975,6 @@ QTableWidget#hr_table {
              <column>
               <property name="text">
                <string>Khổ film</string>
-              </property>
-             </column>
-             <column>
-              <property name="text">
-               <string>Hiển thị app</string>
               </property>
              </column>
             </widget>
@@ -1835,7 +1830,7 @@ QPushButton#btnDeleteVoucher:hover{
     <rect>
      <x>0</x>
      <y>0</y>
-     <width>961</width>
+     <width>1280</width>
      <height>18</height>
     </rect>
    </property>

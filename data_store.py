@@ -1,5 +1,6 @@
 import json
 from pathlib import Path
+import sql_sync
 
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -50,50 +51,32 @@ def load_customers():
 
 def save_customers(customers):
     write_json(CUSTOMERS_PATH, customers)
+    if customers and isinstance(customers, list):
+        sql_sync.sync_new_customer(customers[-1])
 
 def load_staffs():
     return read_json(STAFFS_PATH, [])
 
 def save_staffs(staffs):
     write_json(STAFFS_PATH, staffs)
+    if staffs and isinstance(staffs, list):
+        sql_sync.sync_new_staff(staffs[-1])
 
 def load_services():
-    raw_services = read_json(SERVICES_PATH, [])
-    services = []
-    for service in raw_services:
-        if isinstance(service, dict):
-            services.append({
-                "MaDV": as_text(service.get("MaDV")),
-                "TenDV": as_text(service.get("TenDV")),
-                "GiaGoc": as_int(service.get("GiaGoc")),
-                "LoaiHoaChat": as_text(service.get("LoaiHoaChat")),
-                "KhoFilm": as_text(service.get("KhoFilm")),
-            })
-    return {"services": services, "extra_services": load_extra_services()}
+    return read_json(SERVICES_PATH, [])
 
-def save_services(services_data):
-    services = services_data.get("services", []) if isinstance(services_data, dict) else services_data
-    raw_services = []
-    for service in services:
-        raw_services.append({
-            "MaDV": as_text(service.get("id")),
-            "TenDV": as_text(service.get("name")),
-            "GiaGoc": as_int(service.get("GiaGoc") or service.get("price")),
-                "LoaiHoaChat": as_text(service.get("LoaiHoaChat") or service.get("chemical_type")),
-                "KhoFilm": as_text(service.get("KhoFilm") or service.get("film_type")),
-            })
-    write_json(SERVICES_PATH, raw_services)
+def save_services(services):
+    write_json(SERVICES_PATH, services)
+    if services and isinstance(services, list):
+        sql_sync.sync_new_service(services[-1])
 
 def load_extra_services():
-    raw_services = read_json(EXTRA_SERVICES_PATH, [])
-    extra_services = []
-    for service in raw_services:
-        extra_services.append({
-            "MaDVCT": as_text(service.get("MaDVCT")),
-            "TenDVCT": as_text(service.get("TenDVCT")),
-            "GiaCongThem": as_int(service.get("GiaCongThem")),
-        })
-    return extra_services
+    return read_json(EXTRA_SERVICES_PATH, [])
+
+def save_extra_services(extra_services):
+    write_json(EXTRA_SERVICES_PATH, extra_services)
+    if extra_services and isinstance(extra_services, list):
+        sql_sync.sync_new_extra_service(extra_services[-1])
 
 def load_sub_services():
     return load_extra_services()
@@ -181,6 +164,7 @@ def save_orders(data):
 
     write_json(ORDERS_PATH, raw_orders)
     write_json(FILMS_PATH, raw_films)
+    sql_sync.sync_orders_and_films(raw_orders, raw_films)
 
 def generate_order_id():
     orders = read_json(ORDERS_PATH, [])

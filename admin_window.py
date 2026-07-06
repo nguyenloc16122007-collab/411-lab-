@@ -27,6 +27,7 @@ from PyQt6.QtWidgets import (
     QTextEdit,
     QVBoxLayout,
     QWidget,
+    QFrame
 )
 
 import data_store
@@ -84,7 +85,6 @@ def money(value):
 def hash_password(password):
     return hashlib.sha256(password.encode("utf-8")).hexdigest()
 
-
 class StaffDialog(QDialog):
     def __init__(self, parent=None, staff_data=None):
         super().__init__(parent)
@@ -99,8 +99,8 @@ class StaffDialog(QDialog):
         self.password_edit.setEchoMode(QLineEdit.EchoMode.Password)
 
         self.role_combo = QComboBox()
-        self.role_combo.addItems(["Nhân viên tiếp nhận","Kỹ thuật viên", "Admin"])
-        saved_role=as_text(self.staff_data.get("role", self.staff_data.get("ChucVu")or self.staff_data.get("role")))
+        self.role_combo.addItems(["Nhân viên tiếp nhận", "Kỹ thuật viên", "Admin"])
+        saved_role = as_text(self.staff_data.get("ChucVu") or "Nhân viên tiếp nhận")
         role_index = self.role_combo.findText(saved_role)
         self.role_combo.setCurrentIndex(max(0, role_index))
 
@@ -121,15 +121,13 @@ class StaffDialog(QDialog):
 
     def data(self):
         result = dict(self.staff_data)
-        selected_role = self.role_combo.currentText()
         result["MaNV"] = self.id_edit.text().strip()
         result["TenNV"] = self.name_edit.text().strip()
         result["TenDangNhap"] = self.username_edit.text().strip()
-        result["ChucVu"] = selected_role
+        result["ChucVu"] = self.role_combo.currentText()
         password = self.password_edit.text().strip()
         if password:
             result["MatKhau"] = password
-
         return result
 
 class ServiceDialog(QDialog):
@@ -340,16 +338,20 @@ class AdminWindow(QMainWindow):
         apply_main_window_size(self)
 
         self.fix_sidebar_background()
+
         self.ensure_missing_action_buttons()
         self.ensure_customer_management_page()
         self.polish_sidebar_buttons()
+
         self.load_data()
         self.setup_tables()
+        self.ensure_service_widgets()
         self.connect_signals()
         self.show_page(0)
         self.refresh_all()
 
     def fix_sidebar_background(self):
+        """Fix sidebar background"""
         sidebar = getattr(self, "frame_sidebar", None)
         if sidebar is None:
             return
@@ -378,8 +380,406 @@ class AdminWindow(QMainWindow):
         if hasattr(self, "verticalLayout_2"):
             self.verticalLayout_2.setContentsMargins(12, 0, 12, 12)
             self.verticalLayout_2.setSpacing(8)
-        self.polish_sidebar_buttons()
 
+    def ensure_service_widgets(self):
+        """Tạo toàn bộ trang quản lý dịch vụ bằng code"""
+        # Tìm page dịch vụ (index 2)
+        if not hasattr(self, "stackedWidget_main"):
+            return
+
+        service_page = None
+        for i in range(self.stackedWidget_main.count()):
+            widget = self.stackedWidget_main.widget(i)
+            if i == 2:
+                service_page = widget
+                break
+
+        if service_page is None:
+            service_page = QWidget()
+            service_page.setObjectName("pageServices")
+            self.stackedWidget_main.addWidget(service_page)
+
+        # Xóa TẤT CẢ widget con cũ trong page
+        for child in service_page.children():
+            if isinstance(child, QWidget):
+                child.deleteLater()
+
+        # Xóa layout cũ nếu có
+        old_layout = service_page.layout()
+        if old_layout is not None:
+            # Xóa tất cả items trong layout
+            while old_layout.count():
+                item = old_layout.takeAt(0)
+                if item.widget():
+                    item.widget().deleteLater()
+                elif item.layout():
+                    # Xóa layout con
+                    sub_layout = item.layout()
+                    while sub_layout.count():
+                        sub_item = sub_layout.takeAt(0)
+                        if sub_item.widget():
+                            sub_item.widget().deleteLater()
+            # Hủy layout cũ
+            QWidget().setLayout(old_layout)
+
+        # Tạo layout chính mới
+        main_layout = QVBoxLayout(service_page)
+        main_layout.setContentsMargins(18, 18, 18, 18)
+        main_layout.setSpacing(12)
+
+        # Title
+        title = QLabel("Quản lý dịch vụ")
+        title.setStyleSheet("font-size: 18pt; font-weight: 800; color: #4A3329;")
+        main_layout.addWidget(title)
+
+        # Search bar - Hàng ngang: ô tìm kiếm và nút làm mới
+        search_layout = QHBoxLayout()
+        search_layout.setSpacing(10)
+
+        self.service_search_input = QLineEdit()
+        self.service_search_input.setObjectName("service_search_input")
+        self.service_search_input.setPlaceholderText("Tìm theo mã, tên dịch vụ...")
+        self.service_search_input.setMinimumHeight(38)
+        self.service_search_input.setStyleSheet("""
+            QLineEdit {
+                background-color: #FFFDF8;
+                border: 1px solid #CFC6BC;
+                border-radius: 8px;
+                padding: 8px 12px;
+                font-family: "Segoe UI";
+                font-size: 10pt;
+            }
+            QLineEdit:focus {
+                border: 2px solid #6B4F3F;
+            }
+        """)
+        search_layout.addWidget(self.service_search_input, 1)
+
+        # Nút Làm mới
+        refresh_btn = QPushButton("🔄 Làm mới")
+        refresh_btn.setObjectName("service_refresh_btn")
+        refresh_btn.setMinimumHeight(38)
+        refresh_btn.setMinimumWidth(120)
+        refresh_btn.setStyleSheet("""
+            QPushButton#service_refresh_btn {
+                background-color: #F8F1E8;
+                color: #4A3329;
+                border: 1px solid #D8C6B8;
+                border-radius: 8px;
+                font-weight: 600;
+                padding: 8px 14px;
+            }
+            QPushButton#service_refresh_btn:hover {
+                background-color: #EFE3D8;
+            }
+        """)
+        refresh_btn.clicked.connect(self.refresh_services)
+        search_layout.addWidget(refresh_btn)
+
+        main_layout.addLayout(search_layout)
+
+        # Layout chứa table và form - Hàng ngang
+        content_layout = QHBoxLayout()
+        content_layout.setSpacing(16)
+        content_layout.setContentsMargins(0, 0, 0, 0)
+
+        # === TABLE BÊN TRÁI ===
+        table_container = QFrame()
+        table_container.setObjectName("service_table_container")
+        table_container.setStyleSheet("""
+            QFrame#service_table_container {
+                background-color: #FFFDF8;
+                border: 1px solid #D9C9B7;
+                border-radius: 12px;
+            }
+        """)
+        table_container.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
+
+        table_layout = QVBoxLayout(table_container)
+        table_layout.setContentsMargins(8, 8, 8, 8)
+        table_layout.setSpacing(0)
+
+        self.service_table = QTableWidget()
+        self.service_table.setObjectName("service_table")
+        self.service_table.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
+        self.service_table.setAlternatingRowColors(True)
+        self.service_table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
+        self.service_table.setSelectionMode(QTableWidget.SelectionMode.SingleSelection)
+        self.service_table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
+        self.service_table.setMinimumHeight(400)
+        self.service_table.setStyleSheet("""
+            QTableWidget {
+                background-color: #FFFDF8;
+                border: none;
+                gridline-color: #EDE5DC;
+                font-family: "Segoe UI";
+                font-size: 10pt;
+            }
+            QTableWidget::item {
+                padding: 8px;
+            }
+            QTableWidget::item:selected {
+                background-color: #6B4F3F;
+                color: white;
+            }
+            QTableWidget::item:selected:!active {
+                background-color: #6B4F3F;
+                color: white;
+            }
+            QHeaderView::section {
+                background-color: #F4EDE3;
+                color: #4A3329;
+                padding: 10px 8px;
+                border: none;
+                border-right: 1px solid #EDE5DC;
+                font-weight: 700;
+            }
+            QHeaderView::section:last {
+                border-right: none;
+            }
+        """)
+        self.service_table.horizontalHeader().setStretchLastSection(True)
+        self.service_table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
+        self.service_table.verticalHeader().setVisible(False)
+
+        table_layout.addWidget(self.service_table)
+        content_layout.addWidget(table_container, 2)
+
+        # === FORM BÊN PHẢI ===
+        self.service_right_frame = QFrame()
+        self.service_right_frame.setObjectName("service_right_frame")
+        self.service_right_frame.setMinimumSize(350, 450)
+        self.service_right_frame.setMaximumSize(400, 16777215)
+        self.service_right_frame.setStyleSheet("""
+            QFrame#service_right_frame {
+                background-color: #FFFDF8;
+                border: 1px solid #D9C9B7;
+                border-radius: 12px;
+            }
+        """)
+
+        right_layout = QVBoxLayout(self.service_right_frame)
+        right_layout.setContentsMargins(20, 20, 20, 20)
+        right_layout.setSpacing(15)
+
+        # Form title
+        form_title = QLabel("Thông tin dịch vụ")
+        form_title.setStyleSheet("font-size: 14pt; font-weight: 700; color: #4A3329;")
+        right_layout.addWidget(form_title)
+
+        # Các field nhập liệu
+        form_layout = QFormLayout()
+        form_layout.setSpacing(12)
+        form_layout.setLabelAlignment(Qt.AlignmentFlag.AlignRight)
+        form_layout.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
+
+        # Tên dịch vụ
+        self.service_name_edit = QLineEdit()
+        self.service_name_edit.setObjectName("service_name_edit")
+        self.service_name_edit.setPlaceholderText("VD: Combo Tráng & Scan 48h")
+        self.service_name_edit.setMinimumHeight(38)
+        self.service_name_edit.setStyleSheet("""
+            QLineEdit {
+                background-color: #FFFDF8;
+                border: 1px solid #CFC6BC;
+                border-radius: 8px;
+                padding: 8px 12px;
+                font-family: "Segoe UI";
+                font-size: 10pt;
+            }
+            QLineEdit:focus {
+                border: 2px solid #6B4F3F;
+            }
+        """)
+        form_layout.addRow("Tên dịch vụ:", self.service_name_edit)
+
+        # Giá
+        self.service_price_edit = QLineEdit()
+        self.service_price_edit.setObjectName("service_price_edit")
+        self.service_price_edit.setPlaceholderText("VD: 100000")
+        self.service_price_edit.setMinimumHeight(38)
+        self.service_price_edit.setStyleSheet("""
+            QLineEdit {
+                background-color: #FFFDF8;
+                border: 1px solid #CFC6BC;
+                border-radius: 8px;
+                padding: 8px 12px;
+                font-family: "Segoe UI";
+                font-size: 10pt;
+            }
+            QLineEdit:focus {
+                border: 2px solid #6B4F3F;
+            }
+        """)
+        form_layout.addRow("Giá (VNĐ):", self.service_price_edit)
+
+        # Loại hóa chất
+        self.txtLoaiHoaChat = QLineEdit()
+        self.txtLoaiHoaChat.setObjectName("txtLoaiHoaChat")
+        self.txtLoaiHoaChat.setPlaceholderText("VD: C-41")
+        self.txtLoaiHoaChat.setMinimumHeight(38)
+        self.txtLoaiHoaChat.setStyleSheet("""
+            QLineEdit {
+                background-color: #FFFDF8;
+                border: 1px solid #CFC6BC;
+                border-radius: 8px;
+                padding: 8px 12px;
+                font-family: "Segoe UI";
+                font-size: 10pt;
+            }
+            QLineEdit:focus {
+                border: 2px solid #6B4F3F;
+            }
+        """)
+        form_layout.addRow("Loại hóa chất:", self.txtLoaiHoaChat)
+
+        # Khổ film
+        self.txtKhoFilm = QLineEdit()
+        self.txtKhoFilm.setObjectName("txtKhoFilm")
+        self.txtKhoFilm.setPlaceholderText("VD: 35mm")
+        self.txtKhoFilm.setMinimumHeight(38)
+        self.txtKhoFilm.setStyleSheet("""
+            QLineEdit {
+                background-color: #FFFDF8;
+                border: 1px solid #CFC6BC;
+                border-radius: 8px;
+                padding: 8px 12px;
+                font-family: "Segoe UI";
+                font-size: 10pt;
+            }
+            QLineEdit:focus {
+                border: 2px solid #6B4F3F;
+            }
+        """)
+        form_layout.addRow("Khổ film:", self.txtKhoFilm)
+
+        right_layout.addLayout(form_layout)
+
+        # Spacer đẩy các nút xuống dưới
+        right_layout.addStretch()
+
+        # === BUTTON FRAME - 4 nút nằm ngang ===
+        self.service_btn_frame = QFrame()
+        self.service_btn_frame.setObjectName("service_btn_frame")
+        self.service_btn_frame.setMinimumHeight(50)
+        self.service_btn_frame.setStyleSheet("""
+            QFrame#service_btn_frame {
+                background: transparent;
+                border: none;
+            }
+        """)
+
+        btn_layout = QHBoxLayout(self.service_btn_frame)
+        btn_layout.setSpacing(10)
+        btn_layout.setContentsMargins(0, 0, 0, 0)
+
+        # Nút Thêm mới
+        self.service_add_btn = QPushButton("Thêm mới")
+        self.service_add_btn.setObjectName("service_add_btn")
+        self.service_add_btn.setMinimumHeight(38)
+        self.service_add_btn.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+        self.service_add_btn.setStyleSheet("""
+            QPushButton#service_add_btn {
+                background-color: #6B4F3F;
+                color: white;
+                border: none;
+                border-radius: 8px;
+                font-weight: 600;
+                padding: 8px 14px;
+            }
+            QPushButton#service_add_btn:hover {
+                background-color: #563D30;
+            }
+        """)
+
+        # Nút Lưu
+        self.service_save_btn = QPushButton("Lưu")
+        self.service_save_btn.setObjectName("service_save_btn")
+        self.service_save_btn.setMinimumHeight(38)
+        self.service_save_btn.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+        self.service_save_btn.setStyleSheet("""
+            QPushButton#service_save_btn {
+                background-color: #FFF7EF;
+                color: #4A3329;
+                border: 1px solid #CDB8A5;
+                border-radius: 8px;
+                font-weight: 600;
+                padding: 8px 14px;
+            }
+            QPushButton#service_save_btn:hover {
+                background-color: #EFE3D8;
+            }
+            QPushButton#service_save_btn:disabled {
+                background-color: #E6DED5;
+                color: #9A8C80;
+            }
+        """)
+        self.service_save_btn.setEnabled(False)
+
+        # Nút Xóa
+        self.service_delete_btn = QPushButton("Xóa")
+        self.service_delete_btn.setObjectName("service_delete_btn")
+        self.service_delete_btn.setMinimumHeight(38)
+        self.service_delete_btn.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+        self.service_delete_btn.setStyleSheet("""
+            QPushButton#service_delete_btn {
+                background-color: #B80024;
+                color: white;
+                border: none;
+                border-radius: 8px;
+                font-weight: 600;
+                padding: 8px 14px;
+            }
+            QPushButton#service_delete_btn:hover {
+                background-color: #99001E;
+            }
+            QPushButton#service_delete_btn:disabled {
+                background-color: #E6DED5;
+                color: #9A8C80;
+            }
+        """)
+        self.service_delete_btn.setEnabled(False)
+
+        # Nút Hủy
+        self.service_cancel_btn = QPushButton("Hủy")
+        self.service_cancel_btn.setObjectName("service_cancel_btn")
+        self.service_cancel_btn.setMinimumHeight(38)
+        self.service_cancel_btn.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+        self.service_cancel_btn.setStyleSheet("""
+            QPushButton#service_cancel_btn {
+                background-color: #F8F1E8;
+                color: #4A3329;
+                border: 1px solid #D8C6B8;
+                border-radius: 8px;
+                font-weight: 600;
+                padding: 8px 14px;
+            }
+            QPushButton#service_cancel_btn:hover {
+                background-color: #EFE3D8;
+            }
+        """)
+
+        btn_layout.addWidget(self.service_add_btn)
+        btn_layout.addWidget(self.service_save_btn)
+        btn_layout.addWidget(self.service_delete_btn)
+        btn_layout.addWidget(self.service_cancel_btn)
+
+        right_layout.addWidget(self.service_btn_frame)
+        right_layout.addSpacing(5)
+
+        content_layout.addWidget(self.service_right_frame, 1)
+        main_layout.addLayout(content_layout)
+
+        # Kết nối signals
+        self.service_search_input.textChanged.connect(self.refresh_services)
+        self.service_table.itemSelectionChanged.connect(self.on_service_selected)
+        self.service_add_btn.clicked.connect(self.add_service)
+        self.service_save_btn.clicked.connect(self.edit_selected_service)
+        self.service_delete_btn.clicked.connect(self.delete_selected_service)
+        self.service_cancel_btn.clicked.connect(self.clear_service_form)
+
+        # Load dữ liệu
+        self.refresh_services()
     def fix_sidebar_geometry(self):
         self.fix_sidebar_background()
 
@@ -667,6 +1067,7 @@ class AdminWindow(QMainWindow):
             table.setSelectionBehavior(table.SelectionBehavior.SelectRows)
             table.setSelectionMode(table.SelectionMode.SingleSelection)
             table.setEditTriggers(table.EditTrigger.NoEditTriggers)
+            table.setMinimumHeight(200)
 
     def polish_table_geometry(self):
         for table_name in ("hr_table", "service_table", "tableSubServices", "tableVouchers", "table_recent_orders", "customer_table"):
@@ -758,6 +1159,9 @@ class AdminWindow(QMainWindow):
             self.stackedWidget_main.setCurrentIndex(index)
         self.set_active_nav(index)
         self.polish_table_geometry()
+        if index == 2:  # Trang dịch vụ
+            self.ensure_service_widgets()
+            self.refresh_services()
 
     def set_active_nav(self, index):
         buttons = [
@@ -810,11 +1214,13 @@ class AdminWindow(QMainWindow):
         self.set_label_text("labelNumberOfRevenue", money(total_revenue))
         self.set_label_text("labelNumberOfNewOrder", f"{new_orders} đơn")
         self.set_label_text("labelNumberOfFilms", f"{film_count} cuộn")
+
         rows = []
         for order in orders:
             if isinstance(order, dict):
                 films = order.get("films", []) if isinstance(order.get("films"), list) else []
-                service_names =[]
+
+                service_names = []
                 for film in films:
                     if isinstance(film, dict):
                         ma_dv = film.get("MaDV")
@@ -934,13 +1340,11 @@ class AdminWindow(QMainWindow):
                 customer["name"],
                 customer["phone"],
                 customer["email"],
-                customer["address"],
-                customer["status"],
-                str(order_counts.get(customer["id"], 0)),
+                customer["address"]
             ])
 
         self.customer_rows = filtered
-        self.fill_table("customer_table", ["Mã KH", "Họ tên", "SĐT", "Email", "Địa chỉ", "Trạng thái", "Số đơn"], rows)
+        self.fill_table("customer_table", ["Mã KH", "Họ tên", "SĐT", "Email", "Địa chỉ"], rows)
         self.selected_customer_id = ""
         self.update_customer_action_buttons()
 
@@ -1075,6 +1479,33 @@ class AdminWindow(QMainWindow):
         self.refresh_customers()
         self.refresh_dashboard()
 
+    def edit_selected_service(self):
+        if not self.selected_service_id:
+            QMessageBox.information(self, "Dịch vụ", "Vui lòng chọn dịch vụ cần sửa.")
+            return
+
+        service = self.find_service(self.selected_service_id)
+        if not service:
+            QMessageBox.information(self, "Dịch vụ", "Không tìm thấy dịch vụ.")
+            return
+
+        old_id = as_text(service.get("MaDV"))
+        dialog = ServiceDialog(self, service)
+        if dialog.exec() != QDialog.DialogCode.Accepted:
+            return
+
+        updated = dialog.data()
+        error = self.validate_service(updated, old_id=old_id)
+        if error:
+            QMessageBox.warning(self, "Dịch vụ", error)
+            return
+
+        service.clear()
+        service.update(updated)
+        data_store.save_services(self.services_data)
+        self.selected_service_id = as_text(updated.get("MaDV"))
+        self.refresh_services()
+        QMessageBox.information(self, "Dịch vụ", "Đã cập nhật dịch vụ.")
     def show_order_detail_from_dashboard(self, row: int, column: int = 0):
         if row < 0 or row >= len(self.dashboard_order_rows):
             return
@@ -1393,27 +1824,33 @@ class AdminWindow(QMainWindow):
 
     def on_service_selected(self):
         row = self.current_row("service_table")
+        service = self.service_rows[row]
         if row < 0 or row >= len(self.service_rows):
             return
-        service = self.service_rows[row]
-        self.selected_service_id = as_text(service.get("id"))
-        self.set_line_text("service_name_edit", as_text(service.get("name")))
-        self.set_line_text("service_price_edit", str(as_int(service.get("price"))))
-        self.set_line_text("txtLoaiHoaChat", as_text(service.get("chemical_type")))
-        self.set_line_text("txtKhoFilm", as_text(service.get("film_type")))
+
+        self.selected_service_id = as_text(service.get("MaDV"))
+
+        self.set_line_text("service_name_edit", as_text(service.get("TenDV")))
+        self.set_line_text("service_price_edit", str(as_int(service.get("GiaGoc"))))
+        self.set_line_text("txtLoaiHoaChat", as_text(service.get("LoaiHoaChat")))
+        self.set_line_text("txtKhoFilm", as_text(service.get("KhoFilm")))
 
     def find_service(self, service_id):
-        return next((service for service in self.services_data.get("services", []) if as_text(service.get("id")) == service_id), None)
+        return next((service for service in self.services_data.get("services", []) if as_text(service.get("MaDV")) == service_id), None)
 
     def validate_service(self, service, old_id=""):
-        if not service.get("id") or not service.get("name"):
+        service_id = service.get("MaDV")
+        service_name = service.get("TenDV")
+        service_price = as_int(service.get("GiaGoc"), -1)
+        if not service_id or not service_name:
             return "Mã dịch vụ và tên dịch vụ không được bỏ trống."
-        if as_int(service.get("price"), -1) < 0:
+        if service_price < 0:
             return "Giá phải là số nguyên >= 0."
+
         for item in self.services_data.get("services", []):
-            if old_id and as_text(item.get("id")) == old_id:
+            if old_id and as_text(item.get("MaDV")) == old_id:
                 continue
-            if as_text(item.get("id")) == service.get("id"):
+            if as_text(item.get("MaDV")) == service_id:
                 return "Mã dịch vụ đã tồn tại."
         return ""
 
@@ -1431,43 +1868,53 @@ class AdminWindow(QMainWindow):
         self.refresh_services()
         QMessageBox.information(self, "Dịch vụ", "Đã thêm dịch vụ.")
 
-    def edit_selected_service(self):
-        service = self.find_service(self.selected_service_id)
-        if not service:
-            QMessageBox.information(self, "Dịch vụ", "Vui lòng chọn dịch vụ cần sửa.")
-            return
-        old_id = as_text(service.get("id"))
-        dialog = ServiceDialog(self, service)
-        if dialog.exec() != QDialog.DialogCode.Accepted:
-            return
-        updated = dialog.data()
-        error = self.validate_service(updated, old_id=old_id)
-        if error:
-            QMessageBox.warning(self, "Dịch vụ", error)
-            return
-        service.clear()
-        service.update(updated)
-        data_store.save_services(self.services_data)
-        self.selected_service_id = as_text(updated.get("id"))
-        self.refresh_services()
-        QMessageBox.information(self, "Dịch vụ", "Đã cập nhật dịch vụ.")
-
     def delete_selected_service(self):
-        service = self.find_service(self.selected_service_id)
-        if not service:
+        if not self.selected_service_id:
             QMessageBox.information(self, "Dịch vụ", "Vui lòng chọn dịch vụ cần xóa/khóa.")
             return
-        reply = QMessageBox.question(self, "Xóa/khóa dịch vụ", f"Bạn có chắc muốn xóa/khóa dịch vụ {as_text(service.get('name'))}?")
+
+        service = self.find_service(self.selected_service_id)
+        if not service:
+            QMessageBox.information(self, "Dịch vụ", "Không tìm thấy dịch vụ.")
+            return
+
+        reply = QMessageBox.question(
+            self,
+            "Xóa/khóa dịch vụ",
+            f"Bạn có chắc muốn xóa/khóa dịch vụ {as_text(service.get('TenDV'))}?"
+        )
         if reply != QMessageBox.StandardButton.Yes:
             return
-        used = any(as_text(film.get("service_id")) == self.selected_service_id for order in self.orders_data.get("orders", []) for film in order.get("films", []))
+
+        # Kiểm tra xem dịch vụ có đang được sử dụng không
+        used = False
+        for order in self.orders_data.get("orders", []):
+            for film in order.get("films", []):
+                if as_text(film.get("MaDV")) == self.selected_service_id:
+                    used = True
+                    break
+            if used:
+                break
+
         if used:
-            service["status"] = "inactive"
+            # Nếu đang được sử dụng, chỉ đánh dấu inactive
+            service["TrangThai"] = "inactive"
+            QMessageBox.warning(
+                self,
+                "Dịch vụ đang được sử dụng",
+                "Dịch vụ này đang được sử dụng trong đơn hàng. Đã chuyển trạng thái sang inactive."
+            )
         else:
-            self.services_data["services"] = [item for item in self.services_data.get("services", []) if as_text(item.get("id")) != self.selected_service_id]
+            # Nếu không được sử dụng, xóa khỏi danh sách
+            self.services_data["services"] = [
+                item for item in self.services_data.get("services", [])
+                if as_text(item.get("MaDV")) != self.selected_service_id
+            ]
+
         data_store.save_services(self.services_data)
         self.selected_service_id = ""
         self.refresh_services()
+        self.clear_service_form()
         QMessageBox.information(self, "Dịch vụ", "Đã xóa/khóa dịch vụ.")
 
     def clear_service_form(self):
@@ -1477,6 +1924,14 @@ class AdminWindow(QMainWindow):
         table = getattr(self, "service_table", None)
         if table is not None:
             table.clearSelection()
+        if hasattr(self, "service_name_edit"):
+            self.service_name_edit.setPlaceholderText("VD: Combo Tráng & Scan 48h")
+        if hasattr(self, "service_price_edit"):
+            self.service_price_edit.setPlaceholderText("VD: 100,000 VNĐ")
+        if hasattr(self, "txtLoaiHoaChat"):
+            self.txtLoaiHoaChat.setPlaceholderText("VD: CPAC")
+        if hasattr(self, "txtKhoFilm"):
+            self.txtKhoFilm.setPlaceholderText("VD: 35")
 
     def refresh_sub_services(self):
         query = self.line_text("txtSearchInput").lower().strip()
@@ -1554,15 +2009,14 @@ class AdminWindow(QMainWindow):
     def delete_selected_sub_service(self):
         service = self.find_sub_service(self.selected_sub_service_id)
         if not service:
-            QMessageBox.information(self, "DV cộng thêm", "Vui lòng chọn dịch vụ cộng thêm cần xóa/khóa.")
+            QMessageBox.information(self, "DV cộng thêm", "Vui lòng chọn dịch vụ cộng thêm cần xóa.")
             return
-        reply = QMessageBox.question(self, "Xóa/khóa DVCT", f"Bạn có chắc muốn xóa/khóa {as_text(service.get('TenDVCT'))}?")
+        reply = QMessageBox.question(self, "Xóa DVCT", f"Bạn có chắc muốn xóa {as_text(service.get('TenDVCT'))}?")
         if reply != QMessageBox.StandardButton.Yes:
             return
-        service["TrangThai"] = "inactive"
         write_json(SUB_SERVICES_PATH, self.sub_services)
         self.refresh_sub_services()
-        QMessageBox.information(self, "DV cộng thêm", "Đã xóa/khóa dịch vụ cộng thêm.")
+        QMessageBox.information(self, "DV cộng thêm", "Đã xóa dịch vụ cộng thêm.")
 
     def refresh_vouchers(self):
         query = self.line_text("txtSearchInputVoucher").lower().strip()
@@ -1928,7 +2382,6 @@ class AdminWindow(QMainWindow):
         self.login_window = LoginWindow()
         open_window_with_geometry(self, self.login_window, mode="auth", transfer=False)
         self.close()
-
 
 if __name__ == "__main__":
     app = QApplication(sys.argv)
