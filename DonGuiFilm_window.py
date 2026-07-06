@@ -13,19 +13,16 @@ from ui_utils import apply_main_window_size, open_window_with_geometry
 BASE_DIR = Path(__file__).resolve().parent
 UI_DIR = BASE_DIR / "ui"
 
-
 def as_text(value, default=""):
     if value is None:
         return default
     return str(value)
-
 
 def as_int(value, default=0):
     try:
         return int(value)
     except (TypeError, ValueError):
         return default
-
 
 def as_list(value):
     if value is None or value == "":
@@ -388,8 +385,79 @@ class DonGuiFilmWindow(QMainWindow):
         if hasattr(self, "lineEditNgayGui"):
             self.lineEditNgayGui.setGeometry(390, 58, max(180, detail_width - 410), 41)
             self.lineEditNgayGui.raise_()
+        top_row_bottom = 58 + 41
+        label_w = 140
+        circle_d = 34
+        margin = 20
+        caption_y = top_row_bottom + 16
+        caption_h = 22
+        if hasattr(self, "label_6"):
+            self.label_6.setGeometry(margin, caption_y, content_w, caption_h)
+            self.label_6.raise_()
 
-        note_y = 500
+        circles_y = caption_y + caption_h + 8
+        x0 = margin
+        x2 = content_w - margin - circle_d
+        x1 = (x0 + x2) // 2
+
+        if hasattr(self, "labelDaTaoDon"):
+            self.labelDaTaoDon.setGeometry(x0, circles_y, circle_d, circle_d)
+            self.labelDaTaoDon.raise_()
+        if hasattr(self, "labelDaNhan"):
+            self.labelDaNhan.setGeometry(x1, circles_y, circle_d, circle_d)
+            self.labelDaNhan.raise_()
+        if hasattr(self, "labelDaHoanThanh"):
+            self.labelDaHoanThanh.setGeometry(x2, circles_y, circle_d, circle_d)
+            self.labelDaHoanThanh.raise_()
+
+        line_y = circles_y + circle_d // 2 - 1
+        if hasattr(self, "line_2"):
+            self.line_2.setGeometry(x0 + circle_d + 6, line_y, max(10, x1 - (x0 + circle_d) - 12), 3)
+            self.line_2.raise_()
+        if hasattr(self, "line_3"):
+            self.line_3.setGeometry(x1 + circle_d + 6, line_y, max(10, x2 - (x1 + circle_d) - 12), 3)
+            self.line_3.raise_()
+
+        stage_label_y = circles_y + circle_d + 6
+        stage_label_h = 24
+        stage_label_w = 110
+        if hasattr(self, "label_20"):
+            self.label_20.setGeometry(x0 + circle_d // 2 - stage_label_w // 2, stage_label_y, stage_label_w,
+                                      stage_label_h)
+            self.label_20.raise_()
+        if hasattr(self, "label_23"):
+            self.label_23.setGeometry(x1 + circle_d // 2 - stage_label_w // 2, stage_label_y, stage_label_w,
+                                      stage_label_h)
+            self.label_23.raise_()
+        if hasattr(self, "label_24"):
+            self.label_24.setGeometry(x2 + circle_d // 2 - stage_label_w // 2, stage_label_y, stage_label_w,
+                                      stage_label_h)
+            self.label_24.raise_()
+
+        row_h = 41
+        row_gap = 12
+        label_w = 140
+        field_x = 20 + label_w + 10
+        field_w = content_w - label_w - 10
+        detail_rows = [
+            ("label_30", "lineEditDichVu"),
+            ("label_15", "lineEditLoaiFilm"),
+            ("label_16", "lineEditSoLuong"),
+            ("label_9", "lineEditThanhTien"),
+            ("label_21", "lineEditDichVuCongThem"),
+        ]
+        row_y=stage_label_y+stage_label_h+20
+        for label_name, field_name in detail_rows:
+            label = getattr(self, label_name, None)
+            if label is not None:
+                label.setGeometry(20, row_y, label_w, row_h)
+                label.raise_()
+            field = getattr(self, field_name, None)
+            if field is not None:
+                field.setGeometry(field_x, row_y, field_w, row_h)
+                field.raise_()
+            row_y += row_h + row_gap
+        note_y = max(500, row_y + 16)
         link_y = detail_height - 61
         link_label_y = link_y - 28
         note_h = max(90, min(120, link_label_y - note_y - 16))
@@ -453,7 +521,7 @@ class DonGuiFilmWindow(QMainWindow):
 
     def film_extra_service_names(self, film):
         names = []
-        for name in as_list(film.get("extra_service_names") or film.get("sub_service_names") or film.get("TenDVCTs")):
+        for name in as_list(film.get("TenDVCTs")):
             text = as_text(name).strip()
             if text and text not in names:
                 names.append(text)
@@ -461,25 +529,27 @@ class DonGuiFilmWindow(QMainWindow):
         if names:
             return names
 
-        extra_ids = as_list(
-            film.get("extra_service_ids")
-            or film.get("sub_service_ids")
-            or film.get("extra_services")
-            or film.get("sub_services")
-            or film.get("service_extras")
-            or film.get("MaDVCTs")
-            or film.get("MaDVCT")
-        )
+        extra_ids = as_list(film.get("MaDVCTs"))
         for extra_id in extra_ids:
             name = self.extra_service_name_map.get(as_text(extra_id))
             if name and name not in names:
                 names.append(name)
         return names
 
+    def load_customer_lookup(self):
+        customers = data_store.load_customers()
+        return {as_text(c.get("MaKH")): c for c in customers}
+
+    def load_service_lookup(self):
+        services = data_store.read_json(data_store.SERVICES_PATH, [])
+        return {as_text(s.get("MaDV")): as_text(s.get("TenDV")) for s in services}
+
     def load_customer_orders(self):
+        self.customer_lookup = self.load_customer_lookup()
+        self.service_lookup = self.load_service_lookup()
         orders = data_store.load_orders().get("orders", [])
         self.customer_orders = [order for order in orders if self.is_order_of_current_customer(order)]
-        self.customer_orders.sort(key=lambda order: as_text(order.get("created_at")), reverse=True)
+        self.customer_orders.sort(key=lambda order: as_text(order.get("NgayNhan")), reverse=True)
         self.update_summary_cards()
         self.render_order_list()
 
@@ -487,9 +557,10 @@ class DonGuiFilmWindow(QMainWindow):
         if not self.current_user:
             return False
 
-        order_customer_id = as_text(order.get("customer_id"))
-        order_phone = as_text(order.get("customer_phone"))
-        order_email = as_text(order.get("customer_email")).lower()
+        order_customer_id = as_text(order.get("MaKH"))
+        customer = self.customer_lookup.get(order_customer_id, {})
+        order_phone = as_text(customer.get("SoDienThoai"))
+        order_email = as_text(customer.get("Email")).lower()
 
         return (
             bool(self.customer_id and order_customer_id == self.customer_id)
@@ -499,9 +570,9 @@ class DonGuiFilmWindow(QMainWindow):
 
     def update_summary_cards(self):
         total = len(self.customer_orders)
-        waiting = sum(1 for order in self.customer_orders if order.get("status") == "Chờ tiếp nhận")
-        processing = sum(1 for order in self.customer_orders if order.get("status") == "Đang xử lý")
-        completed = sum(1 for order in self.customer_orders if order.get("status") in ("Đã hoàn thành", "Đã lưu kho"))
+        waiting = sum(1 for order in self.customer_orders if order.get("TrangThaiDH") == "Chờ tiếp nhận")
+        processing = sum(1 for order in self.customer_orders if order.get("TrangThaiDH") == "Đang xử lý")
+        completed = sum(1 for order in self.customer_orders if order.get("TrangThaiDH") in ("Đã hoàn thành", "Đã lưu kho"))
 
         for name, value in {
             "labelTongCuon": total,
@@ -522,15 +593,15 @@ class DonGuiFilmWindow(QMainWindow):
 
         for order in self.customer_orders:
             searchable = " ".join([
-                as_text(order.get("id")),
-                as_text(order.get("status")),
-                as_text(order.get("payment_status")),
+                as_text(order.get("MaDH")),
+                as_text(order.get("TrangThaiDH")),
+                as_text(order.get("TrangThaiThanhToan")),
             ]).lower()
             if keyword and keyword not in searchable:
                 continue
 
-            full_text = f"{as_text(order.get('id'))} | {as_text(order.get('status'))} | {money(order.get('total'))}"
-            item_text = f"{as_text(order.get('id'))}\n{as_text(order.get('status'))} • {money(order.get('total'))}"
+            full_text = f"{as_text(order.get('MaDH'))} | {as_text(order.get('TrangThaiDH'))} | {money(order.get('TongTien'))}"
+            item_text = f"{as_text(order.get('MaDH'))}\n{as_text(order.get('TrangThaiDH'))} • {money(order.get('TongTien'))}"
             item = QListWidgetItem(item_text)
             item.setToolTip(full_text)
             item.setData(Qt.ItemDataRole.UserRole, order)
@@ -556,23 +627,26 @@ class DonGuiFilmWindow(QMainWindow):
     def render_order_detail(self, order):
         self.selected_order = order
         films = order.get("films", [])
-        services = sorted({as_text(film.get("service_name")) for film in films if as_text(film.get("service_name"))})
-        film_types = sorted({as_text(film.get("film_type")) for film in films if as_text(film.get("film_type"))})
+        services = sorted({
+            self.service_lookup.get(as_text(film.get("MaDV")), as_text(film.get("MaDV")))
+            for film in films if as_text(film.get("MaDV"))
+        })
+        film_types = sorted({as_text(film.get("KieuFilm")) for film in films if as_text(film.get("KieuFilm"))})
         extra_names = []
         for film in films:
             for name in self.film_extra_service_names(film):
                 if name and name not in extra_names:
                     extra_names.append(name)
 
-        status = as_text(order.get("status"))
+        status = as_text(order.get("TrangThaiDH"))
         self.set_text("lineEditDichVu", ", ".join(services) or "Không có")
         self.set_text("lineEditLoaiFilm", ", ".join(film_types) or "Không có")
         self.set_text("lineEditSoLuong", str(len(films)))
-        self.set_text("lineEditThanhTien", money(order.get("total")))
+        self.set_text("lineEditThanhTien", money(order.get("TongTien")))
         self.set_text("lineEditDichVuCongThem", ", ".join(extra_names) or "Không có")
         self.set_text("textEditGhiChu", self.build_order_note(order, films))
-        self.set_text("lineEditMaDon", as_text(order.get("id")))
-        self.set_text("lineEditNgayGui", as_text(order.get("created_at")))
+        self.set_text("lineEditMaDon", as_text(order.get("MaDH")))
+        self.set_text("lineEditNgayGui", as_text(order.get("NgayNhan")))
         self.set_text("lineEditLinkAnh", self.customer_visible_image_link_text(order))
         if hasattr(self, "lineEditLinkAnh"):
             self.lineEditLinkAnh.setToolTip(self.customer_visible_image_link_text(order))
@@ -583,14 +657,7 @@ class DonGuiFilmWindow(QMainWindow):
         self.position_order_link_controls()
 
     def order_image_references(self, order):
-        folder_link = sanitize_links(first_present_text(order, (
-            "drive_link",
-            "LinkThuMucHinhAnh",
-            "link_thu_muc_hinh_anh",
-            "image_folder_link",
-            "folder_link",
-            "link_anh",
-        )))
+        folder_link = sanitize_links(as_text(order.get("LinkThuMucHinhAnh")))
         if folder_link:
             return folder_link
 
@@ -598,11 +665,7 @@ class DonGuiFilmWindow(QMainWindow):
         seen = set()
         films = order.get("films", []) if isinstance(order.get("films"), list) else []
         for film in films:
-            film_link = first_present_text(film, (
-                "LinkAnhChiTiet",
-                "image_link",
-                "drive_link",
-            ))
+            film_link = as_text(film.get("LinkAnhChiTiet"))
             for line in sanitize_links(film_link).splitlines():
                 if line and line not in seen:
                     seen.add(line)
@@ -621,7 +684,7 @@ class DonGuiFilmWindow(QMainWindow):
         return links.splitlines()[0].strip() if links else ""
 
     def is_order_paid(self, order):
-        payment_status = first_present_text(order, ("payment_status", "TrangThaiThanhToan"))
+        payment_status = as_text(order.get("TrangThaiThanhToan"))
         return payment_status == "Đã thanh toán"
 
     def customer_openable_image_link(self, order):
@@ -643,16 +706,14 @@ class DonGuiFilmWindow(QMainWindow):
         return link
 
     def build_order_note(self, order, films):
-        customer_note = self.customer_note_text(order)
         image_links = self.order_image_links(order)
         lines = [
-            f"Trạng thái đơn: {as_text(order.get('status'))}",
-            f"Thanh toán: {as_text(order.get('payment_status'))}",
-            f"Hình thức gửi: {as_text(order.get('delivery_type'))}",
-            f"Tạm tính: {money(order.get('subtotal'))}",
-            f"Giảm giá: {money(order.get('discount'))}",
-            f"Tổng thanh toán: {money(order.get('total'))}",
-            f"Ghi chú khách hàng: {customer_note or 'Không có'}",
+            f"Trạng thái đơn: {as_text(order.get('TrangThaiDH'))}",
+            f"Thanh toán: {as_text(order.get('TrangThaiThanhToan'))}",
+            f"Hình thức gửi: {as_text(order.get('HinhThucGuiFilm'))}",
+            f"Tạm tính: {money(order.get('TamTinh'))}",
+            f"Giảm giá: {money(order.get('GiamGia'))}",
+            f"Tổng thanh toán: {money(order.get('TongTien'))}",
         ]
         if image_links:
             lines.append("Link ảnh:")
@@ -660,28 +721,18 @@ class DonGuiFilmWindow(QMainWindow):
 
         for film in films:
             extra_text = ", ".join(self.film_extra_service_names(film)) or "Không"
-            film_links = sanitize_links(first_present_text(film, ("LinkAnhChiTiet", "image_link", "drive_link", "link_anh_chi_tiet")))
+            film_links = sanitize_links(as_text(film.get("LinkAnhChiTiet")))
             lines.append(
-                f"{as_text(film.get('id'))} - {as_text(film.get('film_name'))} - "
-                f"{as_text(film.get('status'))} - DV thêm: {extra_text}"
+                f"{as_text(film.get('MaChiTietFilm'))} - {as_text(film.get('TenFilm'))} - "
+                f"{as_text(film.get('TrangThaiXuLy'))} - DV thêm: {extra_text}"
             )
             if film_links:
                 lines.extend(f"  Link cuộn: {line}" for line in film_links.splitlines())
 
         return "\n".join(lines)
 
-    def customer_note_text(self, order):
-        return first_present_text(order, (
-            "customer_note",
-            "note",
-            "GhiChuKhachHang",
-            "YeuCauKhachHang",
-            "YeuCauRieng",
-            "GhiChu",
-        ))
-
     def is_waiting_order(self, order):
-        return as_text(order.get("status") or order.get("TrangThaiDH")).strip() == "Chờ tiếp nhận"
+        return as_text(order.get("TrangThaiDH")).strip() == "Chờ tiếp nhận"
 
     def set_detail_editable(self, order):
         editable = self.is_waiting_order(order)

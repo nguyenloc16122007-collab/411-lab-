@@ -29,6 +29,7 @@ def find_customer(identifier: str):
             or is_same_identifier(identifier, customer.get("Email"))
         ):
             customer = customer.copy()
+            customer["id"]=customer.get("MaKH")
             customer["role"] = "customer"
             return customer
     return None
@@ -37,6 +38,8 @@ def find_employee(identifier: str):
     staffs = data_store.load_staffs()
     for employee in staffs:
         if is_same_identifier(identifier, employee.get("TenDangNhap")):
+            employee = employee.copy()
+            employee["id"] = data_store.as_text(employee.get("MaNV"))
             if employee.get("ChucVu")=="Quản trị viên":
                 employee["role"]="admin"
             else:

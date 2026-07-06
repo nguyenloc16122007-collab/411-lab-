@@ -70,7 +70,7 @@ def normalize_order_status(text):
         "Ä\x90Ă£ tiáº¿p nháº\xadn": "Đã tiếp nhận",
         "Chá»\x9d trĂ¡ng": "Chờ tráng",
         "ChÆ°a thanh toĂ¡n": "Chưa thanh toán",
-        "Táº¡i lab": "Tại lab",
+        "Táº¡i lab": "Gửi tại lab",
         "TrĂ¡ng scan C-41": "Tráng scan C-41",
         "TrĂ¡ng scan B&W": "Tráng scan B&W",
         "Xá»\xad lĂ½ kháº©n": "Xử lý khẩn",
@@ -95,7 +95,6 @@ def normalize_service_name(text):
 class KhachHangWindow(QMainWindow):
     def __init__(self, current_user: dict | None = None):
         super().__init__()
-
         self.current_user = current_user or {}
         self.current_customer_id = self.current_user.get("id", "")
         self.current_customer_phone = self.current_user.get("phone", "")
@@ -667,7 +666,6 @@ class KhachHangWindow(QMainWindow):
 
     def show_order_history_placeholder(self):
         from DonGuiFilm_window import DonGuiFilmWindow
-
         self.order_history_window = DonGuiFilmWindow(self.current_user)
         open_window_with_geometry(self, self.order_history_window, mode="main", transfer=True)
         self.close()
@@ -982,33 +980,24 @@ class KhachHangWindow(QMainWindow):
         orders_data = self.load_orders()
         orders = orders_data["orders"]
         order_id = self.next_order_id(orders)
-        films = self.build_order_films(orders)
+        films = self.build_order_films(order_id,orders)
 
         order = {
-            "id": order_id,
-            "customer_id": self.current_customer_id,
-            "customer_name": customer_name,
-            "customer_phone": customer_phone,
-            "customer_email": self.field_text("lineEditEmail"),
-            "customer_address": self.field_text("lineEditDiaChi"),
-            "staff_id": "",
-            "staff_name": "",
-            "created_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-            "received_at": "",
-            "completed_at": "",
-            "delivered_at": "",
-            "source": "customer_online",
-            "status": "Chờ tiếp nhận",
-            "payment_status": "Chưa thanh toán",
-            "payment_method": "",
-            "delivery_type": self.selected_delivery_type(),
-            "negative_delivery_type": self.selected_negative_delivery_type(),
-            "voucher": self.selected_voucher["code"] if self.selected_voucher else "",
-            "subtotal": self.current_subtotal,
-            "discount": self.current_discount,
-            "total": self.current_total,
-            "drive_link": "",
-            "note": self.note_text(),
+            "MaDH": order_id,
+            "MaKH": self.current_customer_id,
+            "MaNV": "",
+            "HinhThucGuiFilm": self.selected_delivery_type(),
+            "NgayNhan": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+            "NgayHoanThanh": "",
+            "NgayBanGiao": "",
+            "MaVoucher": self.selected_voucher["code"] if self.selected_voucher else "",
+            "TamTinh": self.current_subtotal,
+            "GiamGia": self.current_discount,
+            "TongTien": self.current_total,
+            "TrangThaiThanhToan": "Chưa thanh toán",
+            "HinhThucThanhToan": "",
+            "LinkThuMucHinhAnh": "",
+            "TrangThaiDH": "Chờ tiếp nhận",
             "films": films,
         }
 
@@ -1037,12 +1026,12 @@ class KhachHangWindow(QMainWindow):
 
     def selected_delivery_type(self):
         if hasattr(self, "radioButtonMangDenLab") and self.radioButtonMangDenLab.isChecked():
-            return "Tại lab"
+            return "Gửi tại lab"
         if hasattr(self, "radioButtonNoiThanh") and self.radioButtonNoiThanh.isChecked():
-            return "Nội thành"
+            return "Gửi qua ship"
         if hasattr(self, "radioButtonTinhThanhKhac") and self.radioButtonTinhThanhKhac.isChecked():
-            return "Tỉnh/thành khác"
-        return "Tại lab"
+            return "Gửi qua ship"
+        return "Gửi tại lab"
 
     def selected_negative_delivery_type(self):
         if not self.receive_negative():
@@ -1060,10 +1049,10 @@ class KhachHangWindow(QMainWindow):
             return self.radioButtonCo.isChecked()
         return False
 
-    def build_order_films(self, orders):
+    def build_order_films(self, order_id,orders):
         existing_films = [film for order in orders for film in order.get("films", []) if isinstance(film, dict)]
-        first_film_number = self.next_number(existing_films, "id", "CTF")
-        first_barcode_number = self.next_number(existing_films, "barcode", "ROLL")
+        first_film_number = self.next_number(existing_films, "MaChiTietFilm", "CTF")
+        first_barcode_number = self.next_number(existing_films, "MaVachRoll", "ROLL")
         raw_films = []
 
         for roll in self.film_rolls:
@@ -1075,12 +1064,11 @@ class KhachHangWindow(QMainWindow):
 
             for _ in range(self.roll_quantity(roll)):
                 raw_films.append({
-                    "film_name": self.roll_film_name(roll),
-                    "film_type": service.get("film_type", ""),
-                    "service_id": service["id"],
-                    "service_name": service["name"],
-                    "extra_service_ids": [item["id"] for item in extras],
-                    "extra_service_names": [item["name"] for item in extras],
+                    "TenFilm": self.roll_film_name(roll),
+                    "KieuFilm": service.get("film_type", ""),
+                    "MaDV": service["id"],
+                    "MaDVCTs": [item["id"] for item in extras],
+                    "TenDVCTs": [item["name"] for item in extras],
                     "raw_price": unit_price,
                 })
 
@@ -1088,19 +1076,19 @@ class KhachHangWindow(QMainWindow):
         films = []
         for index, raw_film in enumerate(raw_films):
             films.append({
-                "id": f"CTF{first_film_number + index:03d}",
-                "barcode": f"ROLL{first_barcode_number + index:03d}",
-                "film_name": raw_film["film_name"],
-                "film_type": raw_film["film_type"],
-                "service_id": raw_film["service_id"],
-                "service_name": raw_film["service_name"],
-                "extra_service_ids": raw_film["extra_service_ids"],
-                "extra_service_names": raw_film["extra_service_names"],
-                "receive_negative": self.receive_negative(),
-                "status": "Chờ tráng",
-                "drive_link": "",
-                "note": self.note_text(),
-                "price": prices[index],
+                "MaChiTietFilm": f"CTF{first_film_number + index:03d}",
+                "MaDH":order_id,
+                "MaDV": raw_film["MaDV"],
+                "TenFilm": raw_film["TenFilm"],
+                "KieuFilm": raw_film["KieuFilm"],
+                "MaVachRoll": f"ROLL{first_barcode_number + index:03d}",
+                "PhuThu":0,
+                "ThanhTien": prices[index],
+                "TrangThaiXuLy": "Chờ tráng",
+                "LinkAnhChiTiet":None,
+                "NhanAmBan": 1 if self.receive_negative() else 0,
+                "MaDVCTs": raw_film["MaDVCTs"],
+                "TenDVCTs": raw_film["TenDVCTs"],
             })
 
         return films
@@ -1119,15 +1107,15 @@ class KhachHangWindow(QMainWindow):
         return [max(0, price - discounts[index]) for index, price in enumerate(raw_prices)]
 
     def next_order_id(self, orders):
-        return f"DH{self.next_number(orders, 'id', 'DH'):03d}"
+        return f"DH{self.next_number(orders, 'MaDH', 'DH'):03d}"
 
     def next_film_id(self, orders):
         films = [film for order in orders for film in order.get("films", []) if isinstance(film, dict)]
-        return f"CTF{self.next_number(films, 'id', 'CTF'):03d}"
+        return f"CTF{self.next_number(films, 'MaChiTietFilm', 'CTF'):03d}"
 
     def next_barcode(self, orders):
         films = [film for order in orders for film in order.get("films", []) if isinstance(film, dict)]
-        return f"ROLL{self.next_number(films, 'barcode', 'ROLL'):03d}"
+        return f"ROLL{self.next_number(films, 'MaVachRoll', 'ROLL'):03d}"
 
     def next_number(self, items, field_name, prefix):
         max_number = 0
