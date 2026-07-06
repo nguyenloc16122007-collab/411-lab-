@@ -23,10 +23,9 @@ def read_json(path: Path, default):
 
 
 def write_json(path: Path, data):
-    path.parent.mkdir(exist_ok=True)
+    path.parent.mkdir(parents=True,exist_ok=True)
     with path.open("w", encoding="utf-8") as file:
         json.dump(data, file, ensure_ascii=False, indent=4)
-
 
 def as_text(value, default=""):
     if value is None:
@@ -49,14 +48,6 @@ def as_list(value):
     if isinstance(value, tuple):
         return list(value)
     return [item.strip() for item in str(value).split(",") if item.strip()]
-
-def first_list_value(item, keys):
-    for key in keys:
-        values = as_list(item.get(key))
-        if values:
-            return values
-    return []
-
 
 def date_to_datetime(value):
     text = as_text(value)
@@ -223,122 +214,20 @@ def add_customer(customer):
     save_customers(customers)
     return customer_to_account(raw_customer)
 
-
-def build_lookup(items, key):
-    return {as_text(item.get(key)): item for item in items}
-
-
-def normalize_order_status(status):
-    status_map = {
-        "Chờ lab tiếp nhận": "Chờ tiếp nhận",
-        "Chờ bàn giao": "Đã hoàn thành",
-        "Đã tiếp nhận": "Đang xử lý",
-        "Đã giao ảnh": "Đã lưu kho",
-    }
-    return status_map.get(as_text(status), as_text(status))
-
-
 def load_orders():
     raw_orders = read_json(ORDERS_PATH, [])
     raw_films = read_json(FILMS_PATH, [])
-    customers_by_id = build_lookup(load_customers(), "MaKH")
-    staffs_by_id = build_lookup(load_staffs(), "MaNV")
-    services_by_id = build_lookup(read_json(SERVICES_PATH, []), "MaDV")
-    extra_services_by_id = {
-        as_text(service.get("id")): service
-        for service in load_extra_services().get("extra_services", [])
-    }
-
     films_by_order = {}
     for film in raw_films:
         order_id = as_text(film.get("MaDH"))
-        service = services_by_id.get(as_text(film.get("MaDV")), {})
-        extra_service_ids = first_list_value(film, [
-            "extra_service_ids",
-            "sub_service_ids",
-            "extra_services",
-            "sub_services",
-            "service_extras",
-            "MaDVCTs",
-            "MaDVCT",
-            "DichVuCongThemIds",
-        ])
-        extra_service_names = first_list_value(film, [
-            "extra_service_names",
-            "sub_service_names",
-            "TenDVCTs",
-            "TenDVCT",
-            "DichVuCongThemNames",
-        ])
-        if not extra_service_names and extra_service_ids:
-            extra_service_names = [
-                as_text(extra_services_by_id.get(as_text(extra_id), {}).get("name"))
-                for extra_id in extra_service_ids
-            ]
-        films_by_order.setdefault(order_id, []).append({
-            "id": as_text(film.get("MaChiTietFilm")),
-            "barcode": as_text(film.get("MaVachRoll")),
-            "film_name": as_text(film.get("TenFilm")),
-            "film_type": as_text(film.get("KieuFilm")),
-            "service_id": as_text(film.get("MaDV")),
-            "service_name": as_text(service.get("TenDV")) or as_text(film.get("MaDV")),
-            "extra_service_ids": [as_text(extra_id) for extra_id in extra_service_ids if as_text(extra_id)],
-            "extra_service_names": [as_text(name) for name in extra_service_names if as_text(name)],
-            "receive_negative": bool(as_int(film.get("NhanAmBan"))),
-            "status": as_text(film.get("TrangThaiXuLy")),
-            "drive_link": as_text(film.get("LinkAnhChiTiet")),
-            "note": "",
-            "price": as_int(film.get("ThanhTien")),
-            "surcharge": as_int(film.get("PhuThu")),
-        })
+        films_by_order.setdefault(order_id, []).append(dict(film))
 
     orders = []
     for order in raw_orders:
-        customer = customers_by_id.get(as_text(order.get("MaKH")), {})
-        staff_id = as_text(order.get("MaNV"))
-        staff = staffs_by_id.get(staff_id, {})
-        status = normalize_order_status(order.get("TrangThaiDH"))
-        if staff_id and status == "Chờ tiếp nhận":
-            status = "Đang xử lý"
-        source = "customer_online" if status == "Chờ tiếp nhận" and not staff_id else "staff_counter"
-        films = films_by_order.get(as_text(order.get("MaDH")), [])
-        subtotal = as_int(order.get("TamTinh"))
-        discount = as_int(order.get("GiamGia"))
-        total = as_int(order.get("TongTien"))
-        film_total = sum(as_int(film.get("price")) for film in films)
-        if subtotal <= 0:
-            subtotal = film_total if film_total > 0 else total
-        if discount <= 0 and as_text(order.get("MaVoucher")) and subtotal > total:
-            discount = subtotal - total
-
-        orders.append({
-            "id": as_text(order.get("MaDH")),
-            "customer_id": as_text(order.get("MaKH")),
-            "customer_name": as_text(customer.get("HoTen")),
-            "customer_phone": as_text(customer.get("SoDienThoai")),
-            "customer_email": as_text(customer.get("Email")),
-            "customer_address": as_text(customer.get("DiaChi")),
-            "staff_id": staff_id,
-            "staff_name": as_text(staff.get("TenNV")),
-            "created_at": date_to_datetime(order.get("NgayNhan")),
-            "received_at": date_to_datetime(order.get("NgayNhan")) if staff_id else "",
-            "completed_at": date_to_datetime(order.get("NgayHoanThanh")),
-            "delivered_at": date_to_datetime(order.get("NgayBanGiao") or order.get("delivered_at")),
-            "source": source,
-            "status": status,
-            "payment_status": as_text(order.get("TrangThaiThanhToan")),
-            "payment_method": as_text(order.get("HinhThucThanhToan")),
-            "delivery_type": as_text(order.get("HinhThucGuiFilm")),
-            "voucher": as_text(order.get("MaVoucher")),
-            "subtotal": subtotal,
-            "discount": discount,
-            "total": total,
-            "drive_link": as_text(order.get("LinkThuMucHinhAnh")),
-            "note": "",
-            "films": films,
-        })
+        order=dict(order)
+        order["films"]=films_by_order.get(as_text(order.get("MaDH")), [])
+        orders.append(order)
     return {"orders": orders}
-
 
 def save_orders(data):
     orders = data.get("orders", []) if isinstance(data, dict) else []
@@ -346,68 +235,23 @@ def save_orders(data):
     raw_films = []
 
     for order in orders:
-        order_id = as_text(order.get("id"))
-        staff_id = as_text(order.get("staff_id"))
-        status = normalize_order_status(order.get("status"))
-        if staff_id and status == "Chờ tiếp nhận":
-            status = "Đang xử lý"
-        raw_orders.append({
-            "MaDH": order_id,
-            "MaKH": as_text(order.get("customer_id")),
-            "MaNV": staff_id or None,
-            "HinhThucGuiFilm": as_text(order.get("delivery_type")) or "Gửi tại lab",
-            "NgayNhan": datetime_to_storage(order.get("received_at") or order.get("created_at")),
-            "NgayHoanThanh": datetime_to_date(order.get("completed_at")),
-            "NgayBanGiao": datetime_to_storage(order.get("delivered_at")),
-            "MaVoucher": as_text(order.get("voucher")) or None,
-            "TamTinh": as_int(order.get("subtotal")) or sum(as_int(film.get("price")) for film in order.get("films", [])),
-            "GiamGia": as_int(order.get("discount")),
-            "TongTien": as_int(order.get("total")),
-            "TrangThaiThanhToan": as_text(order.get("payment_status")) or "Chưa thanh toán",
-            "HinhThucThanhToan": as_text(order.get("payment_method")) or None,
-            "LinkThuMucHinhAnh": as_text(order.get("drive_link")) or None,
-            "TrangThaiDH": status,
-        })
+        order_id = as_text(order.get("MaDH"))
+        raw_order = {k: v for k, v in order.items() if k != "films"}
+        raw_orders.append(raw_order)
 
         for film in order.get("films", []):
-            extra_service_ids = as_list(
-                film.get("extra_service_ids")
-                or film.get("sub_service_ids")
-                or film.get("extra_services")
-                or film.get("sub_services")
-                or film.get("service_extras")
-            )
-            extra_service_names = as_list(
-                film.get("extra_service_names")
-                or film.get("sub_service_names")
-            )
-            raw_films.append({
-                "MaChiTietFilm": as_text(film.get("id")),
-                "MaDH": order_id,
-                "MaDV": as_text(film.get("service_id")),
-                "TenFilm": as_text(film.get("film_name")),
-                "KieuFilm": as_text(film.get("film_type")),
-                "MaVachRoll": as_text(film.get("barcode")),
-                "PhuThu": as_int(film.get("surcharge")),
-                "ThanhTien": as_int(film.get("price")),
-                "TrangThaiXuLy": as_text(film.get("status")),
-                "LinkAnhChiTiet": as_text(film.get("drive_link")) or None,
-                "NhanAmBan": 1 if film.get("receive_negative") else 0,
-                "MaDVCTs": [as_text(extra_id) for extra_id in extra_service_ids if as_text(extra_id)],
-                "TenDVCTs": [as_text(name) for name in extra_service_names if as_text(name)],
-            })
+            raw_film = dict(film)
+            raw_film["MaDH"] = order_id
+            raw_films.append(raw_film)
 
     write_json(ORDERS_PATH, raw_orders)
     write_json(FILMS_PATH, raw_films)
 
-
 def generate_order_id():
     return next_id("DH", [order.get("MaDH") for order in read_json(ORDERS_PATH, [])])
 
-
 def generate_film_id():
     return next_id("CTF", [film.get("MaChiTietFilm") for film in read_json(FILMS_PATH, [])])
-
 
 def generate_barcode():
     return next_id("ROLL", [film.get("MaVachRoll") for film in read_json(FILMS_PATH, [])], width=6)
