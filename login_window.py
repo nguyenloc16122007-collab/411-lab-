@@ -23,6 +23,8 @@ def is_same_identifier(input_value: str, account_value) -> bool:
 
 def find_customer(identifier: str):
     customers = data_store.load_customers()
+    if not isinstance(customers, list):
+        return None
     for customer in customers:
         if (
             is_same_identifier(identifier, customer.get("SoDienThoai"))
@@ -31,6 +33,8 @@ def find_customer(identifier: str):
             customer = customer.copy()
             customer["id"]=customer.get("MaKH")
             customer["role"] = "customer"
+            if "MatKhau" not in customer:
+                customer["MatKhau"] = customer.get("password", "")
             return customer
     return None
 

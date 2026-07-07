@@ -7,7 +7,7 @@
     <x>0</x>
     <y>0</y>
     <width>1280</width>
-    <height>800</height>
+    <height>869</height>
    </rect>
   </property>
   <property name="minimumSize">
@@ -46,9 +46,9 @@
      <property name="geometry">
       <rect>
        <x>0</x>
-       <y>0</y>
-       <width>1260</width>
-       <height>2022</height>
+       <y>-989</y>
+       <width>1267</width>
+       <height>2012</height>
       </rect>
      </property>
      <layout class="QVBoxLayout" name="verticalLayout">
@@ -102,77 +102,6 @@ color: #B45C12;</string>
          <property name="alignment">
           <set>Qt::AlignCenter</set>
          </property>
-        </widget>
-        <widget class="QGroupBox" name="groupBox_5">
-         <property name="geometry">
-          <rect>
-           <x>340</x>
-           <y>1600</y>
-           <width>801</width>
-           <height>111</height>
-          </rect>
-         </property>
-         <property name="styleSheet">
-          <string notr="true">font: 12pt &quot;Times New Roman&quot;;
-background-color: rgb(255, 255, 255);
-border: 2px solid #D8CCB8;
-    border-radius: 15px;</string>
-         </property>
-         <property name="title">
-          <string/>
-         </property>
-         <widget class="QLabel" name="label_11">
-          <property name="geometry">
-           <rect>
-            <x>20</x>
-            <y>40</y>
-            <width>541</width>
-            <height>21</height>
-           </rect>
-          </property>
-          <property name="styleSheet">
-           <string notr="true">font: 12pt &quot;Times New Roman&quot;;
-border: none ;</string>
-          </property>
-          <property name="text">
-           <string>- Điền đầy đủ thông tin về loại film và dịch vụ bạn muốn</string>
-          </property>
-         </widget>
-         <widget class="QLabel" name="label_12">
-          <property name="geometry">
-           <rect>
-            <x>20</x>
-            <y>60</y>
-            <width>321</width>
-            <height>31</height>
-           </rect>
-          </property>
-          <property name="styleSheet">
-           <string notr="true">font: 12pt &quot;Times New Roman&quot;;
-border: none ;</string>
-          </property>
-          <property name="text">
-           <string>- Số lượng cuộn film bạn muốn gửi </string>
-          </property>
-         </widget>
-         <widget class="QLabel" name="label_19">
-          <property name="geometry">
-           <rect>
-            <x>20</x>
-            <y>10</y>
-            <width>251</width>
-            <height>31</height>
-           </rect>
-          </property>
-          <property name="styleSheet">
-           <string notr="true">color: rgb(170, 0, 0);
-font: 75 12pt &quot;Times New Roman&quot;;
-border: none ;</string>
-          </property>
-          <property name="text">
-           <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:600;&quot;&gt;HƯỚNG DẪN GỬI FILM&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
-          </property>
-         </widget>
         </widget>
         <widget class="QGroupBox" name="groupBox_6">
          <property name="geometry">
@@ -513,7 +442,7 @@ font-weight: bold;
            <x>50</x>
            <y>220</y>
            <width>780</width>
-           <height>1361</height>
+           <height>1221</height>
           </rect>
          </property>
          <property name="styleSheet">
@@ -616,8 +545,8 @@ border-radius: 12px;</string>
            </property>
            <property name="font">
             <font>
-             <family>Times New Roman</family>
-             <pointsize>12</pointsize>
+             <family>Segoe UI</family>
+             <pointsize>11</pointsize>
              <weight>50</weight>
              <italic>false</italic>
              <bold>false</bold>
@@ -704,38 +633,6 @@ font: 10pt &quot;Times New Roman&quot;;
            </property>
           </widget>
          </widget>
-         <widget class="QGroupBox" name="groupBoxGhichu">
-          <property name="geometry">
-           <rect>
-            <x>20</x>
-            <y>1210</y>
-            <width>751</width>
-            <height>141</height>
-           </rect>
-          </property>
-          <property name="styleSheet">
-           <string notr="true"> border: none;</string>
-          </property>
-          <property name="title">
-           <string>Ghi chú (tùy chọn)</string>
-          </property>
-          <widget class="QTextEdit" name="textEditGhiChu">
-           <property name="geometry">
-            <rect>
-             <x>0</x>
-             <y>30</y>
-             <width>751</width>
-             <height>101</height>
-            </rect>
-           </property>
-           <property name="styleSheet">
-            <string notr="true">  border: 2px solid #BDBDBD;
-    border-radius: 8px;
-    padding: 6px 10px;;
-	background-color:#F0EDE5</string>
-           </property>
-          </widget>
-         </widget>
          <widget class="QLabel" name="label_18">
           <property name="geometry">
            <rect>
@@ -776,8 +673,8 @@ font: 75 12pt &quot;Times New Roman&quot;;</string>
             <rect>
              <x>0</x>
              <y>0</y>
-             <width>726</width>
-             <height>479</height>
+             <width>736</width>
+             <height>466</height>
             </rect>
            </property>
            <layout class="QVBoxLayout" name="verticalLayout_2">
@@ -800,11 +697,11 @@ font: 75 12pt &quot;Times New Roman&quot;;</string>
                </property>
                <property name="font">
                 <font>
-                 <family>Times New Roman</family>
-                 <pointsize>12</pointsize>
-                 <weight>50</weight>
+                 <family>Segoe UI</family>
+                 <pointsize>11</pointsize>
+                 <weight>75</weight>
                  <italic>false</italic>
-                 <bold>false</bold>
+                 <bold>true</bold>
                 </font>
                </property>
                <property name="styleSheet">
@@ -1142,8 +1039,8 @@ QPushButton: hover{
            </property>
            <property name="font">
             <font>
-             <family>Times New Roman</family>
-             <pointsize>12</pointsize>
+             <family>Segoe UI</family>
+             <pointsize>11</pointsize>
              <weight>75</weight>
              <italic>false</italic>
              <bold>true</bold>
@@ -1303,8 +1200,8 @@ QPushButton: hover{
            </property>
            <property name="font">
             <font>
-             <family>Times New Roman</family>
-             <pointsize>12</pointsize>
+             <family>Segoe UI</family>
+             <pointsize>11</pointsize>
              <weight>75</weight>
              <italic>false</italic>
              <bold>true</bold>
@@ -1557,8 +1454,8 @@ QToolButton:hover{
     <rect>
      <x>0</x>
      <y>0</y>
-     <width>1919</width>
-     <height>26</height>
+     <width>1280</width>
+     <height>18</height>
     </rect>
    </property>
   </widget>
