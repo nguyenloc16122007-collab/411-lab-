@@ -89,6 +89,7 @@ class DonGuiFilmWindow(QMainWindow):
         self.load_customer_orders()
         self.apply_responsive_layout()
         QTimer.singleShot(0, self.apply_responsive_layout)
+        self.lock_all_fields()
 
     def setup_window(self):
         self.setWindowTitle("411+ Lab - Đơn gửi film của tôi")
@@ -320,19 +321,24 @@ class DonGuiFilmWindow(QMainWindow):
             self.textEditGhiChu.setMinimumHeight(96)
 
     def apply_responsive_layout(self):
+        """Áp dụng layout responsive cho cửa sổ - HỖ TRỢ FULL SCREEN"""
         viewport_w = self.scrollArea.viewport().width() if hasattr(self, "scrollArea") else self.width()
-        window_w = max(980, viewport_w)
-        window_h = max(760, self.height())
-        header_h = 74
-        content_w = min(1180, max(980, window_w - 120))
-        left = max(40, (window_w - content_w) // 2)
+        viewport_h = self.scrollArea.viewport().height() if hasattr(self, "scrollArea") else self.height()
 
+        window_w = max(980, viewport_w)
+        window_h = max(760, viewport_h)
+        header_h = 74
+        content_w = window_w - 40  # TRỪ MARGIN
+        left = 20
+
+        # SET SCROLL AREA - FULL WIDTH & HEIGHT
         if hasattr(self, "scrollArea"):
             self.scrollArea.setGeometry(self.centralwidget.rect())
             self.scrollArea.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
             self.scrollArea.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
 
-        content_height = max(1180, window_h)
+        # SET WIDGET CONTAINER - FILL FULL WIDTH
+        content_height = max(900, window_h - 50)
         if hasattr(self, "scrollAreaWidgetContents"):
             self.scrollAreaWidgetContents.resize(window_w, content_height)
             self.scrollAreaWidgetContents.setMinimumWidth(window_w)
@@ -341,29 +347,191 @@ class DonGuiFilmWindow(QMainWindow):
             self.widget.setGeometry(0, 0, window_w, content_height)
             self.widget.setMinimumWidth(window_w)
 
+        # HEADER - FULL WIDTH
         if hasattr(self, "widget_2"):
             self.widget_2.setGeometry(0, 0, window_w, header_h)
+            self.widget_2.setMinimumWidth(window_w)
 
+        # POSITION HEADER ACTIONS
         self.position_header_actions()
 
+        # TITLE - CĂN GIỮA
+        title_y = 96
         if hasattr(self, "label"):
-            self.label.setGeometry(left + (content_w - 470) // 2, 96, 470, 60)
-        if hasattr(self, "label_2"):
-            self.label_2.setGeometry(left + (content_w - 420) // 2, 145, 420, 36)
-        if hasattr(self, "groupBox"):
-            self.groupBox.setGeometry(left + 150, 190, content_w - 300, 151)
+            title_w = min(500, content_w - 60)
+            self.label.setGeometry((window_w - title_w) // 2, title_y, title_w, 50)
+            self.label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            self.label.setWordWrap(True)
 
-        list_w = 330
-        gap = 30
-        detail_w = content_w - list_w - gap
-        body_h = max(700, min(820, window_h - 410))
+        # SUBTITLE
+        subtitle_y = title_y + 55
+        if hasattr(self, "label_2"):
+            subtitle_w = min(450, content_w - 60)
+            self.label_2.setGeometry((window_w - subtitle_w) // 2, subtitle_y, subtitle_w, 30)
+            self.label_2.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            self.label_2.setWordWrap(True)
+
+        # GROUP BOX (STATS CARDS)
+        stats_y = subtitle_y + 45
+        stats_h = 130
+        if hasattr(self, "groupBox"):
+            stats_w = min(content_w - 60, 900)
+            self.groupBox.setGeometry((window_w - stats_w) // 2, stats_y, stats_w, stats_h)
+
+        # DANH SÁCH ĐƠN (BÊN TRÁI) + CHI TIẾT (BÊN PHẢI)
+        list_w = min(350, content_w // 3)
+        detail_w = content_w - list_w - 40
+        body_y = stats_y + stats_h + 30
+        body_h = max(550, window_h - body_y - 40)
+
         if hasattr(self, "widgetDanhSachDon"):
-            self.widgetDanhSachDon.setGeometry(left, 360, list_w, body_h)
+            self.widgetDanhSachDon.setGeometry(left, body_y, list_w, body_h)
+            self.widgetDanhSachDon.setMinimumWidth(250)
+
+        # LIST WIDGET
         if hasattr(self, "listWidgetDanhSachDon"):
-            self.listWidgetDanhSachDon.setGeometry(10, 100, list_w - 20, max(420, body_h - 120))
+            self.listWidgetDanhSachDon.setGeometry(10, 90, list_w - 20, max(350, body_h - 110))
+            self.listWidgetDanhSachDon.setMinimumWidth(list_w - 20)
+
+        # CHI TIẾT ĐƠN (BÊN PHẢI)
         if hasattr(self, "widgetChiTietDonHang"):
-            self.widgetChiTietDonHang.setGeometry(left + list_w + gap, 360, detail_w, body_h)
+            self.widgetChiTietDonHang.setGeometry(left + list_w + 20, body_y, detail_w, body_h)
+            self.widgetChiTietDonHang.setMinimumWidth(max(400, detail_w))
+
+        # POSITION DETAIL CONTROLS
         self.position_order_link_controls()
+
+    def position_order_link_controls(self):
+        """Định vị các control trong phần chi tiết đơn hàng - TỐI ƯU CHO FULL SCREEN"""
+        if not hasattr(self, "widgetChiTietDonHang"):
+            return
+
+        detail_width = max(480, self.widgetChiTietDonHang.width() - 20)
+        detail_height = max(500, self.widgetChiTietDonHang.height() - 20)
+        content_w = detail_width - 40
+        margin = 20
+        row_h = 34
+        row_gap = 8
+
+        # === HÀNG 1: MÃ ĐƠN + NGÀY GỬI ===
+        top_y = 50
+
+        # Mã đơn
+        if hasattr(self, "label_18"):
+            self.label_18.setGeometry(margin, top_y, 65, row_h)
+            self.label_18.raise_()
+        if hasattr(self, "lineEditMaDon"):
+            self.lineEditMaDon.setGeometry(margin + 70, top_y, 150, row_h)
+            self.lineEditMaDon.raise_()
+
+        # Ngày gửi
+        if hasattr(self, "label_17"):
+            self.label_17.setGeometry(margin + 235, top_y, 65, row_h)
+            self.label_17.raise_()
+        if hasattr(self, "lineEditNgayGui"):
+            ngay_w = detail_width - margin - 235 - 65 - 10
+            self.lineEditNgayGui.setGeometry(margin + 305, top_y, max(120, ngay_w), row_h)
+            self.lineEditNgayGui.raise_()
+
+        # ẨN LABEL TRẠNG THÁI CŨ
+        if hasattr(self, "label_6"):
+            self.label_6.setVisible(False)
+
+        # === PROGRESS STAGE (3 BƯỚC) ===
+        stage_y = top_y + row_h + 20
+        circle_size = 32
+        stage_w = 100
+
+        labels = ["label_20", "label_23", "label_24"]
+        circle_names = ["labelDaTaoDon", "labelDaNhan", "labelDaHoanThanh"]
+        stage_texts = ["Đã tạo đơn", "Đã nhận", "Hoàn thành"]
+
+        total_stage_width = 3 * (circle_size + 50) - 50
+        start_x = (content_w - total_stage_width) // 2
+
+        for i, (label_name, circle_name, text) in enumerate(zip(labels, circle_names, stage_texts)):
+            x = start_x + i * (circle_size + 50)
+
+            # Circle
+            if hasattr(self, circle_name):
+                circle = getattr(self, circle_name)
+                circle.setGeometry(x, stage_y, circle_size, circle_size)
+                circle.setAlignment(Qt.AlignmentFlag.AlignCenter)
+                circle.raise_()
+
+            # Label text dưới circle
+            if hasattr(self, label_name):
+                label = getattr(self, label_name)
+                label.setGeometry(x - (stage_w - circle_size) // 2, stage_y + circle_size + 5, stage_w, 22)
+                label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+                label.setText(text)
+                label.raise_()
+
+        # Lines between circles
+        line_y = stage_y + circle_size // 2 - 1
+        for i in range(2):
+            line_name = ["line_2", "line_3"][i]
+            if hasattr(self, line_name):
+                line = getattr(self, line_name)
+                x1 = start_x + i * (circle_size + 50) + circle_size
+                x2 = start_x + (i + 1) * (circle_size + 50)
+                line.setGeometry(x1 + 4, line_y, x2 - x1 - 8, 3)
+                line.raise_()
+
+        # === THÔNG TIN DỊCH VỤ ===
+        detail_y = stage_y + circle_size + 42
+
+        detail_fields = [
+            ("label_30", "lineEditDichVu", "Dịch vụ:"),
+            ("label_15", "lineEditLoaiFilm", "Loại film:"),
+            ("label_16", "lineEditSoLuong", "Số cuộn:"),
+            ("label_9", "lineEditThanhTien", "Thành tiền:"),
+            ("label_21", "lineEditDichVuCongThem", "DV cộng thêm:"),
+        ]
+
+        for label_name, field_name, label_text in detail_fields:
+            if hasattr(self, label_name):
+                label = getattr(self, label_name)
+                label.setGeometry(margin, detail_y, 100, row_h)
+                label.setText(label_text)
+                label.raise_()
+
+            if hasattr(self, field_name):
+                field = getattr(self, field_name)
+                field.setGeometry(margin + 105, detail_y, content_w - 120, row_h)
+                field.raise_()
+
+            detail_y += row_h + row_gap
+
+        # === SEPARATOR LINE ===
+        sep_y = detail_y + 12
+        if hasattr(self, "line_4"):
+            self.line_4.setGeometry(margin, sep_y, content_w, 2)
+            self.line_4.raise_()
+
+        # === LINK ẢNH ===
+        link_y = sep_y + 18
+        if hasattr(self, "label_22"):
+            self.label_22.setGeometry(margin, link_y, 100, 25)
+            self.label_22.setText("Link ảnh:")
+            self.label_22.raise_()
+
+        button_w = 100
+        link_w = content_w - button_w - 15
+        link_y += 28
+
+        if hasattr(self, "lineEditLinkAnh"):
+            self.lineEditLinkAnh.setGeometry(margin, link_y, link_w, row_h)
+            self.lineEditLinkAnh.raise_()
+
+        if hasattr(self, "pushButtonTaiAnhXuong"):
+            self.pushButtonTaiAnhXuong.setGeometry(margin + link_w + 10, link_y, button_w, row_h)
+            self.pushButtonTaiAnhXuong.raise_()
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self.apply_responsive_layout()
+        self.position_header_actions()
 
     def position_order_link_controls(self):
         if not hasattr(self, "widgetChiTietDonHang"):
@@ -653,11 +821,10 @@ class DonGuiFilmWindow(QMainWindow):
         if hasattr(self, "pushButtonTaiAnhXuong"):
             self.pushButtonTaiAnhXuong.setEnabled(bool(self.customer_openable_image_link(order)))
         self.update_progress_labels(status)
-        self.set_detail_editable(order)
-        self.position_order_link_controls()
 
     def order_image_references(self, order):
-        folder_link = sanitize_links(as_text(order.get("LinkThuMucHinhAnh")))
+        # KIỂM TRA LINK TỪ ĐƠN HÀNG TRƯỚC
+        folder_link = sanitize_links(as_text(order.get("LinkThuMucHinhAnh") or order.get("drive_link")))
         if folder_link:
             return folder_link
 
@@ -665,7 +832,9 @@ class DonGuiFilmWindow(QMainWindow):
         seen = set()
         films = order.get("films", []) if isinstance(order.get("films"), list) else []
         for film in films:
-            film_link = as_text(film.get("LinkAnhChiTiet"))
+            if not isinstance(film, dict):
+                continue
+            film_link = as_text(film.get("LinkAnhChiTiet") or film.get("drive_link"))
             for line in sanitize_links(film_link).splitlines():
                 if line and line not in seen:
                     seen.add(line)
@@ -696,6 +865,12 @@ class DonGuiFilmWindow(QMainWindow):
         if not self.is_order_paid(order):
             return "Vui lòng thanh toán để nhận link ảnh."
 
+        # LẤY LINK TỪ ĐƠN HÀNG
+        order_link = as_text(order.get("LinkThuMucHinhAnh") or order.get("drive_link")).strip()
+        if order_link and is_web_url(order_link):
+            return order_link
+
+        # LẤY LINK TỪ FILMS
         references = self.order_image_references(order)
         if not references:
             return "Đơn đã thanh toán, đang chờ cập nhật link ảnh."
@@ -845,6 +1020,51 @@ class DonGuiFilmWindow(QMainWindow):
         super().resizeEvent(event)
         self.apply_responsive_layout()
 
+    def lock_all_fields(self):
+        """Khóa tất cả các trường nhập liệu - chỉ cho phép xem"""
+        # DANH SÁCH CÁC LINE EDIT CẦN KHÓA
+        readonly_fields = [
+            "lineEditDichVu",
+            "lineEditLoaiFilm",
+            "lineEditSoLuong",
+            "lineEditThanhTien",
+            "lineEditDichVuCongThem",
+            "lineEditMaDon",
+            "lineEditNgayGui",
+            "lineEditLinkAnh",
+        ]
+
+        for field_name in readonly_fields:
+            widget = getattr(self, field_name, None)
+            if widget is not None:
+                widget.setReadOnly(True)
+                # THAY ĐỔI STYLE CHO ĐỒNG BỘ
+                widget.setStyleSheet("""
+                    QLineEdit {
+                        background-color: #F5F0EB;
+                        color: #1F1A17;
+                        border: 1px solid #DED4C8;
+                        border-radius: 8px;
+                        padding: 7px 10px;
+                        font-family: "Segoe UI";
+                        font-size: 10pt;
+                    }
+                """)
+
+        # KHÓA TEXT EDIT GHI CHÚ
+        if hasattr(self, "textEditGhiChu"):
+            self.textEditGhiChu.setReadOnly(True)
+            self.textEditGhiChu.setStyleSheet("""
+                QTextEdit {
+                    background-color: #F5F0EB;
+                    color: #1F1A17;
+                    border: 1px solid #DED4C8;
+                    border-radius: 8px;
+                    padding: 7px 10px;
+                    font-family: "Segoe UI";
+                    font-size: 10pt;
+                }
+            """)
 
 if __name__ == "__main__":
     app = QApplication(sys.argv)

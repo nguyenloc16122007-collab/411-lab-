@@ -52,7 +52,10 @@ def load_customers():
 def save_customers(customers):
     write_json(CUSTOMERS_PATH, customers)
     if customers and isinstance(customers, list):
-        sql_sync.sync_new_customer(customers[-1])
+        try:
+            sql_sync.sync_new_customer(customers[-1])
+        except Exception as e:
+            print(f"⚠️ [SQL SYNC ERROR] Lỗi đồng bộ Khách hàng: {e}")
 
 def load_staffs():
     return read_json(STAFFS_PATH, [])
@@ -60,15 +63,28 @@ def load_staffs():
 def save_staffs(staffs):
     write_json(STAFFS_PATH, staffs)
     if staffs and isinstance(staffs, list):
-        sql_sync.sync_new_staff(staffs[-1])
+        try:
+            sql_sync.sync_new_staff(staffs[-1])
+        except Exception as e:
+            print(f"⚠️ [SQL SYNC ERROR] Lỗi đồng bộ Nhân Viên: {e}")
 
 def load_services():
-    return read_json(SERVICES_PATH, [])
+    data = read_json(SERVICES_PATH, [])
+    if isinstance(data, list):
+        return {"services": data}
+    return data
 
 def save_services(services):
-    write_json(SERVICES_PATH, services)
-    if services and isinstance(services, list):
-        sql_sync.sync_new_service(services[-1])
+    if isinstance(services, dict):
+        services_list = services.get("services", [])
+    else:
+        services_list = services
+
+    write_json(SERVICES_PATH, services_list)
+    try:
+        sql_sync.sync_new_service(services_list[-1] if services_list else {})
+    except Exception as e:
+        print(f"⚠️ [SQL SYNC ERROR] Lỗi đồng bộ Dịch vụ: {e}")
 
 def load_extra_services():
     return read_json(EXTRA_SERVICES_PATH, [])
@@ -76,7 +92,10 @@ def load_extra_services():
 def save_extra_services(extra_services):
     write_json(EXTRA_SERVICES_PATH, extra_services)
     if extra_services and isinstance(extra_services, list):
-        sql_sync.sync_new_extra_service(extra_services[-1])
+        try:
+            sql_sync.sync_new_extra_service(extra_services[-1])
+        except Exception as e:
+            print(f"⚠️ [SQL SYNC ERROR] Lỗi đồng bộ Dịch vụ cộng thêm: {e}")
 
 def load_sub_services():
     return load_extra_services()
@@ -109,10 +128,10 @@ def add_customer(customer):
     customer_id = as_text(customer.get("MaKH")) or next_id("KH", [item.get("MaKH") for item in customers])
     raw_customer = {
         "MaKH": customer_id,
-        "HoTen": as_text(customer.get("name")),
+        "HoTen": as_text(customer.get("HoTen") or customer.get("name")),
         "SoDienThoai": as_text(customer.get("SoDienThoai") or customer.get("phone")),
         "Email": as_text(customer.get("Email") or customer.get("email")),
-        "DiaChi": as_text(customer.get("DiaChi") or customer.get("address")),
+        "DiaChi": as_text(customer.get("DiaChi") or customer.get("address") or ""),  # <-- THÊM
         "MatKhau": as_text(customer.get("MatKhau") or customer.get("password")),
     }
     customers.append(raw_customer)
@@ -153,6 +172,8 @@ def save_orders(data):
     raw_orders = []
     raw_films = []
 
+    extra_service_records = []
+
     for order in orders:
         if isinstance(order, dict):
             order_copy = {k: v for k, v in order.items() if k != "films"}
@@ -161,10 +182,20 @@ def save_orders(data):
             if isinstance(film, dict):
                 film_copy = dict(film)
                 raw_films.append(film_copy)
+                extra_ids = film_copy.get("MaDVCTs", [])
+                for extra_id in extra_ids:
+                    if extra_id:
+                        extra_service_records.append({
+                            "MaChiTietFilm": film_copy.get("MaChiTietFilm"),
+                            "MaDVCT": extra_id
+                        })
 
     write_json(ORDERS_PATH, raw_orders)
     write_json(FILMS_PATH, raw_films)
-    sql_sync.sync_orders_and_films(raw_orders, raw_films)
+    try:
+        sql_sync.sync_orders_and_films(raw_orders, raw_films)
+    except Exception as e:
+        print(f"⚠️ [SQL SYNC ERROR] Lỗi đồng bộ Đơn Hàng/Film: {e}")
 
 def generate_order_id():
     orders = read_json(ORDERS_PATH, [])

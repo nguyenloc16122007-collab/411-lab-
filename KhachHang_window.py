@@ -113,7 +113,7 @@ class KhachHangWindow(QMainWindow):
         self.setup_window_size()
         self.setup_scroll_area()
         self.load_reference_data()
-        self.setup_customer_form()
+        self.setup_customer_form()  # <-- TỰ ĐỘNG FILL
         self.setup_radio_groups()
         self.setup_film_roll_controls()
         self.setup_form_defaults()
@@ -157,7 +157,7 @@ class KhachHangWindow(QMainWindow):
             self.lblCustomerHeaderName.setText(greeting)
             self.lblCustomerHeaderName.setToolTip(greeting)
 
-        self.apply_responsive_header()
+        self.apply_responsive_ui()
 
     def ensure_customer_name_label(self):
         if hasattr(self, "lblCustomerHeaderName"):
@@ -181,42 +181,7 @@ class KhachHangWindow(QMainWindow):
         self.lblCustomerHeaderName.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
     def position_header_actions(self):
-        self.apply_responsive_header()
-
-    def apply_responsive_header(self):
-        available_width = max(1100, self.width())
-        header_height = 76
-        button_y = 17
-        gap = 24 if available_width < 1180 else 32
-
-        header = self.toolButtonGuiFilm.parent() if hasattr(self, "toolButtonGuiFilm") else getattr(self, "widget_2", None)
-        if header is not None:
-            header.setGeometry(0, 0, available_width, header_height)
-            header.setStyleSheet("background-color: #4A3329;")
-
-        is_logged_in = bool(getattr(self, "lblCustomerHeaderName", None) and self.lblCustomerHeaderName.isVisible())
-        name_width = min(270, max(220, available_width // 5)) if is_logged_in else 0
-        auth_width = 118
-        group_width = 122 + gap + 132 + gap + (name_width + gap if is_logged_in else 0) + auth_width
-        left = max(24, (available_width - group_width) // 2)
-
-        if hasattr(self, "toolButtonGuiFilm"):
-            self.toolButtonGuiFilm.setGeometry(left, button_y, 122, 41)
-        left += 122 + gap
-
-        if hasattr(self, "toolButtonDonGuiFilm"):
-            self.toolButtonDonGuiFilm.setGeometry(left, button_y, 132, 41)
-        left += 132 + gap
-
-        if is_logged_in and hasattr(self, "lblCustomerHeaderName"):
-            self.lblCustomerHeaderName.setGeometry(left, button_y, name_width, 41)
-            left += name_width + gap
-
-        if is_logged_in:
-            if hasattr(self, "pushButtonDangXuat"):
-                self.pushButtonDangXuat.setGeometry(left, button_y, auth_width, 41)
-        elif hasattr(self, "pushButtonDangNhap"):
-            self.pushButtonDangNhap.setGeometry(left, button_y, auth_width, 41)
+        self.apply_responsive_ui()
 
     def apply_responsive_content_layout(self):
         viewport_width = self.scrollArea.viewport().width() if hasattr(self, "scrollArea") else self.width()
@@ -250,13 +215,23 @@ class KhachHangWindow(QMainWindow):
         if hasattr(self, "groupBox_5"):
             self.groupBox_5.setGeometry(content_left, 1600, form_width, 111)
 
+    # XÓA HÀM apply_responsive_ui() THỨ 2 (dòng ~350)
+    # Chỉ giữ lại 1 hàm:
     def apply_responsive_ui(self):
         if hasattr(self, "scrollArea"):
             self.scrollArea.setGeometry(self.centralwidget.rect())
             self.scrollArea.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+            self.scrollArea.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
 
         self.apply_responsive_header()
         self.apply_responsive_content_layout()
+
+        for roll in self.film_rolls:
+            container = roll.get("extra_services_container")
+            if container is not None:
+                parent = roll.get("widget")
+                if parent is not None:
+                    container.setGeometry(10, 180, max(600, parent.width() - 20), self.extra_services_grid_height())
 
     def polish_customer_ui(self):
         if hasattr(self, "scrollArea"):
@@ -386,8 +361,17 @@ class KhachHangWindow(QMainWindow):
     def load_reference_data(self):
         services_data = data_store.load_services()
 
-        self.services = services_data.get("services", [])
-        self.extra_services = services_data.get("extra_services", [])
+        if isinstance(services_data, list):
+            self.services = services_data
+        else:
+            self.services = services_data.get("services", [])
+
+        # LOAD EXTRA SERVICES
+        extra_data = data_store.load_extra_services()
+        if isinstance(extra_data, list):
+            self.extra_services = extra_data
+        else:
+            self.extra_services = extra_data.get("extra_services", [])
 
         if not self.extra_services:
             external_extra_services = read_json(EXTRA_SERVICES_PATH, [])
@@ -421,8 +405,12 @@ class KhachHangWindow(QMainWindow):
 
         self.comboBoxDichVu.clear()
         for service in self.services:
-            label = f"{service.get('TenDV', 'Không rõ')} - {money(service.get('GiaGoc', 0))}"
-            self.comboBoxDichVu.addItem(label, service)
+            if isinstance(service, dict):
+                ten_dv = service.get('TenDV', 'Không rõ')
+                gia = service.get('GiaGoc', 0)
+                kho_film = service.get('KhoFilm', '')
+                label = f"{ten_dv} - {kho_film} - {money(gia)}"
+                self.comboBoxDichVu.addItem(label, service)
 
     def bind_extra_service_checkboxes(self):
         for checkbox_name in ("checkBoxPush", "checkBoxPull", "checkBoxScan", "checkBoxXuLyKhan"):
@@ -450,6 +438,10 @@ class KhachHangWindow(QMainWindow):
         self.film_rolls.append(first_roll)
         self.prepare_roll_controls(first_roll, 1)
 
+        # RESIZE ĐỂ HIỂN THỊ ĐẦY ĐỦ
+        if hasattr(self, "scrollAreaFilm"):
+            self.scrollAreaFilm.setWidgetResizable(True)
+
     def make_extra_service_checkbox(self, service):
         name = service.get("TenDVCT", "Không rõ")
         price = service.get("GiaCongThem", 0)
@@ -472,7 +464,10 @@ class KhachHangWindow(QMainWindow):
         container = QWidget(parent)
         container.setObjectName("dynamicExtraServicesContainer")
         container.setStyleSheet("background: transparent; border: none;")
-        container.setGeometry(10, 180, max(620, parent.width() - 20), self.extra_services_grid_height())
+
+        # TĂNG KÍCH THƯỚC CONTAINER
+        parent_width = parent.width() if parent.width() > 0 else 700
+        container.setGeometry(10, 180, max(600, parent_width - 20), self.extra_services_grid_height())
 
         extra_layout = QGridLayout(container)
         extra_layout.setContentsMargins(0, 0, 0, 0)
@@ -501,14 +496,16 @@ class KhachHangWindow(QMainWindow):
         roll["extra_checkboxes"] = checkboxes
 
         rows = max(1, (len(self.extra_services) + columns) // columns)
-        if parent.minimumHeight() < 210 + rows * 30:
-            parent.setMinimumHeight(210 + rows * 30)
+        # TĂNG MINIMUM HEIGHT
+        min_height = 250 + rows * 35
+        if parent.minimumHeight() < min_height:
+            parent.setMinimumHeight(min_height)
         container.show()
 
     def extra_services_grid_height(self):
         columns = 2
         rows = max(1, (len(self.extra_services) + columns) // columns)
-        return max(90, rows * 31)
+        return max(120, rows * 35 + 30)
 
     def prepare_roll_controls(self, roll, index):
         title = roll.get("title")
@@ -544,18 +541,33 @@ class KhachHangWindow(QMainWindow):
         return None
 
     def setup_customer_form(self):
+        user = self.current_user or {}
+
         field_map = {
-            "lineEditHoVaTen": self.current_user.get("name", ""),
-            "lineEditSoDienThoai": self.current_user.get("phone", ""),
-            "lineEditEmail": self.current_user.get("email", ""),
-            "lineEditDiaChi": self.current_user.get("address", ""),
+            "lineEditHoVaTen": user.get("HoTen") or user.get("name") or user.get("TenKH") or "",
+            "lineEditSoDienThoai": user.get("SoDienThoai") or user.get("phone") or "",
+            "lineEditEmail": user.get("Email") or user.get("email") or "",
+            "lineEditDiaChi": user.get("DiaChi") or user.get("address") or "",
         }
 
         for field_name, value in field_map.items():
             field = getattr(self, field_name, None)
             if field is not None:
                 field.setText(as_text(value))
-
+                # Nếu có dữ liệu, set read-only để khách không sửa
+                if value:
+                    field.setReadOnly(True)
+                    field.setStyleSheet("""
+                        QLineEdit {
+                            background-color: #F0EDE5;
+                            color: #1F1A17;
+                            border: 1px solid #CFC6BC;
+                            border-radius: 8px;
+                            padding: 8px 12px;
+                            font-family: "Segoe UI";
+                            font-size: 10.5pt;
+                        }
+                    """)
     def setup_radio_groups(self):
         self.delivery_group = QButtonGroup(self)
         for name in ("radioButtonMangDenLab", "radioButtonNoiThanh", "radioButtonTinhThanhKhac"):
@@ -765,8 +777,12 @@ class KhachHangWindow(QMainWindow):
     def populate_service_combo_widget(self, combo):
         combo.clear()
         for service in self.services:
-            label = f"{service.get('TenDV', 'Không rõ')} - {money(service.get('GiaGoc', 0))}"
-            combo.addItem(label, service)
+            if isinstance(service, dict):
+                ten_dv = service.get('TenDV', 'Không rõ')
+                gia = service.get('GiaGoc', 0)
+                kho_film = service.get('KhoFilm', '')
+                label = f"{ten_dv} - {kho_film} - {money(gia)}"
+                combo.addItem(label, service)
 
     def remove_film_roll(self, roll):
         if roll not in self.film_rolls or len(self.film_rolls) <= 1:
@@ -861,13 +877,26 @@ class KhachHangWindow(QMainWindow):
         return quantity * (service_price + extra_total)
 
     def selected_quantity(self):
-        return sum(self.roll_quantity(roll) for roll in self.film_rolls)
+        total = 0
+        for roll in self.film_rolls:
+            if isinstance(roll, dict):
+                total += self.roll_quantity(roll)
+        return total
 
     def update_totals(self):
         quantity = self.selected_quantity()
         self.current_subtotal = sum(self.roll_total(roll) for roll in self.film_rolls)
 
-        self.current_discount = self.calculate_discount(self.selected_voucher, self.current_subtotal)
+        if self.selected_voucher and self.current_subtotal > 0:
+            voucher_type = self.selected_voucher["type"].lower()
+            if "phần trăm" in voucher_type or "percent" in voucher_type:
+                self.current_discount = min(self.current_subtotal,
+                                            self.current_subtotal * self.selected_voucher["value"] // 100)
+            else:
+                self.current_discount = min(self.current_subtotal, self.selected_voucher["value"])
+        else:
+            self.current_discount = 0
+
         self.current_total = max(0, self.current_subtotal - self.current_discount)
 
         for roll in self.film_rolls:
@@ -920,7 +949,11 @@ class KhachHangWindow(QMainWindow):
 
         self.selected_voucher = voucher
         self.update_totals()
-        QMessageBox.information(self, "Voucher", f"Đã áp dụng {voucher['code']}: giảm {money(self.current_discount)}.")
+        QMessageBox.information(
+            self,
+            "Voucher",
+            f"Đã áp dụng {voucher['code']}: giảm {money(self.current_discount)}."
+        )
 
     def is_voucher_valid(self, voucher):
         today = date.today()
@@ -942,54 +975,97 @@ class KhachHangWindow(QMainWindow):
             return None
 
     def create_order(self):
-        if not self.film_rolls or any(self.roll_service(roll) is None for roll in self.film_rolls):
-            QMessageBox.warning(self, "Gửi film", "Vui lòng chọn dịch vụ.")
-            return
+        try:
+            if not self.film_rolls or any(self.roll_service(roll) is None for roll in self.film_rolls):
+                QMessageBox.warning(self, "Gửi film", "Vui lòng chọn dịch vụ.")
+                return
 
-        customer_name = self.field_text("lineEditHoVaTen")
-        customer_phone = self.field_text("lineEditSoDienThoai")
-        if not customer_name or not customer_phone:
-            QMessageBox.warning(self, "Gửi film", "Vui lòng nhập họ tên và số điện thoại.")
-            return
+            customer_name = self.field_text("lineEditHoVaTen")
+            customer_phone = self.field_text("lineEditSoDienThoai")
+            customer_address = self.field_text("lineEditDiaChi")
 
-        self.update_totals()
-        orders_data = self.load_orders()
-        orders = orders_data["orders"]
-        order_id = self.next_order_id(orders)
-        films = self.build_order_films(order_id,orders)
+            if not customer_name or not customer_phone:
+                QMessageBox.warning(self, "Gửi film", "Vui lòng nhập họ tên và số điện thoại.")
+                return
 
-        order = {
-            "MaDH": order_id,
-            "MaKH": self.current_customer_id,
-            "MaNV": "",
-            "HinhThucGuiFilm": self.selected_delivery_type(),
-            "NgayNhan": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-            "NgayHoanThanh": "",
-            "NgayBanGiao": "",
-            "MaVoucher": self.selected_voucher["code"] if self.selected_voucher else "",
-            "TamTinh": self.current_subtotal,
-            "GiamGia": self.current_discount,
-            "TongTien": self.current_total,
-            "TrangThaiThanhToan": "Chưa thanh toán",
-            "HinhThucThanhToan": "",
-            "LinkThuMucHinhAnh": "",
-            "TrangThaiDH": "Chờ tiếp nhận",
-            "films": films,
-        }
+            # KIỂM TRA ĐỊA CHỈ KHI CHỌN NHẬN ÂM BẢN
+            if self.receive_negative() and not customer_address:
+                QMessageBox.warning(
+                    self,
+                    "Thiếu địa chỉ",
+                    "Vui lòng nhập địa chỉ để nhận lại âm bản."
+                )
+                self.lineEditDiaChi.setFocus()
+                return
 
-        orders.append(order)
-        data_store.save_orders(orders_data)
-        self.increment_selected_voucher_usage()
+            self.update_totals()
+            orders_data = self.load_orders()
 
-        QMessageBox.information(
-            self,
-            "Gửi film",
-            f"Đã gửi yêu cầu {order_id}. Lab sẽ xác nhận tiếp nhận sau khi nhận film."
-        )
-        self.reset_form(clear_customer=False)
+            # ĐẢM BẢO orders_data LÀ DICT
+            if not isinstance(orders_data, dict):
+                orders_data = {"orders": []}
+
+            orders = orders_data.get("orders", [])
+            if not isinstance(orders, list):
+                orders = []
+
+            order_id = self.next_order_id(orders)
+            films = self.build_order_films(order_id, orders)
+
+            # KIỂM TRA films CÓ DỮ LIỆU KHÔNG
+            if not films:
+                QMessageBox.warning(self, "Gửi film", "Không có cuộn film nào để gửi.")
+                return
+
+            order = {
+                "MaDH": order_id,
+                "MaKH": self.current_customer_id,
+                "MaNV": "",
+                "HinhThucGuiFilm": self.selected_delivery_type(),
+                "NgayNhan": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+                "NgayHoanThanh": "",
+                "NgayBanGiao": "",
+                "MaVoucher": self.selected_voucher["code"] if self.selected_voucher else "",
+                "TamTinh": self.current_subtotal,
+                "GiamGia": self.current_discount,
+                "TongTien": self.current_total,
+                "TrangThaiThanhToan": "Chưa thanh toán",
+                "HinhThucThanhToan": "",
+                "LinkThuMucHinhAnh": "",
+                "TrangThaiDH": "Chờ tiếp nhận",
+                "films": films,
+            }
+
+            orders.append(order)
+
+            # LƯU DỮ LIỆU
+            data_store.save_orders(orders_data)
+            self.increment_selected_voucher_usage()
+
+            if customer_address and self.current_customer_id:
+                self.update_customer_address(self.current_customer_id, customer_address)
+
+            QMessageBox.information(
+                self,
+                "Gửi film",
+                f"Đã gửi yêu cầu {order_id}. Lab sẽ xác nhận tiếp nhận sau khi nhận film."
+            )
+            self.reset_form(clear_customer=False)
+
+        except Exception as e:
+            import traceback
+            traceback.print_exc()
+            QMessageBox.critical(
+                self,
+                "Lỗi gửi film",
+                f"Có lỗi xảy ra khi gửi film:\n{str(e)}"
+            )
 
     def load_orders(self):
-        return data_store.load_orders()
+        data = data_store.load_orders()
+        if not isinstance(data, dict):
+            return {"orders": []}
+        return data
 
     def field_text(self, field_name):
         field = getattr(self, field_name, None)
@@ -1025,55 +1101,73 @@ class KhachHangWindow(QMainWindow):
             return self.radioButtonCo.isChecked()
         return False
 
-    def build_order_films(self, order_id,orders):
-        existing_films = [film for order in orders for film in order.get("films", []) if isinstance(film, dict)]
-        first_film_number = self.next_number(existing_films, "MaChiTietFilm", "CTF")
-        first_barcode_number = self.next_number(existing_films, "MaVachRoll", "ROLL")
-        raw_films = []
+    def build_order_films(self, order_id, orders):
+        try:
+            existing_films = []
+            for order in orders:
+                if isinstance(order, dict):
+                    films = order.get("films", [])
+                    if isinstance(films, list):
+                        existing_films.extend([f for f in films if isinstance(f, dict)])
 
-        for roll in self.film_rolls:
-            service = self.roll_service(roll)
-            if service is None:
-                continue
-            extras = self.roll_extra_services(roll)
-            service_price = service.get("GiaGoc", 0)
-            extra_price = sum(item.get("GiaCongThem", 0) for item in extras)
-            unit_price = service_price + extra_price
+            first_film_number = self.next_number(existing_films, "MaChiTietFilm", "CTF")
+            first_barcode_number = self.next_number(existing_films, "MaVachRoll", "ROLL")
+            raw_films = []
 
-            for _ in range(self.roll_quantity(roll)):
-                raw_films.append({
-                    "TenFilm": self.roll_film_name(roll),
-                    "KieuFilm": service.get("KhoFilm", ""),
-                    "MaDV": service["MaDV"],
-                    "MaDVCTs": [item.get("MaDVCT", "") for item in extras],
-                "TenDVCTs": [item.get("TenDVCT", "") for item in extras],
-                    "raw_price": unit_price,
+            for roll in self.film_rolls:
+                service = self.roll_service(roll)
+                if service is None or not isinstance(service, dict):
+                    continue
+
+                extras = self.roll_extra_services(roll)
+                if not isinstance(extras, list):
+                    extras = []
+
+                service_price = service.get("GiaGoc", 0)
+                extra_price = sum(item.get("GiaCongThem", 0) for item in extras if isinstance(item, dict))
+                unit_price = service_price + extra_price
+
+                for _ in range(self.roll_quantity(roll)):
+                    raw_films.append({
+                        "TenFilm": self.roll_film_name(roll) or "Film chưa đặt tên",
+                        "KieuFilm": service.get("KhoFilm", ""),
+                        "MaDV": service.get("MaDV", ""),
+                        "MaDVCTs": [item.get("MaDVCT", "") for item in extras if isinstance(item, dict)],
+                        "TenDVCTs": [item.get("TenDVCT", "") for item in extras if isinstance(item, dict)],
+                        "raw_price": unit_price,
+                    })
+
+            if not raw_films:
+                return []
+
+            prices = self.discounted_film_prices([film["raw_price"] for film in raw_films])
+            films = []
+            for index, raw_film in enumerate(raw_films):
+                films.append({
+                    "MaChiTietFilm": f"CTF{first_film_number + index:03d}",
+                    "MaDH": order_id,
+                    "MaDV": raw_film.get("MaDV", ""),
+                    "TenFilm": raw_film.get("TenFilm", "Film chưa đặt tên"),
+                    "KieuFilm": raw_film.get("KieuFilm", ""),
+                    "MaVachRoll": f"ROLL{first_barcode_number + index:03d}",
+                    "PhuThu": 0,
+                    "ThanhTien": prices[index] if index < len(prices) else 0,
+                    "TrangThaiXuLy": "Chờ tráng",
+                    "LinkAnhChiTiet": None,
+                    "NhanAmBan": 1 if self.receive_negative() else 0,
+                    "MaDVCTs": raw_film.get("MaDVCTs", []),
+                    "TenDVCTs": raw_film.get("TenDVCTs", []),
                 })
 
-        prices = self.discounted_film_prices([film["raw_price"] for film in raw_films])
-        films = []
-        for index, raw_film in enumerate(raw_films):
-            films.append({
-                "MaChiTietFilm": f"CTF{first_film_number + index:03d}",
-                "MaDH":order_id,
-                "MaDV": raw_film["MaDV"],
-                "TenFilm": raw_film["TenFilm"],
-                "KieuFilm": raw_film["KieuFilm"],
-                "MaVachRoll": f"ROLL{first_barcode_number + index:03d}",
-                "PhuThu":0,
-                "ThanhTien": prices[index],
-                "TrangThaiXuLy": "Chờ tráng",
-                "LinkAnhChiTiet":None,
-                "NhanAmBan": 1 if self.receive_negative() else 0,
-                "MaDVCTs": raw_film["MaDVCTs"],
-                "TenDVCTs": raw_film["TenDVCTs"],
-            })
-
-        return films
+            return films
+        except Exception as e:
+            print(f"Lỗi build_order_films: {e}")
+            return []
 
     def discounted_film_prices(self, raw_prices):
-        if not raw_prices:
+        if not raw_prices or not isinstance(raw_prices, list):
             return []
+
         subtotal = sum(raw_prices)
         if subtotal <= 0 or self.current_discount <= 0:
             return raw_prices
@@ -1081,10 +1175,13 @@ class KhachHangWindow(QMainWindow):
         discounts = [(price * self.current_discount) // subtotal for price in raw_prices]
         remainder = self.current_discount - sum(discounts)
         for index in range(remainder):
-            discounts[index % len(discounts)] += 1
+            if discounts:
+                discounts[index % len(discounts)] += 1
         return [max(0, price - discounts[index]) for index, price in enumerate(raw_prices)]
 
     def next_order_id(self, orders):
+        if not isinstance(orders, list):
+            orders = []
         return f"DH{self.next_number(orders, 'MaDH', 'DH'):03d}"
 
     def next_film_id(self, orders):
@@ -1097,7 +1194,11 @@ class KhachHangWindow(QMainWindow):
 
     def next_number(self, items, field_name, prefix):
         max_number = 0
+        if not isinstance(items, list):
+            return 1
         for item in items:
+            if not isinstance(item, dict):
+                continue
             value = as_text(item.get(field_name))
             if value.startswith(prefix):
                 number = as_int(value.removeprefix(prefix), 0)
@@ -1172,6 +1273,57 @@ class KhachHangWindow(QMainWindow):
         open_window_with_geometry(self, self.login_window, mode="auth", transfer=False)
         self.close()
 
+    def update_customer_address(self, customer_id, address):
+        """Cập nhật địa chỉ khách hàng"""
+        customers = data_store.load_customers()
+        updated = False
+
+        for customer in customers:
+            if as_text(customer.get("MaKH")) == customer_id:
+                customer["DiaChi"] = address
+                updated = True
+                break
+
+        if updated:
+            data_store.save_customers(customers)
+            if self.current_user:
+                self.current_user["DiaChi"] = address
+
+    def apply_responsive_header(self):
+        available_width = max(1100, self.width())
+        header_height = 76
+        button_y = 17
+        gap = 24 if available_width < 1180 else 32
+
+        header = self.toolButtonGuiFilm.parent() if hasattr(self, "toolButtonGuiFilm") else getattr(self, "widget_2",
+                                                                                                    None)
+        if header is not None:
+            header.setGeometry(0, 0, available_width, header_height)
+            header.setStyleSheet("background-color: #4A3329;")
+
+        is_logged_in = bool(getattr(self, "lblCustomerHeaderName", None) and self.lblCustomerHeaderName.isVisible())
+        name_width = min(270, max(220, available_width // 5)) if is_logged_in else 0
+        auth_width = 118
+        group_width = 122 + gap + 132 + gap + (name_width + gap if is_logged_in else 0) + auth_width
+        left = max(24, (available_width - group_width) // 2)
+
+        if hasattr(self, "toolButtonGuiFilm"):
+            self.toolButtonGuiFilm.setGeometry(left, button_y, 122, 41)
+        left += 122 + gap
+
+        if hasattr(self, "toolButtonDonGuiFilm"):
+            self.toolButtonDonGuiFilm.setGeometry(left, button_y, 132, 41)
+        left += 132 + gap
+
+        if is_logged_in and hasattr(self, "lblCustomerHeaderName"):
+            self.lblCustomerHeaderName.setGeometry(left, button_y, name_width, 41)
+            left += name_width + gap
+
+        if is_logged_in:
+            if hasattr(self, "pushButtonDangXuat"):
+                self.pushButtonDangXuat.setGeometry(left, button_y, auth_width, 41)
+        elif hasattr(self, "pushButtonDangNhap"):
+            self.pushButtonDangNhap.setGeometry(left, button_y, auth_width, 41)
 
 if __name__ == "__main__":
     app = QApplication(sys.argv)
