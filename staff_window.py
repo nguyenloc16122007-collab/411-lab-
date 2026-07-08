@@ -793,17 +793,8 @@ class StaffWindow(QMainWindow):
             self.rdbUnpaid.toggled.connect(self.update_payment_status_label)
 
     def on_receive_order_selected(self, row: int, column: int = 0):
-        """Xử lý khi chọn một đơn hàng trong bảng chờ tiếp nhận"""
-        if row < 0 or row >= len(self.receive_order_rows):
-            print(f"DEBUG: Invalid row {row}, total rows {len(self.receive_order_rows)}")
-            return
-
         selected_order = self.receive_order_rows[row]
         self.current_order = selected_order
-
-        print(f"DEBUG: Selected order: {selected_order.get('MaDH')}")
-        print(f"DEBUG: Order films: {selected_order.get('films', [])}")
-
         self.display_receive_order_info(selected_order)
 
     def display_receive_order_info(self, order: dict):
@@ -839,15 +830,7 @@ class StaffWindow(QMainWindow):
             films = []
 
         self.temp_films = films
-
-        print(f"DEBUG: Số lượng films trong order {order.get('MaDH')}: {len(films)}")
-        for f in films:
-            print(f"  - Film: {f.get('TenFilm')}")
-
-        # RENDER BẢNG
         self.render_temp_film_table()
-
-        # CẬP NHẬT TỔNG TIỀN
         self.update_payment_summary_from_order(order)
 
     def show_receive_page(self):
@@ -953,18 +936,12 @@ class StaffWindow(QMainWindow):
         self.update_payment_summary()
 
     def render_temp_film_table(self):
-        """Render bảng danh sách cuộn film"""
-
-        print(
-            f"DEBUG: render_temp_film_table - temp_films = {self.temp_films if hasattr(self, 'temp_films') else 'NOT EXISTS'}")
-
         if not hasattr(self, "temp_films") or not self.temp_films:
             self.tableFilm.setRowCount(0)
             if hasattr(self, "lblSubTotalValue"):
                 self.lblSubTotalValue.setText(money(0))
             if hasattr(self, "lblGrandTotalValue"):
                 self.lblGrandTotalValue.setText(money(0))
-            print("DEBUG: temp_films is empty, cleared table")
             return
 
         self.tableFilm.setRowCount(0)
@@ -978,12 +955,8 @@ class StaffWindow(QMainWindow):
             services_list = services_data
         else:
             services_list = services_data.get("services", [])
-
-        print(f"DEBUG: Rendering {len(self.temp_films)} films")
-
         for index, film in enumerate(self.temp_films):
             if not isinstance(film, dict):
-                print(f"DEBUG: Film at index {index} is not a dict: {film}")
                 continue
 
             row = self.tableFilm.rowCount()
@@ -1032,7 +1005,6 @@ class StaffWindow(QMainWindow):
 
         self.tableFilm.resizeColumnsToContents()
         self.tableFilm.viewport().update()
-        print(f"DEBUG: Rendered {self.tableFilm.rowCount()} rows")
 
     def update_payment_summary(self,discount=0):
         subtotal = sum(as_int(film.get("ThanhTien")) for film in self.temp_films)
