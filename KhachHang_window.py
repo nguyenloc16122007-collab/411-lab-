@@ -1008,44 +1008,65 @@ class KhachHangWindow(QMainWindow):
                 return
 
             self.update_totals()
-            orders_data = self.load_orders()
 
+            # LOAD ORDERS
+            orders_data = self.load_orders()
             if not isinstance(orders_data, dict):
                 orders_data = {"orders": []}
 
             orders = orders_data.get("orders", [])
             if not isinstance(orders, list):
                 orders = []
+                orders_data["orders"] = orders
 
+            # IN RA DEBUG ĐỂ KIỂM TRA
+            print(f"DEBUG: So luong don hang hien co: {len(orders)}")
+            for o in orders:
+                print(f"  - {o.get('MaDH')}")
+
+            # TẠO MÃ ĐƠN HÀNG
             order_id = self.next_order_id(orders)
+            print(f"DEBUG: Ma don moi: {order_id}")
+
+            # TẠO FILMS
             films = self.build_order_films(order_id, orders)
 
             if not films:
                 QMessageBox.warning(self, "Gửi film", "Không có cuộn film nào để gửi.")
                 return
 
+            # TẠO ORDER
             order = {
                 "MaDH": order_id,
                 "MaKH": self.current_customer_id,
-                "MaNV": "",
+                "MaNV": None,
                 "HinhThucGuiFilm": self.selected_delivery_type(),
                 "NgayNhan": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-                "NgayHoanThanh": "",
-                "NgayBanGiao": "",
-                "MaVoucher": self.selected_voucher["code"] if self.selected_voucher else "",
+                "NgayHoanThanh": None,
+                "NgayBanGiao": None,
+                "MaVoucher": self.selected_voucher["code"] if self.selected_voucher else None,
                 "TamTinh": self.current_subtotal,
                 "GiamGia": self.current_discount,
                 "TongTien": self.current_total,
                 "TrangThaiThanhToan": "Chưa thanh toán",
-                "HinhThucThanhToan": "",
-                "LinkThuMucHinhAnh": "",
+                "HinhThucThanhToan": None,
+                "LinkThuMucHinhAnh": None,
                 "TrangThaiDH": "Chờ tiếp nhận",
                 "films": films,
             }
 
+            # THÊM VÀO DANH SÁCH
             orders.append(order)
 
+            # LƯU DỮ LIỆU
             data_store.save_orders(orders_data)
+
+            # KIỂM TRA LƯU THÀNH CÔNG
+            check_data = data_store.load_orders()
+            check_orders = check_data.get("orders", []) if isinstance(check_data, dict) else []
+            print(f"DEBUG: Sau khi luu, so luong don hang: {len(check_orders)}")
+            for o in check_orders:
+                print(f"  - {o.get('MaDH')}")
 
             self.increment_selected_voucher_usage()
 
@@ -1069,10 +1090,23 @@ class KhachHangWindow(QMainWindow):
             )
 
     def load_orders(self):
-        data = data_store.load_orders()
-        if not isinstance(data, dict):
+        """Load orders từ data_store, đảm bảo trả về dict"""
+        try:
+            data = data_store.load_orders()
+            if data is None:
+                return {"orders": []}
+            if not isinstance(data, dict):
+                return {"orders": []}
+            # Đảm bảo orders là list
+            orders = data.get("orders", [])
+            if not isinstance(orders, list):
+                data["orders"] = []
+            return data
+        except Exception as e:
+            print(f"Loi load orders: {e}")
+            import traceback
+            traceback.print_exc()
             return {"orders": []}
-        return data
 
     def field_text(self, field_name):
         field = getattr(self, field_name, None)
@@ -1175,12 +1209,16 @@ class KhachHangWindow(QMainWindow):
                             "MaChiTietFilm": ma_chi_tiet_film,
                             "MaDVCT": extra_id
                         })
+
+            # Lưu CHI_TIET_DV_CONG_THEM
             for extra_item in film_extra_data:
                 data_store.add_chi_tiet_dvct(extra_item["MaChiTietFilm"], extra_item["MaDVCT"])
 
             return films
         except Exception as e:
             print(f"Lỗi build_order_films: {e}")
+            import traceback
+            traceback.print_exc()
             return []
 
     def discounted_film_prices(self, raw_prices):
@@ -1199,9 +1237,29 @@ class KhachHangWindow(QMainWindow):
         return [max(0, price - discounts[index]) for index, price in enumerate(raw_prices)]
 
     def next_order_id(self, orders):
+        """Tạo mã đơn hàng tiếp theo dựa trên danh sách đơn hàng hiện có"""
         if not isinstance(orders, list):
             orders = []
-        return f"DH{self.next_number(orders, 'MaDH', 'DH'):03d}"
+
+        max_number = 0
+        for order in orders:
+            if isinstance(order, dict):
+                ma_dh = order.get("MaDH", "")
+                if ma_dh and isinstance(ma_dh, str) and ma_dh.startswith("DH"):
+                    try:
+                        number_part = ma_dh.replace("DH", "")
+                        if number_part.isdigit():
+                            number = int(number_part)
+                            if number > max_number:
+                                max_number = number
+                    except (ValueError, TypeError):
+                        pass
+
+        if max_number == 0:
+            if not orders:
+                return "DH001"
+
+        return f"DH{max_number + 1:03d}"
 
     def next_film_id(self, orders):
         films = [film for order in orders for film in order.get("films", []) if isinstance(film, dict)]
@@ -1218,10 +1276,14 @@ class KhachHangWindow(QMainWindow):
         for item in items:
             if not isinstance(item, dict):
                 continue
-            value = as_text(item.get(field_name))
-            if value.startswith(prefix):
-                number = as_int(value.removeprefix(prefix), 0)
-                max_number = max(max_number, number)
+            value = item.get(field_name, "")
+            if isinstance(value, str) and value.startswith(prefix):
+                try:
+                    number = int(value.replace(prefix, ""))
+                    if number > max_number:
+                        max_number = number
+                except:
+                    pass
         return max_number + 1
 
     def increment_selected_voucher_usage(self):
