@@ -663,13 +663,12 @@ class KhachHangWindow(QMainWindow):
     def add_film_roll(self):
         if not hasattr(self, "verticalLayout_2"):
             return
-
         roll = self.create_film_roll_widget(len(self.film_rolls) + 1)
+
         self.film_rolls.append(roll)
         self.verticalLayout_2.addWidget(roll["widget"])
         self.connect_roll_signals(roll)
         self.update_roll_titles()
-        self.selected_voucher = None
         self.update_totals()
 
     def create_film_roll_widget(self, index):
@@ -708,10 +707,12 @@ class KhachHangWindow(QMainWindow):
 
         service_combo = QComboBox()
         self.populate_service_combo_widget(service_combo)
+
         film_combo = QComboBox()
         if hasattr(self, "comboBoxLoaiFilm"):
             for item_index in range(self.comboBoxLoaiFilm.count()):
                 film_combo.addItem(self.comboBoxLoaiFilm.itemText(item_index))
+
         quantity_spin = QSpinBox()
         quantity_spin.setMinimum(1)
         quantity_spin.setValue(1)
@@ -883,6 +884,10 @@ class KhachHangWindow(QMainWindow):
                 total += self.roll_quantity(roll)
         return total
 
+    def on_price_input_changed(self):
+        self.update_film_summary_label()
+        self.update_totals()
+
     def update_totals(self):
         quantity = self.selected_quantity()
         self.current_subtotal = sum(self.roll_total(roll) for roll in self.film_rolls)
@@ -908,6 +913,11 @@ class KhachHangWindow(QMainWindow):
         self.set_line_text("lineEditTongSoCuon", str(quantity))
         self.set_line_text("lineEditTamTinh", money(self.current_subtotal))
         self.set_line_text("lineEditThanhTien", money(self.current_total))
+
+        if hasattr(self, "lineEditTamTinh"):
+            self.lineEditTamTinh.setText(money(self.current_subtotal))
+        if hasattr(self, "lineEditThanhTien"):
+            self.lineEditThanhTien.setText(money(self.current_total))
 
     def set_line_text(self, field_name, text):
         field = getattr(self, field_name, None)
@@ -988,7 +998,6 @@ class KhachHangWindow(QMainWindow):
                 QMessageBox.warning(self, "Gửi film", "Vui lòng nhập họ tên và số điện thoại.")
                 return
 
-            # KIỂM TRA ĐỊA CHỈ KHI CHỌN NHẬN ÂM BẢN
             if self.receive_negative() and not customer_address:
                 QMessageBox.warning(
                     self,
@@ -1001,7 +1010,6 @@ class KhachHangWindow(QMainWindow):
             self.update_totals()
             orders_data = self.load_orders()
 
-            # ĐẢM BẢO orders_data LÀ DICT
             if not isinstance(orders_data, dict):
                 orders_data = {"orders": []}
 
@@ -1012,7 +1020,6 @@ class KhachHangWindow(QMainWindow):
             order_id = self.next_order_id(orders)
             films = self.build_order_films(order_id, orders)
 
-            # KIỂM TRA films CÓ DỮ LIỆU KHÔNG
             if not films:
                 QMessageBox.warning(self, "Gửi film", "Không có cuộn film nào để gửi.")
                 return
@@ -1038,8 +1045,8 @@ class KhachHangWindow(QMainWindow):
 
             orders.append(order)
 
-            # LƯU DỮ LIỆU
             data_store.save_orders(orders_data)
+
             self.increment_selected_voucher_usage()
 
             if customer_address and self.current_customer_id:
@@ -1113,6 +1120,7 @@ class KhachHangWindow(QMainWindow):
             first_film_number = self.next_number(existing_films, "MaChiTietFilm", "CTF")
             first_barcode_number = self.next_number(existing_films, "MaVachRoll", "ROLL")
             raw_films = []
+            film_extra_data = []
 
             for roll in self.film_rolls:
                 service = self.roll_service(roll)
@@ -1127,14 +1135,15 @@ class KhachHangWindow(QMainWindow):
                 extra_price = sum(item.get("GiaCongThem", 0) for item in extras if isinstance(item, dict))
                 unit_price = service_price + extra_price
 
+                extra_ids = [item.get("MaDVCT", "") for item in extras if isinstance(item, dict) and item.get("MaDVCT")]
+
                 for _ in range(self.roll_quantity(roll)):
                     raw_films.append({
                         "TenFilm": self.roll_film_name(roll) or "Film chưa đặt tên",
                         "KieuFilm": service.get("KhoFilm", ""),
                         "MaDV": service.get("MaDV", ""),
-                        "MaDVCTs": [item.get("MaDVCT", "") for item in extras if isinstance(item, dict)],
-                        "TenDVCTs": [item.get("TenDVCT", "") for item in extras if isinstance(item, dict)],
                         "raw_price": unit_price,
+                        "extra_ids": extra_ids
                     })
 
             if not raw_films:
@@ -1142,9 +1151,11 @@ class KhachHangWindow(QMainWindow):
 
             prices = self.discounted_film_prices([film["raw_price"] for film in raw_films])
             films = []
+
             for index, raw_film in enumerate(raw_films):
+                ma_chi_tiet_film = f"CTF{first_film_number + index:03d}"
                 films.append({
-                    "MaChiTietFilm": f"CTF{first_film_number + index:03d}",
+                    "MaChiTietFilm": ma_chi_tiet_film,
                     "MaDH": order_id,
                     "MaDV": raw_film.get("MaDV", ""),
                     "TenFilm": raw_film.get("TenFilm", "Film chưa đặt tên"),
@@ -1154,10 +1165,18 @@ class KhachHangWindow(QMainWindow):
                     "ThanhTien": prices[index] if index < len(prices) else 0,
                     "TrangThaiXuLy": "Chờ tráng",
                     "LinkAnhChiTiet": None,
-                    "NhanAmBan": 1 if self.receive_negative() else 0,
-                    "MaDVCTs": raw_film.get("MaDVCTs", []),
-                    "TenDVCTs": raw_film.get("TenDVCTs", []),
+                    "NhanAmBan": 1 if self.receive_negative() else 0
                 })
+
+                extra_ids = raw_film.get("extra_ids", [])
+                for extra_id in extra_ids:
+                    if extra_id:
+                        film_extra_data.append({
+                            "MaChiTietFilm": ma_chi_tiet_film,
+                            "MaDVCT": extra_id
+                        })
+            for extra_item in film_extra_data:
+                data_store.add_chi_tiet_dvct(extra_item["MaChiTietFilm"], extra_item["MaDVCT"])
 
             return films
         except Exception as e:

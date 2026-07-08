@@ -6,7 +6,7 @@
         "GiaTriGiam": 10,
         "NgayBatDau": "2026-01-01",
         "NgayKetThuc": "2026-12-31",
-        "SoLuongDaSuDung": 46,
+        "SoLuongDaSuDung": 48,
         "SoLuongSuDungToiDa": 100
     },
     {
@@ -76,7 +76,7 @@
         "GiaTriGiam": 8,
         "NgayBatDau": "2026-02-01",
         "NgayKetThuc": "2026-11-30",
-        "SoLuongDaSuDung": 60,
+        "SoLuongDaSuDung": 61,
         "SoLuongSuDungToiDa": 150
     }
 ]

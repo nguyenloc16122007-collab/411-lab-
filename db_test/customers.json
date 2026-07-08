@@ -158,5 +158,13 @@
         "MatKhau": "PhongThanh201",
         "Email": "thanhphong20@gmail.com",
         "DiaChi": "210 Nguyễn Huệ, Quận 1, TP.HCM"
+    },
+    {
+        "MaKH": "KH022",
+        "HoTen": "Nguyễn Ngân",
+        "SoDienThoai": "0962643925",
+        "Email": "nguyennambaongan.aish@gmail.com",
+        "DiaChi": "180 Nam Kỳ Khởi Nghĩa, Hải Phòng",
+        "MatKhau": "123456"
     }
 ]

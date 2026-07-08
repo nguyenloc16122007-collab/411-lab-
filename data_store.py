@@ -1,7 +1,6 @@
 import json
 from pathlib import Path
-import sql_sync
-
+# Bỏ import sql_sync - để sau
 
 BASE_DIR = Path(__file__).resolve().parent
 DB_DIR = BASE_DIR / "db_test"
@@ -13,6 +12,7 @@ EXTRA_SERVICES_PATH = DB_DIR / "dich_vu_cong_them.json"
 ORDERS_PATH = DB_DIR / "don_hang.json"
 FILMS_PATH = DB_DIR / "chi_tiet_film.json"
 VOUCHERS_PATH = DB_DIR / "voucher.json"
+CHI_TIET_DVCT_PATH = DB_DIR / "chi_tiet_dv_cong_them.json"
 
 def read_json(path: Path, default):
     try:
@@ -22,7 +22,7 @@ def read_json(path: Path, default):
         return default
 
 def write_json(path: Path, data):
-    path.parent.mkdir(parents=True,exist_ok=True)
+    path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", encoding="utf-8") as file:
         json.dump(data, file, ensure_ascii=False, indent=4)
 
@@ -46,28 +46,36 @@ def as_list(value):
         return list(value)
     return [item.strip() for item in str(value).split(",") if item.strip()]
 
+# ==================== CUSTOMERS ====================
 def load_customers():
     return read_json(CUSTOMERS_PATH, [])
 
 def save_customers(customers):
     write_json(CUSTOMERS_PATH, customers)
-    if customers and isinstance(customers, list):
-        try:
-            sql_sync.sync_new_customer(customers[-1])
-        except Exception as e:
-            print(f"⚠️ [SQL SYNC ERROR] Lỗi đồng bộ Khách hàng: {e}")
 
+def add_customer(customer):
+    customers = load_customers()
+    customer_id = as_text(customer.get("MaKH")) or next_id("KH", [item.get("MaKH") for item in customers])
+    raw_customer = {
+        "MaKH": customer_id,
+        "HoTen": as_text(customer.get("HoTen") or customer.get("name")),
+        "SoDienThoai": as_text(customer.get("SoDienThoai") or customer.get("phone")),
+        "Email": as_text(customer.get("Email") or customer.get("email")),
+        "DiaChi": as_text(customer.get("DiaChi") or customer.get("address") or ""),
+        "MatKhau": as_text(customer.get("MatKhau") or customer.get("password")),
+    }
+    customers.append(raw_customer)
+    save_customers(customers)
+    return raw_customer
+
+# ==================== STAFFS ====================
 def load_staffs():
     return read_json(STAFFS_PATH, [])
 
 def save_staffs(staffs):
     write_json(STAFFS_PATH, staffs)
-    if staffs and isinstance(staffs, list):
-        try:
-            sql_sync.sync_new_staff(staffs[-1])
-        except Exception as e:
-            print(f"⚠️ [SQL SYNC ERROR] Lỗi đồng bộ Nhân Viên: {e}")
 
+# ==================== SERVICES ====================
 def load_services():
     data = read_json(SERVICES_PATH, [])
     if isinstance(data, list):
@@ -79,33 +87,26 @@ def save_services(services):
         services_list = services.get("services", [])
     else:
         services_list = services
-
     write_json(SERVICES_PATH, services_list)
-    try:
-        sql_sync.sync_new_service(services_list[-1] if services_list else {})
-    except Exception as e:
-        print(f"⚠️ [SQL SYNC ERROR] Lỗi đồng bộ Dịch vụ: {e}")
 
+# ==================== EXTRA SERVICES ====================
 def load_extra_services():
     return read_json(EXTRA_SERVICES_PATH, [])
 
 def save_extra_services(extra_services):
     write_json(EXTRA_SERVICES_PATH, extra_services)
-    if extra_services and isinstance(extra_services, list):
-        try:
-            sql_sync.sync_new_extra_service(extra_services[-1])
-        except Exception as e:
-            print(f"⚠️ [SQL SYNC ERROR] Lỗi đồng bộ Dịch vụ cộng thêm: {e}")
 
 def load_sub_services():
     return load_extra_services()
 
+# ==================== VOUCHERS ====================
 def load_vouchers():
     return read_json(VOUCHERS_PATH, [])
 
 def save_vouchers(vouchers):
     write_json(VOUCHERS_PATH, vouchers)
 
+# ==================== ACCOUNTS ====================
 def load_accounts():
     return {"employees": load_staffs()}
 
@@ -123,21 +124,7 @@ def save_accounts(data):
             })
     save_staffs(raw_staffs)
 
-def add_customer(customer):
-    customers = load_customers()
-    customer_id = as_text(customer.get("MaKH")) or next_id("KH", [item.get("MaKH") for item in customers])
-    raw_customer = {
-        "MaKH": customer_id,
-        "HoTen": as_text(customer.get("HoTen") or customer.get("name")),
-        "SoDienThoai": as_text(customer.get("SoDienThoai") or customer.get("phone")),
-        "Email": as_text(customer.get("Email") or customer.get("email")),
-        "DiaChi": as_text(customer.get("DiaChi") or customer.get("address") or ""),  # <-- THÊM
-        "MatKhau": as_text(customer.get("MatKhau") or customer.get("password")),
-    }
-    customers.append(raw_customer)
-    save_customers(customers)
-    return raw_customer
-
+# ==================== ORDERS & FILMS ====================
 def load_orders():
     raw_orders = read_json(ORDERS_PATH, [])
     raw_films = read_json(FILMS_PATH, [])
@@ -169,34 +156,61 @@ def save_orders(data):
         orders = data
     if not isinstance(orders, list):
         orders = []
+
     raw_orders = []
     raw_films = []
-
-    extra_service_records = []
 
     for order in orders:
         if isinstance(order, dict):
             order_copy = {k: v for k, v in order.items() if k != "films"}
             raw_orders.append(order_copy)
-        for film in order.get("films", []):
-            if isinstance(film, dict):
-                film_copy = dict(film)
-                raw_films.append(film_copy)
-                extra_ids = film_copy.get("MaDVCTs", [])
-                for extra_id in extra_ids:
-                    if extra_id:
-                        extra_service_records.append({
-                            "MaChiTietFilm": film_copy.get("MaChiTietFilm"),
-                            "MaDVCT": extra_id
-                        })
+
+        films = order.get("films", [])
+        if isinstance(films, list):
+            for film in films:
+                if isinstance(film, dict):
+                    film_copy = dict(film)
+                    raw_films.append(film_copy)
 
     write_json(ORDERS_PATH, raw_orders)
     write_json(FILMS_PATH, raw_films)
-    try:
-        sql_sync.sync_orders_and_films(raw_orders, raw_films)
-    except Exception as e:
-        print(f"⚠️ [SQL SYNC ERROR] Lỗi đồng bộ Đơn Hàng/Film: {e}")
 
+# ==================== CHI_TIET_DV_CONG_THEM ====================
+def load_chi_tiet_dvct():
+    return read_json(CHI_TIET_DVCT_PATH, [])
+
+def save_chi_tiet_dvct(chi_tiet_dvct_list):
+    write_json(CHI_TIET_DVCT_PATH, chi_tiet_dvct_list)
+
+def add_chi_tiet_dvct(ma_chi_tiet_film: str, ma_dvct: str):
+    chi_tiet_list = load_chi_tiet_dvct()
+    for item in chi_tiet_list:
+        if item.get("MaChiTietFilm") == ma_chi_tiet_film and item.get("MaDVCT") == ma_dvct:
+            return False
+    chi_tiet_list.append({
+        "MaChiTietFilm": ma_chi_tiet_film,
+        "MaDVCT": ma_dvct
+    })
+    save_chi_tiet_dvct(chi_tiet_list)
+    return True
+
+def remove_chi_tiet_dvct(ma_chi_tiet_film: str, ma_dvct: str):
+    chi_tiet_list = load_chi_tiet_dvct()
+    chi_tiet_list = [
+        item for item in chi_tiet_list
+        if not (item.get("MaChiTietFilm") == ma_chi_tiet_film and item.get("MaDVCT") == ma_dvct)
+    ]
+    save_chi_tiet_dvct(chi_tiet_list)
+    return True
+
+def get_chi_tiet_dvct_by_film(ma_chi_tiet_film: str):
+    chi_tiet_list = load_chi_tiet_dvct()
+    return [
+        item.get("MaDVCT") for item in chi_tiet_list
+        if item.get("MaChiTietFilm") == ma_chi_tiet_film
+    ]
+
+# ==================== ID GENERATORS ====================
 def generate_order_id():
     orders = read_json(ORDERS_PATH, [])
     return next_id("DH", [order.get("MaDH") for order in orders if isinstance(order, dict)])
@@ -216,3 +230,17 @@ def next_id(prefix, values, width=3):
         if text.startswith(prefix) and text[len(prefix):].isdigit():
             max_number = max(max_number, int(text[len(prefix):]))
     return f"{prefix}{max_number + 1:0{width}d}"
+
+# ==================== FILMS HELPER ====================
+def load_films():
+    """Load danh sách films từ file JSON"""
+    return read_json(FILMS_PATH, [])
+
+def save_films(films):
+    """Save danh sách films vào file JSON"""
+    write_json(FILMS_PATH, films)
+
+def get_films_by_order(order_id: str):
+    """Lấy films theo mã đơn hàng"""
+    all_films = load_films()
+    return [film for film in all_films if isinstance(film, dict) and film.get("MaDH") == order_id]

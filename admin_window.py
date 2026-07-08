@@ -1509,6 +1509,7 @@ class AdminWindow(QMainWindow):
                 return
 
             if reply == QMessageBox.StandardButton.Yes:
+                # XÓA ĐƠN HÀNG CỦA KHÁCH
                 self.delete_customer_orders(customer_id)
                 QMessageBox.information(
                     self,
@@ -1545,6 +1546,20 @@ class AdminWindow(QMainWindow):
         self.refresh_customers()
         self.refresh_dashboard()
         QMessageBox.information(self, "Khách hàng", "Đã xóa khách hàng.")
+
+    # THÊM HÀM NÀY NẾU CHƯA CÓ
+    def delete_customer_orders(self, customer_id):
+        orders_data = self.orders_data
+        orders = orders_data.get("orders", [])
+
+        new_orders = []
+        for order in orders:
+            if as_text(order.get("MaKH")) != customer_id:
+                new_orders.append(order)
+
+        orders_data["orders"] = new_orders
+        data_store.save_orders(orders_data)
+        self.orders_data = orders_data
 
     def edit_selected_service(self):
         if not self.selected_service_id:
@@ -1696,29 +1711,19 @@ class AdminWindow(QMainWindow):
         return ""
 
     def format_extra_services(self, film: dict) -> str:
-        names = [as_text(name).strip() for name in as_list(film.get("extra_service_names")) if as_text(name).strip()]
-        if names:
-            return ", ".join(names)
-
-        extra_ids = as_list(
-            film.get("extra_service_ids")
-            or film.get("sub_service_ids")
-            or film.get("extra_services")
-            or film.get("sub_services")
-            or film.get("service_extras")
-            or film.get("MaDVCTs")
-            or film.get("MaDVCT")
-        )
-        if extra_ids:
-            extra_by_id = {
-                as_text(service.get("MaDVCT") or service.get("id")): as_text(service.get("TenDVCT") or service.get("name"))
-                for service in self.sub_services
-            }
-            names = [extra_by_id.get(as_text(extra_id), "") for extra_id in extra_ids]
-            names = [name for name in names if name]
-            if names:
-                return ", ".join(names)
-
+        ma_chi_tiet_film = film.get("MaChiTietFilm")
+        if ma_chi_tiet_film:
+            extra_ids = data_store.get_chi_tiet_dvct_by_film(ma_chi_tiet_film)
+            if extra_ids:
+                extra_by_id = {
+                    as_text(service.get("MaDVCT") or service.get("id")): as_text(
+                        service.get("TenDVCT") or service.get("name"))
+                    for service in self.sub_services
+                }
+                names = [extra_by_id.get(as_text(extra_id), "") for extra_id in extra_ids]
+                names = [name for name in names if name]
+                if names:
+                    return ", ".join(names)
         return "Không"
 
     def refresh_hr(self):
