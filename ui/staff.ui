@@ -1237,10 +1237,30 @@ QGroupBox::title{
                           </property>
                          </widget>
                         </item>
+                        <item row="1" column="1">
+                         <widget class="QLabel" name="lblCustomerFullName">
+                          <property name="styleSheet">
+                           <string notr="true">background:#FCFAF7; border:1px solid #DDD2C6; border-radius:10px; color:#3E342B; font-size:12px; font-weight:500; min-height:10px;</string>
+                          </property>
+                          <property name="text">
+                           <string/>
+                          </property>
+                         </widget>
+                        </item>
                         <item row="2" column="0">
                          <widget class="QLabel" name="lblPhone_2">
                           <property name="text">
                            <string>SĐT:</string>
+                          </property>
+                         </widget>
+                        </item>
+                        <item row="2" column="1">
+                         <widget class="QLabel" name="lblPhoneValue">
+                          <property name="styleSheet">
+                           <string notr="true">background:#FCFAF7; border:1px solid #DDD2C6; border-radius:10px; color:#3E342B; font-size:12px; font-weight:500; min-height:10px;</string>
+                          </property>
+                          <property name="text">
+                           <string/>
                           </property>
                          </widget>
                         </item>
@@ -1251,10 +1271,30 @@ QGroupBox::title{
                           </property>
                          </widget>
                         </item>
+                        <item row="3" column="1">
+                         <widget class="QLabel" name="lblVoucherValue">
+                          <property name="styleSheet">
+                           <string notr="true">background:#FCFAF7; border:1px solid #DDD2C6; border-radius:10px; color:#3E342B; font-size:12px; font-weight:500; min-height:10px;</string>
+                          </property>
+                          <property name="text">
+                           <string/>
+                          </property>
+                         </widget>
+                        </item>
                         <item row="4" column="0">
                          <widget class="QLabel" name="lblStatus_3">
                           <property name="text">
                            <string>Trạng thái:</string>
+                          </property>
+                         </widget>
+                        </item>
+                        <item row="4" column="1">
+                         <widget class="QLabel" name="lblStatusValue">
+                          <property name="styleSheet">
+                           <string notr="true">background:#FCFAF7; border:1px solid #DDD2C6; border-radius:10px; color:#3E342B; font-size:12px; font-weight:500; min-height:10px;</string>
+                          </property>
+                          <property name="text">
+                           <string/>
                           </property>
                          </widget>
                         </item>
@@ -1271,60 +1311,6 @@ QGroupBox::title{
                           </property>
                          </widget>
                         </item>
-                        <item row="7" column="0">
-                         <widget class="QLabel" name="lblAddress">
-                          <property name="text">
-                           <string>Địa chỉ:</string>
-                          </property>
-                         </widget>
-                        </item>
-                        <item row="8" column="0">
-                         <widget class="QLabel" name="lblReceiveDate">
-                          <property name="text">
-                           <string>Ngày nhận:</string>
-                          </property>
-                         </widget>
-                        </item>
-                        <item row="1" column="1">
-                         <widget class="QLabel" name="lblCustomerFullName">
-                          <property name="styleSheet">
-                           <string notr="true">background:#FCFAF7; border:1px solid #DDD2C6; border-radius:10px; color:#3E342B; font-size:12px; font-weight:500; min-height:10px;</string>
-                          </property>
-                          <property name="text">
-                           <string/>
-                          </property>
-                         </widget>
-                        </item>
-                        <item row="2" column="1">
-                         <widget class="QLabel" name="lblPhoneValue">
-                          <property name="styleSheet">
-                           <string notr="true">background:#FCFAF7; border:1px solid #DDD2C6; border-radius:10px; color:#3E342B; font-size:12px; font-weight:500; min-height:10px;</string>
-                          </property>
-                          <property name="text">
-                           <string/>
-                          </property>
-                         </widget>
-                        </item>
-                        <item row="3" column="1">
-                         <widget class="QLabel" name="lblVoucherValue">
-                          <property name="styleSheet">
-                           <string notr="true">background:#FCFAF7; border:1px solid #DDD2C6; border-radius:10px; color:#3E342B; font-size:12px; font-weight:500; min-height:10px;</string>
-                          </property>
-                          <property name="text">
-                           <string/>
-                          </property>
-                         </widget>
-                        </item>
-                        <item row="4" column="1">
-                         <widget class="QLabel" name="lblStatusValue">
-                          <property name="styleSheet">
-                           <string notr="true">background:#FCFAF7; border:1px solid #DDD2C6; border-radius:10px; color:#3E342B; font-size:12px; font-weight:500; min-height:10px;</string>
-                          </property>
-                          <property name="text">
-                           <string/>
-                          </property>
-                         </widget>
-                        </item>
                         <item row="6" column="1">
                          <widget class="QLabel" name="lblDeliveryValue">
                           <property name="styleSheet">
@@ -1335,18 +1321,15 @@ QGroupBox::title{
                           </property>
                          </widget>
                         </item>
-                        <item row="7" column="1">
-                         <widget class="QLabel" name="lblAddressValue">
-                          <property name="styleSheet">
-                           <string notr="true">background:#FCFAF7; border:1px solid #DDD2C6; border-radius:10px; color:#3E342B; font-size:12px; font-weight:500; min-height:10px;</string>
-                          </property>
+                        <item row="7" column="0">
+                         <widget class="QLabel" name="lblAddress">
                           <property name="text">
-                           <string/>
+                           <string>Địa chỉ:</string>
                           </property>
                          </widget>
                         </item>
-                        <item row="8" column="1">
-                         <widget class="QLabel" name="lblReceiveDateValue">
+                        <item row="7" column="1">
+                         <widget class="QLabel" name="lblAddressValue">
                           <property name="styleSheet">
                            <string notr="true">background:#FCFAF7; border:1px solid #DDD2C6; border-radius:10px; color:#3E342B; font-size:12px; font-weight:500; min-height:10px;</string>
                           </property>

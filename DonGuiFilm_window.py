@@ -688,16 +688,13 @@ class DonGuiFilmWindow(QMainWindow):
         }
 
     def film_extra_service_names(self, film):
+        ma_chi_tiet_film = film.get("MaChiTietFilm")
+        if not ma_chi_tiet_film:
+            return []
+
+        extra_ids = data_store.get_chi_tiet_dvct_by_film(ma_chi_tiet_film)
+
         names = []
-        for name in as_list(film.get("TenDVCTs")):
-            text = as_text(name).strip()
-            if text and text not in names:
-                names.append(text)
-
-        if names:
-            return names
-
-        extra_ids = as_list(film.get("MaDVCTs"))
         for extra_id in extra_ids:
             name = self.extra_service_name_map.get(as_text(extra_id))
             if name and name not in names:

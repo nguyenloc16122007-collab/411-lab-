@@ -1509,6 +1509,7 @@ class AdminWindow(QMainWindow):
                 return
 
             if reply == QMessageBox.StandardButton.Yes:
+                # XÓA ĐƠN HÀNG CỦA KHÁCH
                 self.delete_customer_orders(customer_id)
                 QMessageBox.information(
                     self,
@@ -1545,6 +1546,22 @@ class AdminWindow(QMainWindow):
         self.refresh_customers()
         self.refresh_dashboard()
         QMessageBox.information(self, "Khách hàng", "Đã xóa khách hàng.")
+
+    # THÊM HÀM NÀY NẾU CHƯA CÓ
+    def delete_customer_orders(self, customer_id):
+        """Xóa tất cả đơn hàng của khách hàng"""
+        orders_data = self.orders_data
+        orders = orders_data.get("orders", [])
+
+        # LỌC BỎ ĐƠN HÀNG CỦA KHÁCH
+        new_orders = []
+        for order in orders:
+            if as_text(order.get("MaKH")) != customer_id:
+                new_orders.append(order)
+
+        orders_data["orders"] = new_orders
+        data_store.save_orders(orders_data)
+        self.orders_data = orders_data
 
     def edit_selected_service(self):
         if not self.selected_service_id:
