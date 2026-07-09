@@ -38,10 +38,5 @@
         "MaDVCT": "DVCT08",
         "TenDVCT": "Chỉnh màu theo yêu cầu",
         "GiaCongThem": 30000
-    },
-    {
-        "MaDVCT": "DVCT09",
-        "TenDVCT": "Bảo lưu film đến 6 tháng",
-        "GiaCongThem": 50000
     }
 ]

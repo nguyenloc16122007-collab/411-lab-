@@ -1,0 +1,252 @@
+================================================================================
+                    HƯỚNG DẪN CÀI ĐẶT VÀ CHẠY HỆ THỐNG 411+ LAB
+================================================================================
+
+1. YÊU CẦU HỆ THỐNG
+================================================================================
+Trước khi cài đặt, bạn cần đảm bảo máy tính đã cài đặt:
+- Python phiên bản 3.10 trở lên (tải tại python.org)
+- SQL Server 2019 trở lên (tải tại microsoft.com)
+- SQL Server Management Studio (SSMS) để quản lý database
+- ODBC Driver 17 for SQL Server (tải tại docs.microsoft.com)
+
+
+2. TẢI MÃ NGUỒN VÀ CÀI ĐẶT THƯ VIỆN
+================================================================================
+Sau khi tải mã nguồn về máy, bạn mở dự án bằng PyCharm. Trên thanh công cụ
+của PyCharm, bạn thấy Terminal ở phía dưới, click vào đó để mở cửa sổ dòng lệnh.
+Trong Terminal, bạn gõ lệnh sau để cài đặt toàn bộ thư viện cần thiết:
+
+pip install -r requirements.txt
+
+Các thư viện sẽ được cài đặt bao gồm:
+- PyQt6 (6.11.0) - Xây dựng giao diện
+- pyodbc (5.3.0) - Kết nối SQL Server
+- openpyxl (3.1.5) - Xuất báo cáo Excel
+- bcrypt (5.0.0) - Mã hóa mật khẩu
+
+
+3. CÀI ĐẶT DATABASE SQL SERVER
+================================================================================
+Mở SQL Server Management Studio và kết nối đến SQL Server của bạn.
+Trong cửa sổ truy vấn, tạo database mới:
+
+CREATE DATABASE [411plusLAB];
+
+Sau đó chuyển sang database vừa tạo và chạy toàn bộ script tạo bảng đã được
+cung cấp trong file sql_schema.sql (hoặc copy từ file hướng dẫn). Script này
+sẽ tạo 8 bảng: KHACH_HANG, NHAN_VIEN, DICH_VU, DICH_VU_CONG_THEM, VOUCHER,
+DON_HANG, CHI_TIET_FILM, CHI_TIET_DV_CONG_THEM với đầy đủ các ràng buộc
+khóa chính và khóa ngoại.
+
+
+4. CẤU HÌNH KẾT NỐI
+================================================================================
+Trong thư mục dự án, mở file db_config.py và sửa thông tin kết nối SQL Server
+của bạn. Dòng quan trọng nhất là SERVER = r"localhost" - bạn thay localhost
+bằng tên server của mình.
+
+Các trường hợp thường gặp:
+- SQL Server Express: SERVER = r"DESKTOP-XXX\SQLEXPRESS"
+- SQL Server mặc định: SERVER = r"localhost" hoặc SERVER = r"."
+- SQL Server trên máy khác: SERVER = r"192.168.1.100"
+
+Nếu dùng Windows Authentication (đăng nhập bằng tài khoản Windows):
+giữ nguyên trusted_connection=True
+
+Nếu dùng SQL Authentication (tài khoản SQL riêng):
+sửa trusted_connection=False và nhập username, password
+
+Ví dụ db_config.py:
+
+import pyodbc
+
+class DatabaseConfig:
+    SERVER = r"DESKTOP-6VJE586\SQLEXPRESS"
+    DATABASE = "411plusLAB"
+    DRIVER = "{ODBC Driver 17 for SQL Server}"
+
+    @classmethod
+    def get_connection_string(cls, trusted_connection=True, username=None, password=None):
+        if trusted_connection:
+            return f"DRIVER={cls.DRIVER};SERVER={cls.SERVER};DATABASE={cls.DATABASE};Trusted_Connection=yes;"
+        else:
+            return f"DRIVER={cls.DRIVER};SERVER={cls.SERVER};DATABASE={cls.DATABASE};UID={username};PWD={password};"
+
+    @classmethod
+    def get_connection(cls, trusted_connection=True, username=None, password=None):
+        conn_str = cls.get_connection_string(trusted_connection, username, password)
+        return pyodbc.connect(conn_str)
+
+
+5. IMPORT DỮ LIỆU MẪU
+================================================================================
+Để có dữ liệu test ban đầu, bạn chạy file data_import.py. Trong Terminal của
+PyCharm, gõ lệnh:
+
+python data_import.py
+
+Script này sẽ đọc toàn bộ dữ liệu từ thư mục db_test/ (gồm customers.json,
+staffs.json, dich_vu.json, dich_vu_cong_them.json, voucher.json, don_hang.json,
+chi_tiet_film.json, chi_tiet_dv_cong_them.json) và import vào SQL Server.
+Nếu có lỗi foreign key, script sẽ tự động bỏ qua các bản ghi không hợp lệ.
+
+Sau khi import thành công, bạn sẽ thấy thông báo "Import completed successfully!"
+
+
+6. CHẠY HỆ THỐNG
+================================================================================
+Sau khi import dữ liệu thành công, bạn chạy ứng dụng bằng lệnh:
+
+python main.py
+
+Hệ thống sẽ mở cửa sổ đăng nhập. Bạn có thể đăng nhập với các tài khoản mặc
+định dưới đây.
+
+
+7. TÀI KHOẢN MẶC ĐỊNH ĐỂ TEST
+================================================================================
+
+A. KHÁCH HÀNG (Đăng nhập với Số điện thoại hoặc Email)
+------------------------------------------------------------
+Số điện thoại          Mật khẩu             Email
+0901234501             Minhanh123           minhanh01@gmail.com
+0901234502             GiaHan02             giahan02@gmail.com
+0901234503             BaoQuoc992           quocbao03@gmail.com
+0901234504             VyVyThao             thaovy04@gmail.com
+0901234505             NamDangkhong5        hoangnam05@gmail.com
+
+B. NHÂN VIÊN (Tick vào ô "Nhân viên/Admin")
+------------------------------------------------------------
+Tên đăng nhập          Mật khẩu             Chức vụ
+tiepnhan01             tn@001               Nhân viên tiếp nhận
+tiepnhan02             tn@002               Nhân viên tiếp nhận
+tiepnhan03             tn@003               Nhân viên tiếp nhận
+tiepnhan04             tn@004               Nhân viên tiếp nhận
+tiepnhan05             tn@005               Nhân viên tiếp nhận
+kythuat01              kt@001               Kỹ thuật viên
+kythuat02              kt@002               Kỹ thuật viên
+quantri01              qt@001               Quản trị viên
+quantri02              qt@002               Quản trị viên
+quantri03              qt@003               Quản trị viên
+
+
+8. CẤU TRÚC THƯ MỤC DỰ ÁN
+================================================================================
+411-lab-/
+├── main.py                  # File chạy chính
+├── login_window.py          # Đăng nhập
+├── register_window.py       # Đăng ký
+├── KhachHang_window.py      # Giao diện khách hàng
+├── staff_window.py          # Giao diện nhân viên
+├── admin_window.py          # Giao diện quản trị
+├── DonGuiFilm_window.py     # Xem đơn gửi film
+├── data_store.py            # Kết nối SQL
+├── db_config.py             # Cấu hình database
+├── data_import.py           # Import JSON -> SQL
+├── ui_utils.py              # Tiện ích UI
+├── requirements.txt         # Thư viện cần cài
+├── ui/                      # Giao diện UI
+│   ├── login.ui
+│   ├── register.ui
+│   ├── KhachHang.ui
+│   ├── staff.ui
+│   ├── admin.ui
+│   └── DonGuiFilm.ui
+├── db_test/                 # Dữ liệu JSON test
+│   ├── customers.json
+│   ├── staffs.json
+│   ├── dich_vu.json
+│   ├── dich_vu_cong_them.json
+│   ├── voucher.json
+│   ├── don_hang.json
+│   ├── chi_tiet_film.json
+│   └── chi_tiet_dv_cong_them.json
+└── styles/
+    └── app.qss
+
+
+9. XỬ LÝ LỖI THƯỜNG GẶP
+================================================================================
+
+Lỗi 1: ModuleNotFoundError: No module named 'pyodbc'
+Cách fix: pip install pyodbc
+
+Lỗi 2: No module named 'db_config'
+Cách fix: Tạo file db_config.py theo mẫu ở mục 4
+
+Lỗi 3: Lỗi kết nối SQL Server
+Kiểm tra:
+- SQL Server đã bật chưa?
+- Tên server trong db_config.py đúng không?
+- Firewall có chặn port 1433 không?
+- Đã cài ODBC Driver 17 chưa?
+
+Lỗi 4: The INSERT statement conflicted with the FOREIGN KEY constraint
+Cách fix: Dữ liệu import không đồng bộ. Chạy lại data_import.py
+
+Lỗi 5: HY010 ... function sequence error
+Cách fix: Lỗi cursor trong pyodbc. Đóng và mở lại ứng dụng.
+
+
+10. KIỂM TRA KẾT NỐI
+================================================================================
+Tạo file test_db.py trong thư mục dự án với nội dung:
+
+import data_store
+
+def test():
+    try:
+        customers = data_store.load_customers()
+        print(f"✅ Kết nối thành công! Có {len(customers)} khách hàng")
+
+        services = data_store.load_services()
+        print(f"✅ Có {len(services.get('services', []))} dịch vụ")
+
+        orders = data_store.load_orders()
+        print(f"✅ Có {len(orders.get('orders', []))} đơn hàng")
+
+        print("\n🎉 Hệ thống đã sẵn sàng!")
+    except Exception as e:
+        print(f"❌ Lỗi: {e}")
+        import traceback
+        traceback.print_exc()
+
+if __name__ == "__main__":
+    test()
+
+Chạy test: python test_db.py
+
+
+11. HƯỚNG DẪN SỬ DỤNG NHANH
+================================================================================
+
+VAI TRÒ KHÁCH HÀNG:
+- Đăng ký tài khoản mới
+- Đăng nhập vào hệ thống
+- Tạo đơn gửi film với các dịch vụ
+- Chọn dịch vụ cộng thêm
+- Áp dụng voucher giảm giá
+- Xem lịch sử đơn hàng
+- Xem và tải link ảnh khi đơn hoàn thành
+
+VAI TRÒ NHÂN VIÊN:
+- Tiếp nhận đơn hàng từ khách
+- Tạo đơn hàng cho khách tại quầy
+- Cập nhật trạng thái xử lý film
+- Bàn giao đơn hàng cho khách
+- Quản lý đơn hàng của mình
+
+VAI TRÒ QUẢN TRỊ VIÊN:
+- Quản lý nhân sự (thêm, sửa, xóa)
+- Quản lý khách hàng
+- Quản lý dịch vụ
+- Quản lý dịch vụ cộng thêm
+- Quản lý voucher
+- Xem thống kê doanh thu
+- Xuất báo cáo Excel
+
+
+============================================================================
+                    CHÚC BẠN SỬ DỤNG HỆ THỐNG THÀNH CÔNG!
+============================================================================

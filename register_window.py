@@ -12,22 +12,25 @@ from ui_utils import apply_auth_window_size, open_window_with_geometry
 BASE_DIR = Path(__file__).resolve().parent
 UI_DIR = BASE_DIR / "ui"
 
+
 def is_same_identifier(input_value: str, account_value) -> bool:
     if account_value is None:
         return False
-
     return input_value.strip().lower() == str(account_value).strip().lower()
+
 
 def is_valid_email(email: str) -> bool:
     pattern = r"^[\w\.-]+@[\w\.-]+\.\w+$"
     return re.match(pattern, email) is not None
 
+
 def is_valid_phone(phone: str) -> bool:
     return (
-            phone.isdigit()
-            and len(phone) == 10
-            and phone.startswith("0")
+        phone.isdigit()
+        and len(phone) == 10
+        and phone.startswith("0")
     )
+
 
 def customer_phone_exists(phone: str) -> bool:
     for customer in data_store.load_customers():
@@ -35,11 +38,13 @@ def customer_phone_exists(phone: str) -> bool:
             return True
     return False
 
+
 def customer_email_exists(email: str) -> bool:
     for customer in data_store.load_customers():
         if is_same_identifier(email, customer.get("Email")):
             return True
     return False
+
 
 def generate_customer_id() -> str:
     customers = data_store.load_customers()
@@ -47,6 +52,7 @@ def generate_customer_id() -> str:
         "KH",
         [customer.get("MaKH") for customer in customers]
     )
+
 
 class RegisterWindow(QMainWindow):
     def __init__(self):
@@ -330,7 +336,7 @@ class RegisterWindow(QMainWindow):
                 "phone": phone,
                 "email": email,
                 "address": "",
-                "password":password
+                "password": password
             }
 
             data_store.add_customer(new_customer)

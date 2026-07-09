@@ -84,13 +84,6 @@
         "MatKhau": "kt@002"
     },
     {
-        "MaNV": "NV013",
-        "TenNV": "Lê Minh Phúc",
-        "ChucVu": "Kỹ thuật viên",
-        "TenDangNhap": "kythuat03",
-        "MatKhau": "kt@003"
-    },
-    {
         "MaNV": "NV014",
         "TenNV": "Phạm Gia Bảo",
         "ChucVu": "Kỹ thuật viên",
@@ -126,20 +119,6 @@
         "MatKhau": "kt@008"
     },
     {
-        "MaNV": "NV019",
-        "TenNV": "Lý Anh Tú",
-        "ChucVu": "Kỹ thuật viên",
-        "TenDangNhap": "kythuat09",
-        "MatKhau": "kt@009"
-    },
-    {
-        "MaNV": "NV020",
-        "TenNV": "Đỗ Thanh Phong",
-        "ChucVu": "Kỹ thuật viên",
-        "TenDangNhap": "kythuat10",
-        "MatKhau": "kt@010"
-    },
-    {
         "MaNV": "NV021",
         "TenNV": "Nguyễn Thành Công",
         "ChucVu": "Quản trị viên",
@@ -148,9 +127,16 @@
     },
     {
         "MaNV": "NV022",
-        "TenNV": "Trần Minh Quang",
+        "TenNV": "Trần Minh Chiến",
         "ChucVu": "Quản trị viên",
         "TenDangNhap": "quantri02",
         "MatKhau": "qt@002"
+    },
+    {
+        "MaNV": "NV023",
+        "TenNV": "Nguyễn Nam Bảo Ngân",
+        "ChucVu": "Quản trị viên",
+        "TenDangNhap": "quantri03",
+        "MatKhau": "qt@003"
     }
 ]

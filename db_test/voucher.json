@@ -6,7 +6,7 @@
         "GiaTriGiam": 10,
         "NgayBatDau": "2026-01-01",
         "NgayKetThuc": "2026-12-31",
-        "SoLuongDaSuDung": 48,
+        "SoLuongDaSuDung": 49,
         "SoLuongSuDungToiDa": 100
     },
     {
@@ -16,7 +16,7 @@
         "GiaTriGiam": 30000,
         "NgayBatDau": "2026-06-01",
         "NgayKetThuc": "2026-08-31",
-        "SoLuongDaSuDung": 20,
+        "SoLuongDaSuDung": 21,
         "SoLuongSuDungToiDa": 50
     },
     {
@@ -71,12 +71,12 @@
     },
     {
         "MaVoucher": "VC008",
-        "TenVoucher": "Giảm giá sinh viên",
+        "TenVoucher": "Giảm giá sinh viên UEL",
         "LoaiGiamGia": "Phần trăm",
         "GiaTriGiam": 8,
         "NgayBatDau": "2026-02-01",
         "NgayKetThuc": "2026-11-30",
-        "SoLuongDaSuDung": 61,
+        "SoLuongDaSuDung": 62,
         "SoLuongSuDungToiDa": 150
     }
 ]

@@ -30,7 +30,6 @@ from ui_utils import apply_main_window_size, open_window_with_geometry
 
 BASE_DIR = Path(__file__).resolve().parent
 UI_DIR = BASE_DIR / "ui"
-DB_TEST_DIR = BASE_DIR / "db_test"
 
 
 def money(value: int) -> str:
@@ -40,7 +39,6 @@ def money(value: int) -> str:
 def as_text(value, default: str = "") -> str:
     if value is None:
         return default
-
     return str(value)
 
 
@@ -48,7 +46,6 @@ def as_int(value, default: int = 0) -> int:
     try:
         if value is None or value == "":
             return default
-
         return int(value)
     except (TypeError, ValueError):
         return default
@@ -57,7 +54,6 @@ def as_int(value, default: int = 0) -> int:
 def as_list(value) -> list:
     if isinstance(value, list):
         return value
-
     return []
 
 
@@ -84,37 +80,36 @@ def film_extra_service_names(film: dict) -> list:
                 names.append(name)
     return names
 
+
 def load_accounts() -> dict:
     return data_store.load_accounts()
+
 
 def load_services() -> dict:
     return data_store.load_services()
 
+
 def load_orders() -> dict:
-    """Load orders từ data_store, đảm bảo trả về dict"""
     data = data_store.load_orders()
     if not isinstance(data, dict):
         return {"orders": []}
     return data
 
+
 def save_orders(data: dict):
-    """Save orders, đảm bảo dữ liệu hợp lệ"""
     if not isinstance(data, dict):
         data = {"orders": []}
     data_store.save_orders(data)
 
+
 def generate_next_id(prefix: str, existing_ids: list[str], width: int = 3) -> str:
     max_number = 0
-
     for item_id in existing_ids:
         item_id = str(item_id)
-
         if item_id.startswith(prefix):
             number_part = item_id.replace(prefix, "")
-
             if number_part.isdigit():
                 max_number = max(max_number, int(number_part))
-
     return f"{prefix}{max_number + 1:0{width}d}"
 
 
@@ -143,8 +138,10 @@ def find_customer_by_phone(phone: str):
             return customer
     return None
 
-def add_customer_to_json(customer: dict):
+
+def add_customer_to_db(customer: dict):
     data_store.add_customer(customer)
+
 
 class CustomerDialog(QDialog):
     def __init__(self, phone: str, parent=None):
@@ -345,6 +342,8 @@ class AddFilmDialog(QDialog):
         }
 
         self.accept()
+
+
 class OrderDetailDialog(QDialog):
     def __init__(self, parent, title: str, summary_text: str, detail_text: str):
         super().__init__(parent)
@@ -596,7 +595,6 @@ class StaffWindow(QMainWindow):
                     border-right: none;
                 }
             """)
-
 
     def setup_processing_table_header(self):
         headers = ["STT", "Mã đơn", "Mã vạch", "Tên film", "Loại film", "Trạng thái xử lý"]
@@ -985,7 +983,6 @@ class StaffWindow(QMainWindow):
             ]
             self.set_table_row(self.tableFilm, row, values)
 
-        # CẬP NHẬT TỔNG TIỀN
         subtotal = sum(as_int(film.get("ThanhTien", 0)) for film in self.temp_films if isinstance(film, dict))
 
         if hasattr(self, "lblSubTotalValue"):
@@ -1006,12 +1003,11 @@ class StaffWindow(QMainWindow):
         self.tableFilm.resizeColumnsToContents()
         self.tableFilm.viewport().update()
 
-    def update_payment_summary(self,discount=0):
+    def update_payment_summary(self, discount=0):
         subtotal = sum(as_int(film.get("ThanhTien")) for film in self.temp_films)
         self.current_discount = discount
         grand_total = max(0, subtotal - self.current_discount)
         self.lblSubTotalValue.setText(money(subtotal))
-        # Giảm giá
         self.lblDiscountValue.setText(money(self.current_discount))
         self.lblGrandTotalValue.setText(money(grand_total))
 
@@ -1028,7 +1024,7 @@ class StaffWindow(QMainWindow):
             existing_customer = find_customer_by_phone(self.current_customer.get("SoDienThoai", ""))
 
             if existing_customer is None:
-                add_customer_to_json(self.current_customer)
+                add_customer_to_db(self.current_customer)
 
             order_id = generate_order_id()
             now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
@@ -1070,31 +1066,18 @@ class StaffWindow(QMainWindow):
                 if not film.get("MaVachRoll"):
                     film["MaVachRoll"] = generate_barcode()
 
-            if hasattr(data_store, 'load_films') and hasattr(data_store, 'save_films'):
-                films_data = data_store.load_films()
-                films_data.extend(self.temp_films)
-                data_store.save_films(films_data)
-            else:
-                import json
-                film_file_path = BASE_DIR / "db_test" / "chi_tiet_film.json"
-                if not film_file_path.exists():
-                    film_file_path = BASE_DIR / "chi_tiet_film.json"
-
-                try:
-                    with open(film_file_path, "r", encoding="utf-8") as f:
-                        current_films = json.load(f)
-                except:
-                    current_films = []
-                current_films.extend(self.temp_films)
-                with open(film_file_path, "w", encoding="utf-8") as f:
-                    json.dump(current_films, f, ensure_ascii=False, indent=4)
+            films_data = data_store.load_films()
+            films_data.extend(self.temp_films)
+            data_store.save_films(films_data)
 
             for film in self.temp_films:
                 ma_chi_tiet_film = film.get("MaChiTietFilm")
                 if not ma_chi_tiet_film:
                     continue
-
                 extra_ids = film.get("_extra_ids", [])
+                for extra_id in extra_ids:
+                    if extra_id:
+                        data_store.add_chi_tiet_dvct(ma_chi_tiet_film, extra_id)
 
             QMessageBox.information(
                 self,
@@ -1114,11 +1097,10 @@ class StaffWindow(QMainWindow):
             QMessageBox.critical(self, "Lỗi tạo đơn", str(error))
 
     def reset_receive_form(self):
-        """Reset form tiếp nhận đơn"""
         self.current_customer = None
         self.current_order = None
         self.temp_films = []
-        self.current_discount = 0  # RESET GIẢM GIÁ
+        self.current_discount = 0
 
         self.txtPhoneSearch.clear()
         self.lblCustomerSearchStatus.setText("Chưa tra cứu khách hàng.")
@@ -1130,10 +1112,8 @@ class StaffWindow(QMainWindow):
         self.lblDeliveryValue.setText("")
         self.lblAddressValue.setText("")
 
-        # RESET BẢNG
         self.render_temp_film_table()
 
-        # RESET TỔNG TIỀN VỀ 0
         if hasattr(self, "lblSubTotalValue"):
             self.lblSubTotalValue.setText(money(0))
         if hasattr(self, "lblDiscountValue"):
@@ -1142,7 +1122,6 @@ class StaffWindow(QMainWindow):
             self.lblGrandTotalValue.setText(money(0))
 
     def load_receive_waiting_orders(self):
-        """Load danh sách đơn hàng chờ tiếp nhận"""
         orders_data = load_orders()
         customers = data_store.load_customers()
         customer_name_map = {c.get("MaKH"): c.get("HoTen", "") for c in customers if isinstance(c, dict)}
@@ -1162,12 +1141,10 @@ class StaffWindow(QMainWindow):
         if not isinstance(orders, list):
             orders = []
 
-        # ===> LOAD TẤT CẢ FILMS MỘT LẦN <===
         all_films = data_store.load_films()
         if not isinstance(all_films, list):
             all_films = []
 
-        # ===> NHÓM FILMS THEO MÃ ĐƠN HÀNG <===
         films_by_order = {}
         for film in all_films:
             if isinstance(film, dict):
@@ -1177,7 +1154,6 @@ class StaffWindow(QMainWindow):
                         films_by_order[order_id] = []
                     films_by_order[order_id].append(film)
 
-        # ===> LỌC ĐƠN CHỜ TIẾP NHẬN VÀ GÁN FILMS <===
         receive_orders = []
         for order in orders:
             if not isinstance(order, dict):
@@ -1185,9 +1161,8 @@ class StaffWindow(QMainWindow):
             status = as_text(order.get("TrangThaiDH"))
             staff_id = as_text(order.get("MaNV"))
             if status == "Chờ tiếp nhận" and not staff_id:
-                # GÁN FILMS VÀO ORDER
                 order_id = order.get("MaDH")
-                order["films"] = films_by_order.get(order_id, [])  # <=== QUAN TRỌNG
+                order["films"] = films_by_order.get(order_id, [])
                 receive_orders.append(order)
 
         self.receive_order_rows = receive_orders
@@ -1206,14 +1181,10 @@ class StaffWindow(QMainWindow):
 
         self.tableWidget.viewport().update()
 
-        # ===> CHỌN ĐƠN ĐẦU TIÊN VÀ HIỂN THỊ <===
         if receive_orders:
-            # CHỌN DÒNG ĐẦU TIÊN
             self.tableWidget.selectRow(0)
-            # GỌI HÀM HIỂN THỊ
             self.on_receive_order_selected(0)
         else:
-            # NẾU KHÔNG CÓ ĐƠN, RESET FORM
             self.reset_receive_form()
 
     def confirm_receive_online_order(self, row: int, column: int = 0):
@@ -1334,19 +1305,15 @@ class StaffWindow(QMainWindow):
             if order.get("MaNV") != current_id:
                 continue
 
-            # LỌC THEO MÃ ĐƠN
             if keyword_order and keyword_order not in as_text(order.get("MaDH")).lower():
                 continue
 
-            # LỌC THEO SĐT KHÁCH HÀNG
             order_phone = customer_phone_map.get(order.get("MaKH"), "")
             if keyword_phone and keyword_phone not in order_phone.lower():
                 continue
 
-            # LỌC THEO NGÀY NHẬN
             order_date = as_text(order.get("NgayNhan"))
             if order_date:
-                # LẤY PHẦN NGÀY (YYYY-MM-DD)
                 order_date_only = order_date.split(" ")[0] if " " in order_date else order_date
                 if order_date_only < date_from or order_date_only > date_to:
                     continue
@@ -1604,7 +1571,6 @@ class StaffWindow(QMainWindow):
             self.cbProcessStatus.addItem(current_film_status)
             self.cbProcessStatus.setCurrentIndex(self.cbProcessStatus.count() - 1)
 
-        # Ẩn các trường không sử dụng
         self.hide_unused_fields()
 
     def clear_processing_detail(self):
@@ -1650,9 +1616,9 @@ class StaffWindow(QMainWindow):
             QMessageBox.warning(
                 self,
                 "Trạng thái không hợp lệ",
-            f"Không thể chuyển từ '{current_status}' sang '{new_status}'.\n"
-            "Quy trình hợp lệ: Chờ tráng -> Đang tráng -> Đang scan -> Hoàn thành."
-        )
+                f"Không thể chuyển từ '{current_status}' sang '{new_status}'.\n"
+                "Quy trình hợp lệ: Chờ tráng -> Đang tráng -> Đang scan -> Hoàn thành."
+            )
             status_index = self.cboStatusFilter.findText(current_status)
             if status_index >= 0:
                 self.cboStatusFilter.setCurrentIndex(status_index)
@@ -1728,21 +1694,22 @@ class StaffWindow(QMainWindow):
 
     def collect_order_drive_links(self, order: dict) -> str:
         links = []
+        seen = set()
 
-        # LẤY LINK TỪ ORDER
-        order_link = as_text(order.get("LinkThuMucHinhAnh") or order.get("drive_link")).strip()
-        if order_link:
+        order_link = as_text(order.get("LinkThuMucHinhAnh")).strip()
+        if order_link and order_link not in seen:
+            seen.add(order_link)
             links.append(order_link)
 
-        # LẤY LINK TỪ FILMS
         for film in order_films(order):
             if not isinstance(film, dict):
                 continue
-            drive_link = as_text(film.get("LinkAnhChiTiet") or film.get("drive_link")).strip()
-            if drive_link and drive_link not in links:
+            drive_link = as_text(film.get("LinkAnhChiTiet")).strip()
+            if drive_link and drive_link not in seen:
+                seen.add(drive_link)
                 links.append(drive_link)
 
-        return self.sanitize_drive_links("\n".join(links))
+        return "\n".join(links)
 
     def sanitize_drive_links(self, text: str) -> str:
         links = []
@@ -1782,12 +1749,9 @@ class StaffWindow(QMainWindow):
             if order.get("MaNV") != current_id:
                 continue
 
-            # CHỈ LẤY ĐƠN CÓ TRẠNG THÁI "Đã hoàn thành" HOẶC "Đã lưu kho"
-            # NHƯNG CHƯA CÓ NGÀY BÀN GIAO HOẶC CHƯA CÓ LINK ẢNH ĐẦY ĐỦ
             if order.get("TrangThaiDH") not in ["Đã hoàn thành", "Đã lưu kho"]:
                 continue
 
-            # NẾU ĐÃ CÓ NGÀY BÀN GIAO VÀ LINK ẢNH, KHÔNG HIỂN THỊ NỮA (ĐÃ BÀN GIAO XONG)
             if order.get("NgayBanGiao") and order.get("LinkThuMucHinhAnh"):
                 continue
 
@@ -1830,13 +1794,11 @@ class StaffWindow(QMainWindow):
     def get_selected_payment_status(self) -> str:
         if hasattr(self, "rdbPaid") and self.rdbPaid.isChecked():
             return "Đã thanh toán"
-
         return "Chưa thanh toán"
 
     def get_selected_payment_method(self) -> str:
         if hasattr(self, "cbPayment"):
             return as_text(self.cbPayment.currentText())
-
         return ""
 
     def set_payment_radio_from_status(self, payment_status: str):
@@ -1862,7 +1824,6 @@ class StaffWindow(QMainWindow):
 
         order = self.delivery_rows[selected_row]
 
-        # KIỂM TRA ĐƠN ĐÃ BÀN GIAO CHƯA
         if order.get("NgayBanGiao") and order.get("LinkThuMucHinhAnh"):
             QMessageBox.information(
                 self,
@@ -1910,10 +1871,8 @@ class StaffWindow(QMainWindow):
         self.txtTotalValue.clear()
         self.txtDriveLinkValue.clear()
 
-        # RESET RADIO BUTTON
         self.set_payment_radio_from_status("Chưa thanh toán")
 
-        # RESET COMBOBOX
         if hasattr(self, "cbPayment"):
             self.cbPayment.setCurrentIndex(0)
 
@@ -1977,21 +1936,16 @@ class StaffWindow(QMainWindow):
             if order.get("MaDH") != order_id:
                 continue
 
-            # CẬP NHẬT LINK VÀO ĐƠN HÀNG
             order["LinkThuMucHinhAnh"] = folder_path
-            # CẬP NHẬT CẢ drive_link ĐỂ ĐỒNG BỘ
-            order["drive_link"] = folder_path
             updated = True
             break
 
         if not updated:
-            QMessageBox.warning(self, "Không tìm thấy đơn", "Không tìm thấy đơn hàng trong dữ liệu JSON.")
+            QMessageBox.warning(self, "Không tìm thấy đơn", "Không tìm thấy đơn hàng trong dữ liệu.")
             return
 
-        # LƯU DỮ LIỆU
         save_orders(orders_data)
 
-        # CẬP NHẬT LẠI selected_delivery_order
         self.selected_delivery_order["LinkThuMucHinhAnh"] = folder_path
         self.selected_delivery_order["drive_link"] = folder_path
 
@@ -2039,12 +1993,11 @@ class StaffWindow(QMainWindow):
             break
 
         if not updated:
-            QMessageBox.warning(self, "Không tìm thấy đơn", "Không tìm thấy đơn hàng trong dữ liệu JSON.")
+            QMessageBox.warning(self, "Không tìm thấy đơn", "Không tìm thấy đơn hàng trong dữ liệu.")
             return
 
         save_orders(orders_data)
 
-        # CẬP NHẬT selected_delivery_order
         self.selected_delivery_order["HinhThucThanhToan"] = payment_method
         self.selected_delivery_order["TrangThaiThanhToan"] = payment_status
 
@@ -2119,15 +2072,12 @@ class StaffWindow(QMainWindow):
             if order.get("MaDH") != order_id:
                 continue
 
-            # CẬP NHẬT TẤT CẢ THÔNG TIN
             order["LinkThuMucHinhAnh"] = delivery_link
-            order["drive_link"] = delivery_link
             order["HinhThucThanhToan"] = payment_method
             order["TrangThaiThanhToan"] = payment_status
             order["TrangThaiDH"] = "Đã lưu kho"
-            order["NgayBanGiao"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")  # <-- QUAN TRỌNG
+            order["NgayBanGiao"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
-            # CẬP NHẬT FILM TRONG ĐƠN
             films = order.get("films", [])
             if isinstance(films, list):
                 for film in films:
@@ -2141,13 +2091,11 @@ class StaffWindow(QMainWindow):
             break
 
         if not updated:
-            QMessageBox.warning(self, "Không tìm thấy đơn", "Không tìm thấy đơn hàng trong dữ liệu JSON.")
+            QMessageBox.warning(self, "Không tìm thấy đơn", "Không tìm thấy đơn hàng trong dữ liệu.")
             return
 
-        # LƯU DỮ LIỆU
         save_orders(orders_data)
 
-        # CẬP NHẬT selected_delivery_order
         self.selected_delivery_order["LinkThuMucHinhAnh"] = delivery_link
         self.selected_delivery_order["drive_link"] = delivery_link
         self.selected_delivery_order["HinhThucThanhToan"] = payment_method
@@ -2170,7 +2118,6 @@ class StaffWindow(QMainWindow):
         for column, value in enumerate(values):
             item = QTableWidgetItem(str(value))
             item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
-            table.setItem(row, column, item)
             item.setFlags(item.flags() & ~Qt.ItemFlag.ItemIsEditable)
             table.setItem(row, column, item)
         table.resizeRowToContents(row)
@@ -2221,7 +2168,6 @@ class StaffWindow(QMainWindow):
         self.update_payment_summary(discount_amount)
 
     def update_payment_summary_from_order(self, order: dict):
-        """Cập nhật thông tin thanh toán từ order"""
         tam_tinh = as_int(order.get("TamTinh", 0))
         giam_gia = as_int(order.get("GiamGia", 0))
         tong_tien = as_int(order.get("TongTien", 0))

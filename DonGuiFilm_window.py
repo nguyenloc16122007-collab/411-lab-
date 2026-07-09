@@ -678,14 +678,14 @@ class DonGuiFilmWindow(QMainWindow):
 
     def load_extra_service_name_map(self):
         try:
-            extra_services = data_store.load_extra_services().get("extra_services", [])
+            extra_services = data_store.load_extra_services()
+            self.extra_service_name_map = {
+                as_text(service.get("MaDVCT")): as_text(service.get("TenDVCT"))
+                for service in extra_services
+                if as_text(service.get("MaDVCT")) and as_text(service.get("TenDVCT"))
+            }
         except Exception:
-            extra_services = []
-        self.extra_service_name_map = {
-            as_text(service.get("id")): as_text(service.get("name"))
-            for service in extra_services
-            if as_text(service.get("id")) and as_text(service.get("name"))
-        }
+            self.extra_service_name_map = {}
 
     def film_extra_service_names(self, film):
         ma_chi_tiet_film = film.get("MaChiTietFilm")
@@ -706,7 +706,8 @@ class DonGuiFilmWindow(QMainWindow):
         return {as_text(c.get("MaKH")): c for c in customers}
 
     def load_service_lookup(self):
-        services = data_store.read_json(data_store.SERVICES_PATH, [])
+        services_data = data_store.load_services()
+        services = services_data.get("services", [])
         return {as_text(s.get("MaDV")): as_text(s.get("TenDV")) for s in services}
 
     def load_customer_orders(self):
