@@ -1,5 +1,4 @@
 import hashlib
-import json
 import re
 import sys
 from pathlib import Path
@@ -36,23 +35,6 @@ from ui_utils import apply_main_window_size, open_window_with_geometry
 
 BASE_DIR = Path(__file__).resolve().parent
 UI_DIR = BASE_DIR / "ui"
-DB_DIR = BASE_DIR / "db_test"
-SUB_SERVICES_PATH = DB_DIR / "dich_vu_cong_them.json"
-STAFFS_PATH = DB_DIR / "staffs.json"
-
-
-def read_json(path: Path, default):
-    try:
-        with path.open("r", encoding="utf-8") as file:
-            return json.load(file)
-    except (FileNotFoundError, json.JSONDecodeError):
-        return default
-
-
-def write_json(path: Path, data):
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("w", encoding="utf-8") as file:
-        json.dump(data, file, ensure_ascii=False, indent=4)
 
 
 def as_text(value, default=""):
@@ -84,6 +66,7 @@ def money(value):
 
 def hash_password(password):
     return hashlib.sha256(password.encode("utf-8")).hexdigest()
+
 
 class StaffDialog(QDialog):
     def __init__(self, parent=None, staff_data=None):
@@ -129,6 +112,7 @@ class StaffDialog(QDialog):
         if password:
             result["MatKhau"] = password
         return result
+
 
 class ServiceDialog(QDialog):
     def __init__(self, parent=None, service_data=None):
@@ -257,6 +241,7 @@ class VoucherDialog(QDialog):
             "SoLuongSuDungToiDa": as_int(self.limit_edit.text(), 0)
         }
 
+
 class CustomerDialog(QDialog):
     def __init__(self, parent=None, customer_data=None):
         super().__init__(parent)
@@ -293,6 +278,7 @@ class CustomerDialog(QDialog):
             "DiaChi": self.address_edit.text().strip(),
             "MaKH": self.id_edit.text().strip(),
         }
+
 
 class AdminWindow(QMainWindow):
     def __init__(self, current_user: dict | None = None):
@@ -331,7 +317,6 @@ class AdminWindow(QMainWindow):
         apply_main_window_size(self)
 
         self.fix_sidebar_background()
-
         self.ensure_missing_action_buttons()
         self.ensure_customer_management_page()
         self.polish_sidebar_buttons()
@@ -344,7 +329,6 @@ class AdminWindow(QMainWindow):
         self.refresh_all()
 
     def fix_sidebar_background(self):
-        """Fix sidebar background"""
         sidebar = getattr(self, "frame_sidebar", None)
         if sidebar is None:
             return
@@ -549,18 +533,15 @@ class AdminWindow(QMainWindow):
         right_layout.setContentsMargins(20, 20, 20, 20)
         right_layout.setSpacing(15)
 
-        # Form title
         form_title = QLabel("Thông tin dịch vụ")
         form_title.setStyleSheet("font-size: 14pt; font-weight: 700; color: #4A3329;")
         right_layout.addWidget(form_title)
 
-        # Các field nhập liệu
         form_layout = QFormLayout()
         form_layout.setSpacing(12)
         form_layout.setLabelAlignment(Qt.AlignmentFlag.AlignRight)
         form_layout.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
 
-        # Tên dịch vụ
         self.service_name_edit = QLineEdit()
         self.service_name_edit.setObjectName("service_name_edit")
         self.service_name_edit.setPlaceholderText("VD: Combo Tráng & Scan 48h")
@@ -580,7 +561,6 @@ class AdminWindow(QMainWindow):
         """)
         form_layout.addRow("Tên dịch vụ:", self.service_name_edit)
 
-        # Giá
         self.service_price_edit = QLineEdit()
         self.service_price_edit.setObjectName("service_price_edit")
         self.service_price_edit.setPlaceholderText("VD: 100000")
@@ -600,7 +580,6 @@ class AdminWindow(QMainWindow):
         """)
         form_layout.addRow("Giá (VNĐ):", self.service_price_edit)
 
-        # Loại hóa chất
         self.txtLoaiHoaChat = QLineEdit()
         self.txtLoaiHoaChat.setObjectName("txtLoaiHoaChat")
         self.txtLoaiHoaChat.setPlaceholderText("VD: C-41")
@@ -620,7 +599,6 @@ class AdminWindow(QMainWindow):
         """)
         form_layout.addRow("Loại hóa chất:", self.txtLoaiHoaChat)
 
-        # Khổ film
         self.txtKhoFilm = QLineEdit()
         self.txtKhoFilm.setObjectName("txtKhoFilm")
         self.txtKhoFilm.setPlaceholderText("VD: 35mm")
@@ -641,10 +619,8 @@ class AdminWindow(QMainWindow):
         form_layout.addRow("Khổ film:", self.txtKhoFilm)
 
         right_layout.addLayout(form_layout)
-
         right_layout.addStretch()
 
-        # === BUTTON FRAME - 4 nút nằm ngang ===
         self.service_btn_frame = QFrame()
         self.service_btn_frame.setObjectName("service_btn_frame")
         self.service_btn_frame.setMinimumHeight(50)
@@ -659,7 +635,6 @@ class AdminWindow(QMainWindow):
         btn_layout.setSpacing(10)
         btn_layout.setContentsMargins(0, 0, 0, 0)
 
-        # Nút Thêm mới
         self.service_add_btn = QPushButton("Thêm mới")
         self.service_add_btn.setObjectName("service_add_btn")
         self.service_add_btn.setMinimumHeight(38)
@@ -701,7 +676,6 @@ class AdminWindow(QMainWindow):
         """)
         self.service_save_btn.setEnabled(False)
 
-        # Nút Xóa
         self.service_delete_btn = QPushButton("Xóa")
         self.service_delete_btn.setObjectName("service_delete_btn")
         self.service_delete_btn.setMinimumHeight(38)
@@ -725,7 +699,6 @@ class AdminWindow(QMainWindow):
         """)
         self.service_delete_btn.setEnabled(False)
 
-        # Nút Hủy
         self.service_cancel_btn = QPushButton("Hủy")
         self.service_cancel_btn.setObjectName("service_cancel_btn")
         self.service_cancel_btn.setMinimumHeight(38)
@@ -755,7 +728,6 @@ class AdminWindow(QMainWindow):
         content_layout.addWidget(self.service_right_frame, 1)
         main_layout.addLayout(content_layout)
 
-        # Kết nối signals
         self.service_search_input.textChanged.connect(self.refresh_services)
         self.service_table.itemSelectionChanged.connect(self.on_service_selected)
         self.service_add_btn.clicked.connect(self.add_service)
@@ -767,8 +739,8 @@ class AdminWindow(QMainWindow):
         self.txtLoaiHoaChat.textChanged.connect(self.on_service_form_changed)
         self.txtKhoFilm.textChanged.connect(self.on_service_form_changed)
 
-        # Load dữ liệu
         self.refresh_services()
+
     def fix_sidebar_geometry(self):
         self.fix_sidebar_background()
 
@@ -1144,7 +1116,7 @@ class AdminWindow(QMainWindow):
         if hasattr(self, "stackedWidget_main"):
             self.stackedWidget_main.setCurrentIndex(index)
         self.set_active_nav(index)
-        if index == 2:  # Trang dịch vụ
+        if index == 2:
             self.ensure_service_widgets()
             self.refresh_services()
 
@@ -1167,8 +1139,7 @@ class AdminWindow(QMainWindow):
         self.polish_sidebar_buttons()
 
     def refresh_all(self):
-        """Làm mới toàn bộ dữ liệu"""
-        self.load_data()  # Load lại từ data_store
+        self.load_data()
         self.refresh_dashboard()
         self.refresh_hr()
         self.refresh_services()
@@ -1288,6 +1259,7 @@ class AdminWindow(QMainWindow):
         if "tiếp nhận" in role_text or "tiep nhan" in role_text:
             return "receptionist"
         return "staff"
+
     def normalize_customer(self, customer):
         return {
             "id": as_text(customer.get("id") or customer.get("MaKH")),
@@ -1346,7 +1318,6 @@ class AdminWindow(QMainWindow):
             if query and query not in searchable:
                 continue
 
-            # LƯU TOÀN BỘ RAW CUSTOMER VÀO filtered
             filtered.append(raw_customer)
             rows.append([
                 customer_id,
@@ -1360,6 +1331,12 @@ class AdminWindow(QMainWindow):
         self.fill_table("customer_table", ["Mã KH", "Họ tên", "SĐT", "Email", "Địa chỉ"], rows)
         self.selected_customer_id = ""
         self.update_customer_action_buttons()
+
+        # FORCE REFRESH
+        table = getattr(self, "customer_table", None)
+        if table is not None:
+            table.viewport().update()
+            table.update()
 
     def update_customer_action_buttons(self):
         has_selection = bool(self.selected_customer_id)
@@ -1434,18 +1411,18 @@ class AdminWindow(QMainWindow):
             QMessageBox.warning(self, "Khách hàng", error)
             return
 
-        raw_customer = {
-            "MaKH": customer.get("MaKH"),
-            "HoTen": customer.get("HoTen"),
-            "SoDienThoai": customer.get("SoDienThoai"),
-            "Email": customer.get("Email"),
-            "DiaChi": customer.get("DiaChi"),
-            "MatKhau": customer.get("MatKhau") or "",
-        }
-
-        # ===> DÙNG DATA_STORE <===
-        self.customers_raw.append(raw_customer)
-        data_store.save_customers(self.customers_raw)
+        query = """
+            INSERT INTO KHACH_HANG (MaKH, HoTen, SoDienThoai, Email, DiaChi, MatKhau)
+            VALUES (?, ?, ?, ?, ?, ?)
+        """
+        data_store.execute_query(query, (
+            customer.get("MaKH"),
+            customer.get("HoTen"),
+            customer.get("SoDienThoai"),
+            customer.get("Email"),
+            customer.get("DiaChi"),
+            customer.get("MatKhau") or ""
+        ))
 
         self.load_data()
         self.refresh_customers()
@@ -1471,21 +1448,25 @@ class AdminWindow(QMainWindow):
             return
 
         updated = dialog.data()
+        query = """
+                UPDATE KHACH_HANG 
+                SET HoTen = ?, SoDienThoai = ?, Email = ?, DiaChi = ?
+                WHERE MaKH = ?
+            """
+        data_store.execute_query(query, (
+            updated.get("HoTen", ""),
+            updated.get("SoDienThoai", ""),
+            updated.get("Email", ""),
+            updated.get("DiaChi", ""),
+            self.selected_customer_id
+        ))
 
-        raw_customer["HoTen"] = updated.get("HoTen", "")
-        raw_customer["SoDienThoai"] = updated.get("SoDienThoai", "")
-        raw_customer["Email"] = updated.get("Email", "")
-        raw_customer["DiaChi"] = updated.get("DiaChi", "")
-        raw_customer["MaKH"] = self.selected_customer_id
-
-        data_store.save_customers(self.customers_raw)
-
+        self.load_data()
         self.refresh_customers()
         self.refresh_dashboard()
         QMessageBox.information(self, "Khách hàng", "Đã cập nhật khách hàng.")
 
     def delete_selected_customer(self):
-        """Xóa khách hàng - KIỂM TRA RÀNG BUỘC"""
         raw_customer = self.find_raw_customer(self.selected_customer_id)
         if raw_customer is None:
             QMessageBox.information(self, "Khách hàng", "Vui lòng chọn khách hàng cần xóa.")
@@ -1496,91 +1477,123 @@ class AdminWindow(QMainWindow):
 
         # KIỂM TRA KHÁCH HÀNG CÓ ĐƠN HÀNG KHÔNG
         has_orders, order_list = self.check_customer_has_orders(customer_id)
+
         if has_orders:
             orders_str = ", ".join(order_list[:5])
             if len(order_list) > 5:
                 orders_str += f", ... và {len(order_list) - 5} đơn khác"
 
-            # Hỏi có muốn xóa cả đơn hàng không
             reply = QMessageBox.question(
                 self,
-                "Khách hàng có đơn hàng",
+                "Xóa khách hàng và tất cả dữ liệu",
                 f"Khách hàng {customer_name} có {len(order_list)} đơn hàng.\n"
                 f"Đơn hàng: {orders_str}\n\n"
-                "Bạn có muốn xóa TẤT CẢ đơn hàng của khách hàng này không?",
-                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No | QMessageBox.StandardButton.Cancel
+                "Hành động này sẽ xóa TẤT CẢ:\n"
+                "✅ Đơn hàng của khách hàng\n"
+                "✅ Film trong đơn hàng\n"
+                "✅ Dịch vụ cộng thêm của film\n\n"
+                "Bạn có chắc chắn muốn tiếp tục?",
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
             )
 
-            if reply == QMessageBox.StandardButton.Cancel:
+            if reply == QMessageBox.StandardButton.No:
                 return
 
-            if reply == QMessageBox.StandardButton.Yes:
-                # Xóa đơn hàng và film
+            # XÓA TẤT CẢ ĐƠN HÀNG VÀ DỮ LIỆU LIÊN QUAN
+            try:
                 self.delete_customer_orders(customer_id)
-                QMessageBox.information(self, "Đã xóa", f"Đã xóa {len(order_list)} đơn hàng của khách hàng.")
-            else:
-                QMessageBox.information(self, "Hủy thao tác", "Khách hàng chưa được xóa vì còn đơn hàng.")
+            except Exception as e:
+                QMessageBox.critical(self, "Lỗi xóa dữ liệu", str(e))
                 return
 
-        # Xác nhận xóa khách hàng
+        # XÁC NHẬN XÓA KHÁCH HÀNG LẦN CUỐI
         reply = QMessageBox.question(
             self,
             "Xóa khách hàng",
-            f"Bạn có chắc muốn xóa khách hàng {customer_name}?",
+            f"Bạn có chắc chắn muốn xóa khách hàng {customer_name}?\n"
+            "Hành động này KHÔNG THỂ HOÀN TÁC!",
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
         )
         if reply != QMessageBox.StandardButton.Yes:
             return
 
-        # Xóa khách hàng
-        self.customers_raw = [c for c in self.customers_raw if c.get("MaKH") != customer_id]
-        data_store.save_customers(self.customers_raw)
+        try:
+            # XÓA KHÁCH HÀNG
+            query = "DELETE FROM KHACH_HANG WHERE MaKH = ?"
+            data_store.execute_query(query, (customer_id,))
 
-        self.selected_customer_id = ""
-        self.refresh_customers()
-        self.refresh_dashboard()
-        QMessageBox.information(self, "Khách hàng", f"Đã xóa khách hàng {customer_name}.")
+            self.selected_customer_id = ""
+            self.load_data()
+            self.refresh_customers()
+            self.refresh_dashboard()
+
+            QMessageBox.information(
+                self,
+                "Xóa thành công",
+                f"Đã xóa khách hàng {customer_name} và tất cả dữ liệu liên quan."
+            )
+
+        except Exception as e:
+            error_msg = str(e)
+            if "FOREIGN KEY" in error_msg or "REFERENCE" in error_msg:
+                QMessageBox.warning(
+                    self,
+                    "Không thể xóa khách hàng",
+                    f"Khách hàng {customer_name} vẫn còn dữ liệu liên quan.\n"
+                    "Vui lòng thử lại."
+                )
+            else:
+                QMessageBox.critical(self, "Lỗi xóa khách hàng", error_msg)
 
     def delete_customer_orders(self, customer_id):
-        """Xóa tất cả đơn hàng của khách hàng"""
+        """Xóa tất cả đơn hàng và dữ liệu liên quan của khách hàng"""
+
+        # 1. LẤY DANH SÁCH MÃ ĐƠN CỦA KHÁCH HÀNG
         orders_data = data_store.load_orders()
         orders = orders_data.get("orders", [])
 
-        # Lấy danh sách đơn hàng cần xóa
-        orders_to_delete = [o for o in orders if o.get("MaKH") == customer_id]
-        order_ids = [o.get("MaDH") for o in orders_to_delete]
+        order_ids = []
+        for order in orders:
+            if isinstance(order, dict) and order.get("MaKH") == customer_id:
+                order_ids.append(order.get("MaDH"))
 
-        # Xóa film trước
+        if not order_ids:
+            return
+
+        print(f"Bắt đầu xóa {len(order_ids)} đơn hàng của khách hàng {customer_id}")
+
+        # 2. LẤY DANH SÁCH MÃ CHI TIẾT FILM
+        film_ids = []
         all_films = data_store.load_films()
+        for film in all_films:
+            if isinstance(film, dict) and film.get("MaDH") in order_ids:
+                film_ids.append(film.get("MaChiTietFilm"))
+
+        print(f"Tìm thấy {len(film_ids)} film cần xóa")
+
+        # 3. XÓA CHI_TIET_DV_CONG_THEM (DVCT của Film) - THỨ TỰ 1
+        if film_ids:
+            deleted_count = 0
+            for film_id in film_ids:
+                query = "DELETE FROM CHI_TIET_DV_CONG_THEM WHERE MaChiTietFilm = ?"
+                data_store.execute_query(query, (film_id,))
+                deleted_count += 1
+            print(f"Đã xóa {deleted_count} DVCT")
+
+        # 4. XÓA CHI_TIET_FILM (Film) - THỨ TỰ 2
         all_films = [f for f in all_films if f.get("MaDH") not in order_ids]
         data_store.save_films(all_films)
+        print(f"Đã xóa {len(film_ids)} film")
 
-        # Xóa chi tiết DVCT
-        all_dvct = data_store.load_chi_tiet_dvct()
-        all_dvct = [d for d in all_dvct if d.get("MaChiTietFilm") not in
-                    [f.get("MaChiTietFilm") for f in orders_to_delete for f in f.get("films", [])]]
-        data_store.save_chi_tiet_dvct(all_dvct)
-
-        # Xóa đơn hàng
+        # 5. XÓA DON_HANG (Đơn hàng) - THỨ TỰ 3
         orders = [o for o in orders if o.get("MaKH") != customer_id]
         orders_data["orders"] = orders
         data_store.save_orders(orders_data)
+        print(f"Đã xóa {len(order_ids)} đơn hàng")
 
         self.orders_data = orders_data
 
-    # THÊM HÀM NÀY NẾU CHƯA CÓ
-    def delete_customer_orders(self, customer_id):
-        orders_data = self.orders_data
-        orders = orders_data.get("orders", [])
-
-        new_orders = []
-        for order in orders:
-            if as_text(order.get("MaKH")) != customer_id:
-                new_orders.append(order)
-
-        orders_data["orders"] = new_orders
-        data_store.save_orders(orders_data)
-        self.orders_data = orders_data
+        print(f"✅ Đã xóa thành công tất cả dữ liệu của khách hàng {customer_id}")
 
     def edit_selected_service(self):
         if not self.selected_service_id:
@@ -1785,6 +1798,12 @@ class AdminWindow(QMainWindow):
         self.fill_table("hr_table", ["Mã NV", "Họ tên", "Chức vụ", "Tên đăng nhập"], rows)
         self.update_hr_action_buttons()
 
+        # FORCE REFRESH
+        table = getattr(self, "hr_table", None)
+        if table is not None:
+            table.viewport().update()
+            table.update()
+
     def refresh_hr_filters(self):
         if hasattr(self, "hr_search_input"):
             self.hr_search_input.clear()
@@ -1792,7 +1811,6 @@ class AdminWindow(QMainWindow):
             self.hr_role_combo.setCurrentIndex(0)
         self.selected_staff_id = ""
 
-        # ===> LOAD LẠI DỮ LIỆU TRƯỚC KHI REFRESH <===
         self.accounts_data["employees"] = data_store.load_staffs()
         self.refresh_hr()
 
@@ -1837,9 +1855,8 @@ class AdminWindow(QMainWindow):
 
         staff = dialog.data()
 
-        # TỰ ĐỘNG TẠO MÃ NHÂN VIÊN
         if not staff.get("MaNV"):
-            existing_ids = [s.get("MaNV", "") for s in self.accounts_data.get("employees", [])]
+            existing_ids = [s.get("MaNV", "") for s in data_store.load_staffs()]
             max_num = 0
             for eid in existing_ids:
                 if eid.startswith("NV"):
@@ -1860,26 +1877,31 @@ class AdminWindow(QMainWindow):
             QMessageBox.warning(self, "Nhân sự", error)
             return
 
-        # ===> CẬP NHẬT accounts_data <===
-        self.accounts_data.setdefault("employees", []).append(staff)
+        # THÊM TRỰC TIẾP VÀO SQL
+        query = """
+            INSERT INTO NHAN_VIEN (MaNV, TenNV, ChucVu, TenDangNhap, MatKhau)
+            VALUES (?, ?, ?, ?, ?)
+        """
+        data_store.execute_query(query, (
+            staff.get("MaNV"),
+            staff.get("TenNV"),
+            staff.get("ChucVu"),
+            staff.get("TenDangNhap"),
+            staff.get("MatKhau")
+        ))
 
-        # ===> LƯU BẰNG DATA_STORE <===
-        data_store.save_staffs(self.accounts_data["employees"])
-
-        # ===> LÀM MỚI BẢNG <===
+        self.load_data()
         self.refresh_hr()
         self.update_hr_action_buttons()
 
         QMessageBox.information(self, "Nhân sự", f"Đã thêm nhân viên {staff.get('TenNV')}.")
 
     def delete_selected_staff(self):
-        """Xóa nhân viên - KIỂM TRA RÀNG BUỘC"""
         staff = self.find_staff(self.selected_staff_id)
         if not staff:
             QMessageBox.information(self, "Nhân sự", "Vui lòng chọn nhân viên cần xóa.")
             return
 
-        # KIỂM TRA NHÂN VIÊN CÓ ĐƠN HÀNG KHÔNG
         has_orders, order_list = self.check_staff_has_orders(self.selected_staff_id)
         if has_orders:
             orders_str = ", ".join(order_list[:5])
@@ -1903,12 +1925,11 @@ class AdminWindow(QMainWindow):
         if reply != QMessageBox.StandardButton.Yes:
             return
 
-        # Xóa nhân viên
-        employees = self.accounts_data.get("employees", [])
-        self.accounts_data["employees"] = [e for e in employees if e.get("MaNV") != self.selected_staff_id]
-        data_store.save_staffs(self.accounts_data["employees"])
+        query = "DELETE FROM NHAN_VIEN WHERE MaNV = ?"
+        data_store.execute_query(query, (self.selected_staff_id,))
 
         self.selected_staff_id = ""
+        self.load_data()
         self.refresh_hr()
         self.update_hr_action_buttons()
         QMessageBox.information(self, "Nhân sự", f"Đã xóa nhân viên {staff.get('TenNV')}.")
@@ -1948,6 +1969,12 @@ class AdminWindow(QMainWindow):
             ])
         self.service_rows = filtered
         self.fill_table("service_table", ["Mã DV", "Tên dịch vụ", "Giá", "Hóa chất", "Khổ film"], rows)
+
+        # FORCE REFRESH
+        table = getattr(self, "service_table", None)
+        if table is not None:
+            table.viewport().update()
+            table.update()
 
     def on_service_form_changed(self):
         if self.selected_service_id:
@@ -2040,12 +2067,10 @@ class AdminWindow(QMainWindow):
         QMessageBox.information(self, "Dịch vụ", "Đã thêm dịch vụ.")
 
     def delete_selected_service(self):
-        """Xóa dịch vụ - KIỂM TRA RÀNG BUỘC"""
         if not self.selected_service_id:
             QMessageBox.information(self, "Dịch vụ", "Vui lòng chọn dịch vụ cần xóa.")
             return
 
-        # KIỂM TRA DỊCH VỤ ĐANG ĐƯỢC SỬ DỤNG
         in_use, film_id = self.check_service_in_use(self.selected_service_id)
         if in_use:
             QMessageBox.warning(
@@ -2069,7 +2094,6 @@ class AdminWindow(QMainWindow):
         if reply != QMessageBox.StandardButton.Yes:
             return
 
-        # Xóa dịch vụ
         services_data = self.services_data
         if isinstance(services_data, list):
             services_list = services_data
@@ -2136,12 +2160,16 @@ class AdminWindow(QMainWindow):
             self.set_label_text("lblSubServiceNameValue", "")
             self.set_label_text("lblPriceValue", "")
 
+        # FORCE REFRESH
+        table = getattr(self, "tableSubServices", None)
+        if table is not None:
+            table.viewport().update()
+            table.update()
+
     def on_sub_service_selected(self):
-        """Xử lý khi chọn một dịch vụ cộng thêm trong bảng"""
         row = self.current_row("tableSubServices")
         if row < 0 or row >= len(self.sub_service_rows):
             self.selected_sub_service_id = ""
-            # Reset các label
             self.set_label_text("lblSubServiceIDValue", "")
             self.set_label_text("lblSubServiceNameValue", "")
             self.set_label_text("lblPriceValue", "")
@@ -2150,13 +2178,11 @@ class AdminWindow(QMainWindow):
         service = self.sub_service_rows[row]
         self.selected_sub_service_id = as_text(service.get("MaDVCT"))
 
-        # Hiển thị thông tin lên các label
         self.set_label_text("lblSubServiceIDValue", as_text(service.get("MaDVCT")))
         self.set_label_text("lblSubServiceNameValue", as_text(service.get("TenDVCT")))
         self.set_label_text("lblPriceValue", money(service.get("GiaCongThem")))
 
     def find_sub_service(self, service_id):
-        """Tìm dịch vụ cộng thêm theo mã"""
         if not service_id:
             return None
         for item in self.sub_services:
@@ -2165,7 +2191,6 @@ class AdminWindow(QMainWindow):
         return None
 
     def validate_sub_service(self, service, old_id=""):
-        """Validate dịch vụ cộng thêm"""
         if not service.get("MaDVCT") or not service.get("TenDVCT"):
             return "Mã và tên dịch vụ cộng thêm không được bỏ trống."
 
@@ -2173,7 +2198,6 @@ class AdminWindow(QMainWindow):
         if gia < 0:
             return "Giá phải là số nguyên >= 0."
 
-        # Kiểm tra trùng mã
         for item in self.sub_services:
             item_id = as_text(item.get("MaDVCT"))
             if old_id and item_id == old_id:
@@ -2184,7 +2208,6 @@ class AdminWindow(QMainWindow):
         return ""
 
     def add_sub_service(self):
-        """Thêm dịch vụ cộng thêm mới"""
         dialog = ExtraServiceDialog(self)
         if dialog.exec() != QDialog.DialogCode.Accepted:
             return
@@ -2195,14 +2218,23 @@ class AdminWindow(QMainWindow):
             QMessageBox.warning(self, "DV cộng thêm", error)
             return
 
-        self.sub_services.append(service)
-        data_store.save_extra_services(self.sub_services)
+        # THÊM TRỰC TIẾP VÀO SQL
+        query = """
+            INSERT INTO DICH_VU_CONG_THEM (MaDVCT, TenDVCT, GiaCongThem)
+            VALUES (?, ?, ?)
+        """
+        data_store.execute_query(query, (
+            service.get("MaDVCT"),
+            service.get("TenDVCT"),
+            service.get("GiaCongThem", 0)
+        ))
 
+        # LOAD LẠI DỮ LIỆU
+        self.sub_services = data_store.load_extra_services()
         self.refresh_sub_services()
-        QMessageBox.information(self, "DV cộng thêm", "Đã thêm dịch vụ cộng thêm.")
+        QMessageBox.information(self, "DV cộng thêm", f"Đã thêm dịch vụ cộng thêm {service.get('TenDVCT')}.")
 
     def edit_selected_sub_service(self):
-        """Sửa dịch vụ cộng thêm đã chọn"""
         if not self.selected_sub_service_id:
             QMessageBox.information(self, "DV cộng thêm", "Vui lòng chọn dịch vụ cộng thêm cần sửa.")
             return
@@ -2218,8 +2250,6 @@ class AdminWindow(QMainWindow):
             return
 
         updated = dialog.data()
-
-        # GIỮ NGUYÊN MÃ DVCT
         updated["MaDVCT"] = old_id
 
         error = self.validate_sub_service(updated, old_id=old_id)
@@ -2227,14 +2257,23 @@ class AdminWindow(QMainWindow):
             QMessageBox.warning(self, "DV cộng thêm", error)
             return
 
-        service.clear()
-        service.update(updated)
+        # CẬP NHẬT TRỰC TIẾP VÀO SQL
+        query = """
+            UPDATE DICH_VU_CONG_THEM 
+            SET TenDVCT = ?, GiaCongThem = ?
+            WHERE MaDVCT = ?
+        """
+        data_store.execute_query(query, (
+            updated.get("TenDVCT"),
+            updated.get("GiaCongThem", 0),
+            old_id
+        ))
 
-        data_store.save_extra_services(self.sub_services)
-
+        # LOAD LẠI DỮ LIỆU
+        self.sub_services = data_store.load_extra_services()
         self.selected_sub_service_id = as_text(updated.get("MaDVCT"))
         self.refresh_sub_services()
-        QMessageBox.information(self, "DV cộng thêm", "Đã cập nhật dịch vụ cộng thêm.")
+        QMessageBox.information(self, "DV cộng thêm", f"Đã cập nhật dịch vụ cộng thêm {updated.get('TenDVCT')}.")
 
     def edit_selected_staff(self):
         staff = self.find_staff(self.selected_staff_id)
@@ -2249,22 +2288,40 @@ class AdminWindow(QMainWindow):
 
         updated = dialog.data()
 
-        # GIỮ NGUYÊN MÃ NHÂN VIÊN
         updated["MaNV"] = old_id
 
         error = self.validate_staff(updated, old_id=old_id)
         if error:
             QMessageBox.warning(self, "Nhân sự", error)
             return
+        query = """
+                UPDATE NHAN_VIEN 
+                SET TenNV = ?, ChucVu = ?, TenDangNhap = ?, MatKhau = ?
+                WHERE MaNV = ?
+            """
+        password = updated.get("MatKhau", "")
+        # NẾU CÓ MẬT KHẨU MỚI THÌ UPDATE, KHÔNG THÌ GIỮ NGUYÊN
+        if password and password != staff.get("MatKhau"):
+            data_store.execute_query(query, (
+                updated.get("TenNV", ""),
+                updated.get("ChucVu", ""),
+                updated.get("TenDangNhap", ""),
+                password,
+                old_id
+            ))
+        else:
+            query_no_pass = """
+                    UPDATE NHAN_VIEN 
+                    SET TenNV = ?, ChucVu = ?, TenDangNhap = ?
+                    WHERE MaNV = ?
+                """
+            data_store.execute_query(query_no_pass, (
+                updated.get("TenNV", ""),
+                updated.get("ChucVu", ""),
+                updated.get("TenDangNhap", ""),
+                old_id
+            ))
 
-        # CẬP NHẬT NHÂN VIÊN TRONG accounts_data
-        staff.clear()
-        staff.update(updated)
-
-        # ===> LƯU BẰNG DATA_STORE <===
-        data_store.save_staffs(self.accounts_data["employees"])
-
-        # ===> LOAD LẠI DỮ LIỆU VÀ REFRESH <===
         self.load_data()
         self.selected_staff_id = as_text(updated.get("MaNV"))
         self.refresh_hr()
@@ -2274,12 +2331,10 @@ class AdminWindow(QMainWindow):
         QMessageBox.information(self, "Nhân sự", f"Đã cập nhật nhân viên {updated.get('TenNV')}.")
 
     def delete_selected_sub_service(self):
-        """Xóa dịch vụ cộng thêm - KIỂM TRA RÀNG BUỘC"""
         if not self.selected_sub_service_id:
             QMessageBox.information(self, "DV cộng thêm", "Vui lòng chọn dịch vụ cộng thêm cần xóa.")
             return
 
-        # KIỂM TRA DVCT ĐANG ĐƯỢC SỬ DỤNG
         in_use, film_id = self.check_extra_service_in_use(self.selected_sub_service_id)
         if in_use:
             QMessageBox.warning(
@@ -2303,13 +2358,15 @@ class AdminWindow(QMainWindow):
         if reply != QMessageBox.StandardButton.Yes:
             return
 
-        # Xóa DVCT
-        self.sub_services = [s for s in self.sub_services if s.get("MaDVCT") != self.selected_sub_service_id]
-        data_store.save_extra_services(self.sub_services)
+        # XÓA TRỰC TIẾP TỪ SQL
+        query = "DELETE FROM DICH_VU_CONG_THEM WHERE MaDVCT = ?"
+        data_store.execute_query(query, (self.selected_sub_service_id,))
 
+        # LOAD LẠI DỮ LIỆU
+        self.sub_services = data_store.load_extra_services()
         self.selected_sub_service_id = ""
         self.refresh_sub_services()
-        QMessageBox.information(self, "DV cộng thêm", "Đã xóa dịch vụ cộng thêm.")
+        QMessageBox.information(self, "DV cộng thêm", f"Đã xóa dịch vụ cộng thêm {service.get('TenDVCT')}.")
 
     def refresh_vouchers(self):
         self.vouchers = data_store.load_vouchers()
@@ -2342,6 +2399,12 @@ class AdminWindow(QMainWindow):
         self.fill_table("tableVouchers", ["Mã", "Tên", "Loại", "Giá trị", "Bắt đầu", "Kết thúc", "Đã dùng", "Giới hạn"],
                         rows)
 
+        # FORCE REFRESH
+        table = getattr(self, "tableVouchers", None)
+        if table is not None:
+            table.viewport().update()
+            table.update()
+
     def on_voucher_selected(self):
         row = self.current_row("tableVouchers")
         if row < 0 or row >= len(self.voucher_rows):
@@ -2370,10 +2433,7 @@ class AdminWindow(QMainWindow):
                 return item
         return None
 
-    # admin_window.py - Thêm các hàm kiểm tra trước khi xóa
-
     def check_voucher_in_use(self, voucher_code):
-        """Kiểm tra voucher có đang được sử dụng trong đơn hàng không"""
         orders_data = data_store.load_orders()
         orders = orders_data.get("orders", [])
 
@@ -2383,7 +2443,6 @@ class AdminWindow(QMainWindow):
         return False, None
 
     def check_service_in_use(self, service_id):
-        """Kiểm tra dịch vụ có đang được sử dụng trong film không"""
         films = data_store.load_films()
 
         for film in films:
@@ -2392,7 +2451,6 @@ class AdminWindow(QMainWindow):
         return False, None
 
     def check_extra_service_in_use(self, extra_service_id):
-        """Kiểm tra dịch vụ cộng thêm có đang được sử dụng không"""
         chi_tiet_list = data_store.load_chi_tiet_dvct()
 
         for item in chi_tiet_list:
@@ -2406,7 +2464,7 @@ class AdminWindow(QMainWindow):
 
         customer_orders = []
         for order in orders:
-            if order.get("MaKH") == customer_id:
+            if isinstance(order, dict) and order.get("MaKH") == customer_id:
                 customer_orders.append(order.get("MaDH"))
 
         return len(customer_orders) > 0, customer_orders
@@ -2421,23 +2479,30 @@ class AdminWindow(QMainWindow):
                 staff_orders.append(order.get("MaDH"))
 
         return len(staff_orders) > 0, staff_orders
+
     def validate_voucher(self, voucher, old_code=""):
         if not voucher.get("MaVoucher") or not voucher.get("TenVoucher"):
             return "Mã và tên voucher không được bỏ trống."
+
         value = as_int(voucher.get("GiaTriGiam"), -1)
         if value <= 0:
             return "Giá trị giảm phải > 0."
+
         if voucher.get("LoaiGiamGia") == "Phần trăm" and not (1 <= value <= 100):
             return "Giá trị giảm phần trăm phải từ 1 đến 100."
+
         if as_text(voucher.get("NgayKetThuc")) < as_text(voucher.get("NgayBatDau")):
             return "Ngày kết thúc không được trước ngày bắt đầu."
+
         if as_int(voucher.get("SoLuongSuDungToiDa")) < as_int(voucher.get("SoLuongDaSuDung")):
             return "Giới hạn sử dụng phải >= số lượt đã dùng."
+
         for item in self.vouchers:
             if old_code and as_text(item.get("MaVoucher")) == old_code:
                 continue
             if as_text(item.get("MaVoucher")) == voucher.get("MaVoucher"):
                 return "Mã voucher đã tồn tại."
+
         return ""
 
     def add_voucher(self):
@@ -2451,16 +2516,33 @@ class AdminWindow(QMainWindow):
             QMessageBox.warning(self, "Voucher", error)
             return
 
-        self.vouchers.append(voucher)
-        data_store.save_vouchers(self.vouchers)
-
+        query = """
+            INSERT INTO VOUCHER (MaVoucher, TenVoucher, LoaiGiamGia, GiaTriGiam, 
+                NgayBatDau, NgayKetThuc, SoLuongDaSuDung, SoLuongSuDungToiDa)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        """
+        data_store.execute_query(query, (
+            voucher.get("MaVoucher"),
+            voucher.get("TenVoucher"),
+            voucher.get("LoaiGiamGia"),
+            voucher.get("GiaTriGiam", 0),
+            voucher.get("NgayBatDau"),
+            voucher.get("NgayKetThuc"),
+            voucher.get("SoLuongDaSuDung", 0),
+            voucher.get("SoLuongSuDungToiDa", 0)
+        ))
+        self.vouchers = data_store.load_vouchers()
         self.refresh_vouchers()
         QMessageBox.information(self, "Voucher", "Đã thêm voucher.")
 
     def edit_selected_voucher(self):
+        if not self.selected_voucher_code:
+            QMessageBox.information(self, "Voucher", "Vui lòng chọn voucher cần sửa.")
+            return
+
         voucher = self.find_voucher(self.selected_voucher_code)
         if not voucher:
-            QMessageBox.information(self, "Voucher", "Vui lòng chọn voucher cần sửa.")
+            QMessageBox.information(self, "Voucher", "Không tìm thấy voucher.")
             return
 
         old_code = as_text(voucher.get("MaVoucher"))
@@ -2469,8 +2551,6 @@ class AdminWindow(QMainWindow):
             return
 
         updated = dialog.data()
-
-        # GIỮ NGUYÊN MÃ VOUCHER
         updated["MaVoucher"] = old_code
 
         error = self.validate_voucher(updated, old_code=old_code)
@@ -2478,79 +2558,70 @@ class AdminWindow(QMainWindow):
             QMessageBox.warning(self, "Voucher", error)
             return
 
-        voucher.clear()
-        voucher.update(updated)
+        query = """
+            UPDATE VOUCHER 
+            SET TenVoucher = ?, LoaiGiamGia = ?, GiaTriGiam = ?,
+                NgayBatDau = ?, NgayKetThuc = ?, SoLuongDaSuDung = ?, SoLuongSuDungToiDa = ?
+            WHERE MaVoucher = ?
+        """
+        data_store.execute_query(query, (
+            updated.get("TenVoucher"),
+            updated.get("LoaiGiamGia"),
+            updated.get("GiaTriGiam", 0),
+            updated.get("NgayBatDau"),
+            updated.get("NgayKetThuc"),
+            updated.get("SoLuongDaSuDung", 0),
+            updated.get("SoLuongSuDungToiDa", 0),
+            old_code
+        ))
 
-        # ===> DÙNG DATA_STORE <===
-        data_store.save_vouchers(self.vouchers)
-
+        self.vouchers = data_store.load_vouchers()
         self.selected_voucher_code = as_text(updated.get("MaVoucher"))
         self.refresh_vouchers()
         QMessageBox.information(self, "Voucher", "Đã cập nhật voucher.")
 
-    def edit_selected_voucher(self):
-        voucher = self.find_voucher(self.selected_voucher_code)
-        if not voucher:
-            QMessageBox.information(self, "Voucher", "Vui lòng chọn voucher cần sửa.")
+    def delete_selected_voucher(self):
+        if not self.selected_voucher_code:
+            QMessageBox.information(self, "Voucher", "Vui lòng chọn voucher cần xóa.")
             return
 
-        old_code = as_text(voucher.get("MaVoucher"))
-        dialog = VoucherDialog(self, voucher)
-        if dialog.exec() != QDialog.DialogCode.Accepted:
-            return
-
-        updated = dialog.data()
-
-        updated["MaVoucher"] = old_code
-
-        error = self.validate_voucher(updated, old_code=old_code)
-        if error:
-            QMessageBox.warning(self, "Voucher", error)
-            return
-
-        voucher.clear()
-        voucher.update(updated)
-
-        data_store.save_vouchers(self.vouchers)
-
-        self.selected_voucher_code = as_text(updated.get("MaVoucher"))
-        self.refresh_vouchers()
-        QMessageBox.information(self, "Voucher", "Đã cập nhật voucher.")
-
-        def delete_selected_voucher(self):
-            """Xóa voucher đã chọn - KIỂM TRA RÀNG BUỘC"""
-            voucher = self.find_voucher(self.selected_voucher_code)
-            if not voucher:
-                QMessageBox.information(self, "Voucher", "Vui lòng chọn voucher cần xóa.")
-                return
-
-            # KIỂM TRA VOUCHER ĐANG ĐƯỢC SỬ DỤNG
-            in_use, order_id = self.check_voucher_in_use(self.selected_voucher_code)
-            if in_use:
-                QMessageBox.warning(
-                    self,
-                    "Không thể xóa voucher",
-                    f"Voucher '{self.selected_voucher_code}' đang được sử dụng trong đơn hàng {order_id}.\n"
-                    "Vui lòng xóa đơn hàng hoặc cập nhật voucher trước khi xóa."
-                )
-                return
-
-            reply = QMessageBox.question(
+        in_use, order_id = self.check_voucher_in_use(self.selected_voucher_code)
+        if in_use:
+            QMessageBox.warning(
                 self,
-                "Xóa voucher",
-                f"Bạn có chắc muốn xóa voucher {as_text(voucher.get('TenVoucher'))}?",
-                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
+                "Không thể xóa voucher",
+                f"Voucher '{self.selected_voucher_code}' đang được sử dụng trong đơn hàng {order_id}.\n"
+                "Vui lòng xóa đơn hàng hoặc cập nhật voucher trước khi xóa."
             )
-            if reply != QMessageBox.StandardButton.Yes:
-                return
+            return
 
-            # Xóa voucher
-            self.vouchers = [v for v in self.vouchers if v.get("MaVoucher") != self.selected_voucher_code]
-            data_store.save_vouchers(self.vouchers)
+        voucher = self.find_voucher(self.selected_voucher_code)
+        if not voucher:
+            QMessageBox.information(self, "Voucher", "Không tìm thấy voucher.")
+            return
 
-            self.selected_voucher_code = ""
-            self.refresh_vouchers()
-            QMessageBox.information(self, "Voucher", "Đã xóa voucher.")
+        reply = QMessageBox.question(
+            self,
+            "Xóa voucher",
+            f"Bạn có chắc muốn xóa voucher {as_text(voucher.get('TenVoucher'))}?",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
+        )
+        if reply != QMessageBox.StandardButton.Yes:
+            return
+
+        query = "DELETE FROM VOUCHER WHERE MaVoucher = ?"
+        data_store.execute_query(query, (self.selected_voucher_code,))
+
+        self.vouchers = data_store.load_vouchers()
+        self.selected_voucher_code = ""
+        self.refresh_vouchers()
+
+        self.set_label_text("lblVoucherIDValue", "")
+        self.set_label_text("lblVoucherNameValue", "")
+        self.set_label_text("lblVoucherValueInput", "")
+        self.set_text_edit("txtVoucherDescription", "")
+
+        QMessageBox.information(self, "Voucher", f"Đã xóa voucher {voucher.get('TenVoucher')}.")
 
     def export_report_excel(self):
         try:
@@ -2602,19 +2673,16 @@ class AdminWindow(QMainWindow):
             services = self.services_data.get("services", [])
             customers = getattr(self, "customers_raw", [])
 
-            # Lấy thông tin khách hàng để map
             customer_map = {}
             for c in customers:
                 if isinstance(c, dict):
                     customer_map[c.get("MaKH")] = c
 
-            # Lấy thông tin nhân viên để map
             staff_map = {}
             for e in employees:
                 if isinstance(e, dict):
                     staff_map[e.get("MaNV")] = e
 
-            # === SHEET 1: TỔNG QUAN ===
             overview = [
                 ["Tổng số đơn", len(orders)],
                 ["Tổng doanh thu", money(self.paid_revenue(orders))],
@@ -2637,7 +2705,6 @@ class AdminWindow(QMainWindow):
             sheet.title = "TongQuan"
             write_sheet(sheet, ["Chỉ số", "Giá trị"], overview)
 
-            # === SHEET 2: ĐƠN HÀNG ===
             order_rows = []
             for order in orders:
                 if not isinstance(order, dict):
@@ -2664,12 +2731,10 @@ class AdminWindow(QMainWindow):
                 order_rows
             )
 
-            # === SHEET 3: NHÂN SỰ ===
             staff_rows = []
             for employee in employees:
                 if not isinstance(employee, dict):
                     continue
-                # Đếm số đơn của nhân viên
                 order_count = sum(
                     1 for order in orders if isinstance(order, dict) and order.get("MaNV") == employee.get("MaNV"))
                 staff_rows.append([
@@ -2685,7 +2750,6 @@ class AdminWindow(QMainWindow):
                 staff_rows
             )
 
-            # === SHEET 4: DỊCH VỤ ===
             service_rows = []
             for service in services:
                 if not isinstance(service, dict):
@@ -2704,7 +2768,6 @@ class AdminWindow(QMainWindow):
                 service_rows
             )
 
-            # === SHEET 5: DỊCH VỤ CỘNG THÊM ===
             extra_rows = []
             for service in self.sub_services:
                 if not isinstance(service, dict):
@@ -2720,7 +2783,6 @@ class AdminWindow(QMainWindow):
                 extra_rows
             )
 
-            # === SHEET 6: VOUCHER ===
             voucher_rows = []
             for voucher in self.vouchers:
                 if not isinstance(voucher, dict):
@@ -2777,6 +2839,7 @@ class AdminWindow(QMainWindow):
         employees = data_store.load_staffs()
         self.accounts_data["employees"] = employees
         self.refresh_hr()
+
     def current_row(self, table_name):
         table = getattr(self, table_name, None)
         return table.currentRow() if table is not None else -1
@@ -2822,6 +2885,69 @@ class AdminWindow(QMainWindow):
         self.login_window = LoginWindow()
         open_window_with_geometry(self, self.login_window, mode="auth", transfer=False)
         self.close()
+
+    def force_refresh_all(self):
+        """Force refresh tất cả các bảng"""
+        self.refresh_hr()
+        self.refresh_services()
+        self.refresh_sub_services()
+        self.refresh_vouchers()
+        self.refresh_customers()
+        self.refresh_customers()
+        self.refresh_dashboard()
+
+    def delete_order_with_all_related(self, order_id):
+        """Xóa đơn hàng và tất cả dữ liệu liên quan"""
+
+        # 1. LẤY DANH SÁCH FILM CỦA ĐƠN HÀNG
+        all_films = data_store.load_films()
+        film_ids = []
+        for film in all_films:
+            if isinstance(film, dict) and film.get("MaDH") == order_id:
+                film_ids.append(film.get("MaChiTietFilm"))
+
+        # 2. XÓA CHI_TIET_DV_CONG_THEM
+        if film_ids:
+            for film_id in film_ids:
+                query = "DELETE FROM CHI_TIET_DV_CONG_THEM WHERE MaChiTietFilm = ?"
+                data_store.execute_query(query, (film_id,))
+
+        # 3. XÓA CHI_TIET_FILM
+        all_films = [f for f in all_films if f.get("MaDH") != order_id]
+        data_store.save_films(all_films)
+
+        # 4. XÓA DON_HANG
+        orders_data = data_store.load_orders()
+        orders = orders_data.get("orders", [])
+        orders = [o for o in orders if o.get("MaDH") != order_id]
+        orders_data["orders"] = orders
+        data_store.save_orders(orders_data)
+
+    def check_customer_data(self, customer_id):
+        """Kiểm tra dữ liệu của khách hàng trước khi xóa"""
+
+        orders_data = data_store.load_orders()
+        orders = orders_data.get("orders", [])
+        order_ids = [o.get("MaDH") for o in orders if o.get("MaKH") == customer_id]
+
+        all_films = data_store.load_films()
+        films = [f for f in all_films if f.get("MaDH") in order_ids]
+
+        dvct = data_store.load_chi_tiet_dvct()
+        film_ids = [f.get("MaChiTietFilm") for f in films]
+        dvcts = [d for d in dvct if d.get("MaChiTietFilm") in film_ids]
+
+        print(f"Khách hàng {customer_id}:")
+        print(f"  - {len(order_ids)} đơn hàng")
+        print(f"  - {len(films)} film")
+        print(f"  - {len(dvcts)} DVCT")
+
+        return {
+            "orders": len(order_ids),
+            "films": len(films),
+            "dvcts": len(dvcts)
+        }
+
 
 if __name__ == "__main__":
     app = QApplication(sys.argv)

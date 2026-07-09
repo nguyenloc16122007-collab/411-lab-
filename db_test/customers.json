@@ -152,14 +152,6 @@
         "DiaChi": "210 Nguyễn Huệ, Quận 1, TP.HCM"
     },
     {
-        "MaKH": "KH022",
-        "HoTen": "Nguyễn Ngân",
-        "SoDienThoai": "0962643925",
-        "Email": "nguyennambaongan.aish@gmail.com",
-        "MatKhau": "123456",
-        "DiaChi": "180 Nam Kỳ Khởi Nghĩa, Hải Phòng"
-    },
-    {
         "MaKH": "KH023",
         "HoTen": "Hoàng Trung Hiếu",
         "SoDienThoai": "0828879936",
@@ -174,5 +166,13 @@
         "Email": "laphuynh@gmail.com",
         "DiaChi": "11 Nguyễn Thái Bình, Phường Sài Gòn, TPHCM",
         "MatKhau": "ChuyenmaLapke"
+    },
+    {
+        "MaKH": "KH025",
+        "HoTen": "Hoàng Bùi",
+        "SoDienThoai": "0398767822",
+        "Email": "hoangbui99@gmail.com",
+        "DiaChi": "78 30 tháng 4, phường Thắng Nhì",
+        "MatKhau": "123456"
     }
 ]

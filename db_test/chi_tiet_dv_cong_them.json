@@ -94,5 +94,17 @@
     {
         "MaChiTietFilm": "CTF102",
         "MaDVCT": "DVCT06"
+    },
+    {
+        "MaChiTietFilm": "CTF103",
+        "MaDVCT": "DVCT04"
+    },
+    {
+        "MaChiTietFilm": "CTF104",
+        "MaDVCT": "DVCT05"
+    },
+    {
+        "MaChiTietFilm": "CTF104",
+        "MaDVCT": "DVCT07"
     }
 ]

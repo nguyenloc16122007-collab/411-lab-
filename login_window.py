@@ -1,4 +1,3 @@
-import json
 from pathlib import Path
 
 from PyQt6 import uic
@@ -12,12 +11,11 @@ from ui_utils import apply_auth_window_size, open_window_with_geometry
 
 BASE_DIR = Path(__file__).resolve().parent
 UI_DIR = BASE_DIR / "ui"
-DB_TEST_DIR = BASE_DIR / "db_test"
+
 
 def is_same_identifier(input_value: str, account_value) -> bool:
     if account_value is None:
         return False
-
     return input_value.strip().lower() == str(account_value).strip().lower()
 
 
@@ -31,12 +29,13 @@ def find_customer(identifier: str):
             or is_same_identifier(identifier, customer.get("Email"))
         ):
             customer = customer.copy()
-            customer["id"]=customer.get("MaKH")
+            customer["id"] = customer.get("MaKH")
             customer["role"] = "customer"
             if "MatKhau" not in customer:
                 customer["MatKhau"] = customer.get("password", "")
             return customer
     return None
+
 
 def find_employee(identifier: str):
     staffs = data_store.load_staffs()
@@ -47,14 +46,15 @@ def find_employee(identifier: str):
             employee["MaNV"] = data_store.as_text(employee.get("MaNV"))
             chuc_vu = employee.get("ChucVu", "")
             if "Quản trị viên" in chuc_vu or "admin" in chuc_vu.lower():
-                employee["role"]="admin"
+                employee["role"] = "admin"
             else:
-                employee["role"]="staff"
+                employee["role"] = "staff"
             employee["name"] = employee.get("TenNV", "")
             employee["username"] = employee.get("TenDangNhap", "")
             employee["MatKhau"] = employee.get("MatKhau", "")
             return employee
     return None
+
 
 class LoginWindow(QMainWindow):
     def __init__(self):
@@ -246,7 +246,7 @@ class LoginWindow(QMainWindow):
                 )
                 return
 
-            if password!=stored_password:
+            if password != stored_password:
                 QMessageBox.warning(
                     self,
                     "Sai mật khẩu",
@@ -258,7 +258,7 @@ class LoginWindow(QMainWindow):
 
             self.current_user = user
             role = user.get("role")
-            display_name=(user.get('HoTen') or user.get("TenNV") or "Người dùng")
+            display_name = (user.get('HoTen') or user.get("TenNV") or "Người dùng")
             role_name = ("Khách hàng"
                 if not is_employee_login
                 else user.get("ChucVu", "Nhân viên"))

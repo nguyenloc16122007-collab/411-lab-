@@ -1,36 +1,13 @@
-import json
-from pathlib import Path
-from datetime import datetime, date
+import pyodbc
+from datetime import datetime
+from db_config import DatabaseConfig
 
-BASE_DIR = Path(__file__).resolve().parent
-DB_DIR = BASE_DIR / "db_test"
-
-CUSTOMERS_PATH = DB_DIR / "customers.json"
-STAFFS_PATH = DB_DIR / "staffs.json"
-SERVICES_PATH = DB_DIR / "dich_vu.json"
-EXTRA_SERVICES_PATH = DB_DIR / "dich_vu_cong_them.json"
-ORDERS_PATH = DB_DIR / "don_hang.json"
-FILMS_PATH = DB_DIR / "chi_tiet_film.json"
-VOUCHERS_PATH = DB_DIR / "voucher.json"
-CHI_TIET_DVCT_PATH = DB_DIR / "chi_tiet_dv_cong_them.json"
-
-# ==================== HÀM ĐỌC/GHI JSON ====================
-def read_json(path: Path, default):
-    try:
-        with path.open("r", encoding="utf-8") as file:
-            return json.load(file)
-    except (FileNotFoundError, json.JSONDecodeError):
-        return default
-
-def write_json(path: Path, data):
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("w", encoding="utf-8") as file:
-        json.dump(data, file, ensure_ascii=False, indent=4)
 
 def as_text(value, default=""):
     if value is None:
         return default
     return str(value)
+
 
 def as_int(value, default=0):
     try:
@@ -38,103 +15,320 @@ def as_int(value, default=0):
     except (TypeError, ValueError):
         return default
 
-def as_list(value):
-    if value is None or value == "":
-        return []
-    if isinstance(value, list):
-        return value
-    if isinstance(value, tuple):
-        return list(value)
-    return [item.strip() for item in str(value).split(",") if item.strip()]
 
-# ==================== CUSTOMERS ====================
+def money(value):
+    return f"{as_int(value):,}".replace(",", ".") + " đ"
+
+
+class DatabaseManager:
+    _instance = None
+
+    def __new__(cls):
+        if cls._instance is None:
+            cls._instance = super().__new__(cls)
+            cls._instance._connection = None
+        return cls._instance
+
+    def get_connection(self):
+        if self._connection is None:
+            self._connection = DatabaseConfig.get_connection(trusted_connection=True)
+        return self._connection
+
+    def close(self):
+        if self._connection is not None:
+            try:
+                self._connection.close()
+            except:
+                pass
+            self._connection = None
+
+
+_db = DatabaseManager()
+
+
+def get_connection():
+    return _db.get_connection()
+
+
+def execute_query(query, params=None):
+    conn = get_connection()
+    cursor = conn.cursor()
+    try:
+        if params:
+            cursor.execute(query, params)
+        else:
+            cursor.execute(query)
+        conn.commit()
+        return cursor
+    except Exception as e:
+        conn.rollback()
+        raise e
+    finally:
+        try:
+            cursor.close()
+        except:
+            pass
+
+
+def fetch_all(query, params=None):
+    conn = get_connection()
+    cursor = conn.cursor()
+    try:
+        if params:
+            cursor.execute(query, params)
+        else:
+            cursor.execute(query)
+        columns = [column[0] for column in cursor.description] if cursor.description else []
+        rows = cursor.fetchall()
+        return [dict(zip(columns, row)) for row in rows]
+    except Exception as e:
+        return []
+    finally:
+        try:
+            cursor.close()
+        except:
+            pass
+
+
+def fetch_one(query, params=None):
+    conn = get_connection()
+    cursor = conn.cursor()
+    try:
+        if params:
+            cursor.execute(query, params)
+        else:
+            cursor.execute(query)
+        row = cursor.fetchone()
+        if row and cursor.description:
+            columns = [column[0] for column in cursor.description]
+            return dict(zip(columns, row))
+        return None
+    except Exception as e:
+        return None
+    finally:
+        try:
+            cursor.close()
+        except:
+            pass
+
+
+def next_id(prefix, table, id_column, width=3):
+    query = f"""
+        SELECT MAX(CAST(SUBSTRING({id_column}, LEN('{prefix}') + 1, LEN({id_column})) AS INT)) 
+        FROM {table} 
+        WHERE {id_column} LIKE '{prefix}%'
+    """
+    result = fetch_one(query)
+    max_num = 0
+    if result:
+        for value in result.values():
+            if value is not None:
+                max_num = value
+    return f"{prefix}{max_num + 1:0{width}d}"
+
+
 def load_customers():
-    return read_json(CUSTOMERS_PATH, [])
+    return fetch_all("SELECT * FROM KHACH_HANG ORDER BY MaKH")
+
 
 def save_customers(customers):
-    write_json(CUSTOMERS_PATH, customers)
+    for customer in customers:
+        query = """
+            MERGE KHACH_HANG AS target
+            USING (SELECT ? AS MaKH, ? AS HoTen, ? AS SoDienThoai, ? AS Email, ? AS MatKhau, ? AS DiaChi) AS source
+            ON target.MaKH = source.MaKH
+            WHEN MATCHED THEN
+                UPDATE SET HoTen = source.HoTen, SoDienThoai = source.SoDienThoai, 
+                           Email = source.Email, MatKhau = source.MatKhau, DiaChi = source.DiaChi
+            WHEN NOT MATCHED THEN
+                INSERT (MaKH, HoTen, SoDienThoai, Email, MatKhau, DiaChi)
+                VALUES (source.MaKH, source.HoTen, source.SoDienThoai, source.Email, source.MatKhau, source.DiaChi);
+        """
+        execute_query(query, (
+            customer.get("MaKH"),
+            customer.get("HoTen"),
+            customer.get("SoDienThoai"),
+            customer.get("Email"),
+            customer.get("MatKhau", ""),
+            customer.get("DiaChi")
+        ))
+
 
 def add_customer(customer):
-    customers = load_customers()
-    customer_id = as_text(customer.get("MaKH")) or next_id("KH", [item.get("MaKH") for item in customers])
-    raw_customer = {
-        "MaKH": customer_id,
-        "HoTen": as_text(customer.get("HoTen") or customer.get("name")),
-        "SoDienThoai": as_text(customer.get("SoDienThoai") or customer.get("phone")),
-        "Email": as_text(customer.get("Email") or customer.get("email")),
-        "DiaChi": as_text(customer.get("DiaChi") or customer.get("address") or ""),
-        "MatKhau": as_text(customer.get("MatKhau") or customer.get("password")),
-    }
-    customers.append(raw_customer)
-    save_customers(customers)
-    return raw_customer
+    customer_id = customer.get("MaKH") or next_id("KH", "KHACH_HANG", "MaKH")
+    query = """
+        INSERT INTO KHACH_HANG (MaKH, HoTen, SoDienThoai, Email, MatKhau, DiaChi)
+        VALUES (?, ?, ?, ?, ?, ?)
+    """
+    execute_query(query, (
+        customer_id,
+        customer.get("HoTen") or customer.get("name"),
+        customer.get("SoDienThoai") or customer.get("phone"),
+        customer.get("Email") or customer.get("email"),
+        customer.get("MatKhau") or customer.get("password", ""),
+        customer.get("DiaChi") or customer.get("address")
+    ))
+    return customer_id
 
-# ==================== STAFFS ====================
+
 def load_staffs():
-    return read_json(STAFFS_PATH, [])
+    return fetch_all("SELECT * FROM NHAN_VIEN ORDER BY MaNV")
+
 
 def save_staffs(staffs):
-    write_json(STAFFS_PATH, staffs)
+    for staff in staffs:
+        query = """
+            MERGE NHAN_VIEN AS target
+            USING (SELECT ? AS MaNV, ? AS TenNV, ? AS ChucVu, ? AS TenDangNhap, ? AS MatKhau) AS source
+            ON target.MaNV = source.MaNV
+            WHEN MATCHED THEN
+                UPDATE SET TenNV = source.TenNV, ChucVu = source.ChucVu, 
+                           TenDangNhap = source.TenDangNhap, MatKhau = source.MatKhau
+            WHEN NOT MATCHED THEN
+                INSERT (MaNV, TenNV, ChucVu, TenDangNhap, MatKhau)
+                VALUES (source.MaNV, source.TenNV, source.ChucVu, source.TenDangNhap, source.MatKhau);
+        """
+        execute_query(query, (
+            staff.get("MaNV"),
+            staff.get("TenNV"),
+            staff.get("ChucVu"),
+            staff.get("TenDangNhap"),
+            staff.get("MatKhau")
+        ))
 
-# ==================== SERVICES ====================
+
 def load_services():
-    data = read_json(SERVICES_PATH, [])
-    if isinstance(data, list):
-        return {"services": data}
-    return data
+    services = fetch_all("SELECT * FROM DICH_VU ORDER BY MaDV")
+    return {"services": services}
 
-def save_services(services):
-    if isinstance(services, dict):
-        services_list = services.get("services", [])
+
+def save_services(services_data):
+    if isinstance(services_data, dict):
+        services = services_data.get("services", [])
     else:
-        services_list = services
-    write_json(SERVICES_PATH, services_list)
+        services = services_data
 
-# ==================== EXTRA SERVICES ====================
+    for service in services:
+        query = """
+            MERGE DICH_VU AS target
+            USING (SELECT ? AS MaDV, ? AS TenDV, ? AS LoaiHoaChat, ? AS KhoFilm, ? AS GiaGoc) AS source
+            ON target.MaDV = source.MaDV
+            WHEN MATCHED THEN
+                UPDATE SET TenDV = source.TenDV, LoaiHoaChat = source.LoaiHoaChat, 
+                           KhoFilm = source.KhoFilm, GiaGoc = source.GiaGoc
+            WHEN NOT MATCHED THEN
+                INSERT (MaDV, TenDV, LoaiHoaChat, KhoFilm, GiaGoc)
+                VALUES (source.MaDV, source.TenDV, source.LoaiHoaChat, source.KhoFilm, source.GiaGoc);
+        """
+        execute_query(query, (
+            service.get("MaDV"),
+            service.get("TenDV"),
+            service.get("LoaiHoaChat"),
+            service.get("KhoFilm"),
+            service.get("GiaGoc", 0)
+        ))
+
+
 def load_extra_services():
-    return read_json(EXTRA_SERVICES_PATH, [])
+    return fetch_all("SELECT * FROM DICH_VU_CONG_THEM ORDER BY MaDVCT")
+
 
 def save_extra_services(extra_services):
-    write_json(EXTRA_SERVICES_PATH, extra_services)
+    for service in extra_services:
+        query = """
+            MERGE DICH_VU_CONG_THEM AS target
+            USING (SELECT ? AS MaDVCT, ? AS TenDVCT, ? AS GiaCongThem) AS source
+            ON target.MaDVCT = source.MaDVCT
+            WHEN MATCHED THEN
+                UPDATE SET TenDVCT = source.TenDVCT, GiaCongThem = source.GiaCongThem
+            WHEN NOT MATCHED THEN
+                INSERT (MaDVCT, TenDVCT, GiaCongThem)
+                VALUES (source.MaDVCT, source.TenDVCT, source.GiaCongThem);
+        """
+        execute_query(query, (
+            service.get("MaDVCT"),
+            service.get("TenDVCT"),
+            service.get("GiaCongThem", 0)
+        ))
+
+def save_vouchers(vouchers):
+    for voucher in vouchers:
+        query = """
+            MERGE VOUCHER AS target
+            USING (SELECT ? AS MaVoucher, ? AS TenVoucher, ? AS LoaiGiamGia, ? AS GiaTriGiam,
+                          ? AS NgayBatDau, ? AS NgayKetThuc, ? AS SoLuongDaSuDung, ? AS SoLuongSuDungToiDa) AS source
+            ON target.MaVoucher = source.MaVoucher
+            WHEN MATCHED THEN
+                UPDATE SET TenVoucher = source.TenVoucher, LoaiGiamGia = source.LoaiGiamGia,
+                           GiaTriGiam = source.GiaTriGiam, NgayBatDau = source.NgayBatDau,
+                           NgayKetThuc = source.NgayKetThuc, SoLuongDaSuDung = source.SoLuongDaSuDung,
+                           SoLuongSuDungToiDa = source.SoLuongSuDungToiDa
+            WHEN NOT MATCHED THEN
+                INSERT (MaVoucher, TenVoucher, LoaiGiamGia, GiaTriGiam, NgayBatDau, NgayKetThuc, SoLuongDaSuDung, SoLuongSuDungToiDa)
+                VALUES (source.MaVoucher, source.TenVoucher, source.LoaiGiamGia, source.GiaTriGiam,
+                        source.NgayBatDau, source.NgayKetThuc, source.SoLuongDaSuDung, source.SoLuongSuDungToiDa);
+        """
+        execute_query(query, (
+            voucher.get("MaVoucher"),
+            voucher.get("TenVoucher"),
+            voucher.get("LoaiGiamGia"),
+            voucher.get("GiaTriGiam", 0),
+            voucher.get("NgayBatDau"),
+            voucher.get("NgayKetThuc"),
+            voucher.get("SoLuongDaSuDung", 0),
+            voucher.get("SoLuongSuDungToiDa", 0)
+        ))
+
 
 def load_sub_services():
     return load_extra_services()
 
-# ==================== VOUCHERS ====================
+
 def load_vouchers():
-    return read_json(VOUCHERS_PATH, [])
+    return fetch_all("SELECT * FROM VOUCHER ORDER BY MaVoucher")
+
 
 def save_vouchers(vouchers):
-    write_json(VOUCHERS_PATH, vouchers)
+    for voucher in vouchers:
+        query = """
+            MERGE VOUCHER AS target
+            USING (SELECT ? AS MaVoucher, ? AS TenVoucher, ? AS LoaiGiamGia, ? AS GiaTriGiam,
+                          ? AS NgayBatDau, ? AS NgayKetThuc, ? AS SoLuongDaSuDung, ? AS SoLuongSuDungToiDa) AS source
+            ON target.MaVoucher = source.MaVoucher
+            WHEN MATCHED THEN
+                UPDATE SET TenVoucher = source.TenVoucher, LoaiGiamGia = source.LoaiGiamGia,
+                           GiaTriGiam = source.GiaTriGiam, NgayBatDau = source.NgayBatDau,
+                           NgayKetThuc = source.NgayKetThuc, SoLuongDaSuDung = source.SoLuongDaSuDung,
+                           SoLuongSuDungToiDa = source.SoLuongSuDungToiDa
+            WHEN NOT MATCHED THEN
+                INSERT (MaVoucher, TenVoucher, LoaiGiamGia, GiaTriGiam, NgayBatDau, NgayKetThuc, SoLuongDaSuDung, SoLuongSuDungToiDa)
+                VALUES (source.MaVoucher, source.TenVoucher, source.LoaiGiamGia, source.GiaTriGiam,
+                        source.NgayBatDau, source.NgayKetThuc, source.SoLuongDaSuDung, source.SoLuongSuDungToiDa);
+        """
+        execute_query(query, (
+            voucher.get("MaVoucher"),
+            voucher.get("TenVoucher"),
+            voucher.get("LoaiGiamGia"),
+            voucher.get("GiaTriGiam", 0),
+            voucher.get("NgayBatDau"),
+            voucher.get("NgayKetThuc"),
+            voucher.get("SoLuongDaSuDung", 0),
+            voucher.get("SoLuongSuDungToiDa", 0)
+        ))
 
-# ==================== ORDERS & FILMS ====================
+
 def load_orders():
-    raw_orders = read_json(ORDERS_PATH, [])
-    raw_films = read_json(FILMS_PATH, [])
-
-    if not isinstance(raw_orders, list):
-        raw_orders = []
-    if not isinstance(raw_films, list):
-        raw_films = []
-
-    films_by_order = {}
-    for film in raw_films:
-        if isinstance(film, dict):
-            order_id = film.get("MaDH")
-            if order_id:
-                if order_id not in films_by_order:
-                    films_by_order[order_id] = []
-                films_by_order[order_id].append(film)
-
-    orders = []
-    for order in raw_orders:
-        if isinstance(order, dict):
-            order_copy = dict(order)
-            order_id = order.get("MaDH")
-            order_copy["films"] = films_by_order.get(order_id, [])
-            orders.append(order_copy)
-
+    orders = fetch_all("SELECT * FROM DON_HANG ORDER BY NgayNhan DESC")
+    for order in orders:
+        ma_dh = order.get("MaDH")
+        films = fetch_all("SELECT * FROM CHI_TIET_FILM WHERE MaDH = ?", (ma_dh,))
+        for film in films:
+            ma_chi_tiet = film.get("MaChiTietFilm")
+            extra_ids = fetch_all("SELECT MaDVCT FROM CHI_TIET_DV_CONG_THEM WHERE MaChiTietFilm = ?", (ma_chi_tiet,))
+            film["extra_services"] = [e.get("MaDVCT") for e in extra_ids]
+        order["films"] = films
     return {"orders": orders}
+
 
 def save_orders(data):
     if isinstance(data, dict):
@@ -142,108 +336,180 @@ def save_orders(data):
     else:
         orders = data
 
-    if not isinstance(orders, list):
-        orders = []
-
-    raw_orders = []
-    raw_films = []
-
     for order in orders:
-        if isinstance(order, dict):
-            order_copy = {}
-            for k, v in order.items():
-                if k == "films":
-                    continue
-                if isinstance(v, datetime):
-                    order_copy[k] = v.strftime("%Y-%m-%d %H:%M:%S")
-                elif isinstance(v, date):
-                    order_copy[k] = v.strftime("%Y-%m-%d")
-                else:
-                    order_copy[k] = v
-            raw_orders.append(order_copy)
+        query = """
+            MERGE DON_HANG AS target
+            USING (SELECT ? AS MaDH, ? AS MaKH, ? AS MaNV, ? AS HinhThucGuiFilm, ? AS NgayNhan,
+                          ? AS NgayHoanThanh, ? AS NgayBanGiao, ? AS MaVoucher, ? AS TamTinh,
+                          ? AS GiamGia, ? AS TongTien, ? AS TrangThaiThanhToan,
+                          ? AS HinhThucThanhToan, ? AS LinkThuMucHinhAnh, ? AS TrangThaiDH) AS source
+            ON target.MaDH = source.MaDH
+            WHEN MATCHED THEN
+                UPDATE SET MaKH = source.MaKH, MaNV = source.MaNV, HinhThucGuiFilm = source.HinhThucGuiFilm,
+                           NgayNhan = source.NgayNhan, NgayHoanThanh = source.NgayHoanThanh,
+                           NgayBanGiao = source.NgayBanGiao, MaVoucher = source.MaVoucher,
+                           TamTinh = source.TamTinh, GiamGia = source.GiamGia, TongTien = source.TongTien,
+                           TrangThaiThanhToan = source.TrangThaiThanhToan,
+                           HinhThucThanhToan = source.HinhThucThanhToan,
+                           LinkThuMucHinhAnh = source.LinkThuMucHinhAnh, TrangThaiDH = source.TrangThaiDH
+            WHEN NOT MATCHED THEN
+                INSERT (MaDH, MaKH, MaNV, HinhThucGuiFilm, NgayNhan, NgayHoanThanh, NgayBanGiao,
+                        MaVoucher, TamTinh, GiamGia, TongTien, TrangThaiThanhToan,
+                        HinhThucThanhToan, LinkThuMucHinhAnh, TrangThaiDH)
+                VALUES (source.MaDH, source.MaKH, source.MaNV, source.HinhThucGuiFilm, source.NgayNhan,
+                        source.NgayHoanThanh, source.NgayBanGiao, source.MaVoucher, source.TamTinh,
+                        source.GiamGia, source.TongTien, source.TrangThaiThanhToan,
+                        source.HinhThucThanhToan, source.LinkThuMucHinhAnh, source.TrangThaiDH);
+        """
+        execute_query(query, (
+            order.get("MaDH"),
+            order.get("MaKH"),
+            order.get("MaNV"),
+            order.get("HinhThucGuiFilm"),
+            order.get("NgayNhan"),
+            order.get("NgayHoanThanh"),
+            order.get("NgayBanGiao"),
+            order.get("MaVoucher"),
+            order.get("TamTinh", 0),
+            order.get("GiamGia", 0),
+            order.get("TongTien", 0),
+            order.get("TrangThaiThanhToan", "Chưa thanh toán"),
+            order.get("HinhThucThanhToan"),
+            order.get("LinkThuMucHinhAnh"),
+            order.get("TrangThaiDH", "Chờ tiếp nhận")
+        ))
 
         films = order.get("films", [])
-        if isinstance(films, list):
-            for film in films:
-                if isinstance(film, dict):
-                    film_copy = {}
-                    for k, v in film.items():
-                        if isinstance(v, datetime):
-                            film_copy[k] = v.strftime("%Y-%m-%d %H:%M:%S")
-                        elif isinstance(v, date):
-                            film_copy[k] = v.strftime("%Y-%m-%d")
-                        else:
-                            film_copy[k] = v
-                    if not film_copy.get("MaDH") and order.get("MaDH"):
-                        film_copy["MaDH"] = order.get("MaDH")
-                    raw_films.append(film_copy)
+        for film in films:
+            query_film = """
+                MERGE CHI_TIET_FILM AS target
+                USING (SELECT ? AS MaChiTietFilm, ? AS MaDH, ? AS MaDV, ? AS TenFilm,
+                              ? AS KieuFilm, ? AS MaVachRoll, ? AS PhuThu, ? AS ThanhTien,
+                              ? AS TrangThaiXuLy, ? AS LinkAnhChiTiet, ? AS NhanAmBan) AS source
+                ON target.MaChiTietFilm = source.MaChiTietFilm
+                WHEN MATCHED THEN
+                    UPDATE SET MaDH = source.MaDH, MaDV = source.MaDV, TenFilm = source.TenFilm,
+                               KieuFilm = source.KieuFilm, MaVachRoll = source.MaVachRoll,
+                               PhuThu = source.PhuThu, ThanhTien = source.ThanhTien,
+                               TrangThaiXuLy = source.TrangThaiXuLy,
+                               LinkAnhChiTiet = source.LinkAnhChiTiet, NhanAmBan = source.NhanAmBan
+                WHEN NOT MATCHED THEN
+                    INSERT (MaChiTietFilm, MaDH, MaDV, TenFilm, KieuFilm, MaVachRoll,
+                            PhuThu, ThanhTien, TrangThaiXuLy, LinkAnhChiTiet, NhanAmBan)
+                    VALUES (source.MaChiTietFilm, source.MaDH, source.MaDV, source.TenFilm,
+                            source.KieuFilm, source.MaVachRoll, source.PhuThu, source.ThanhTien,
+                            source.TrangThaiXuLy, source.LinkAnhChiTiet, source.NhanAmBan);
+            """
+            execute_query(query_film, (
+                film.get("MaChiTietFilm"),
+                film.get("MaDH"),
+                film.get("MaDV"),
+                film.get("TenFilm"),
+                film.get("KieuFilm"),
+                film.get("MaVachRoll"),
+                film.get("PhuThu", 0),
+                film.get("ThanhTien", 0),
+                film.get("TrangThaiXuLy", "Chờ tráng"),
+                film.get("LinkAnhChiTiet"),
+                film.get("NhanAmBan", 0)
+            ))
 
-    write_json(ORDERS_PATH, raw_orders)
-    write_json(FILMS_PATH, raw_films)
 
-# ==================== CHI_TIET_DV_CONG_THEM ====================
-def load_chi_tiet_dvct():
-    return read_json(CHI_TIET_DVCT_PATH, [])
-
-def save_chi_tiet_dvct(chi_tiet_dvct_list):
-    write_json(CHI_TIET_DVCT_PATH, chi_tiet_dvct_list)
-
-def add_chi_tiet_dvct(ma_chi_tiet_film: str, ma_dvct: str):
-    chi_tiet_list = load_chi_tiet_dvct()
-    for item in chi_tiet_list:
-        if item.get("MaChiTietFilm") == ma_chi_tiet_film and item.get("MaDVCT") == ma_dvct:
-            return False
-    chi_tiet_list.append({
-        "MaChiTietFilm": ma_chi_tiet_film,
-        "MaDVCT": ma_dvct
-    })
-    save_chi_tiet_dvct(chi_tiet_list)
-    return True
-
-def remove_chi_tiet_dvct(ma_chi_tiet_film: str, ma_dvct: str):
-    chi_tiet_list = load_chi_tiet_dvct()
-    chi_tiet_list = [
-        item for item in chi_tiet_list
-        if not (item.get("MaChiTietFilm") == ma_chi_tiet_film and item.get("MaDVCT") == ma_dvct)
-    ]
-    save_chi_tiet_dvct(chi_tiet_list)
-    return True
-
-def get_chi_tiet_dvct_by_film(ma_chi_tiet_film: str):
-    chi_tiet_list = load_chi_tiet_dvct()
-    return [
-        item.get("MaDVCT") for item in chi_tiet_list
-        if item.get("MaChiTietFilm") == ma_chi_tiet_film
-    ]
-
-# ==================== ID GENERATORS ====================
-def generate_order_id():
-    orders = read_json(ORDERS_PATH, [])
-    return next_id("DH", [order.get("MaDH") for order in orders if isinstance(order, dict)])
-
-def generate_film_id():
-    films = read_json(FILMS_PATH, [])
-    return next_id("CTF", [film.get("MaChiTietFilm") for film in films if isinstance(film, dict)])
-
-def generate_barcode():
-    films = read_json(FILMS_PATH, [])
-    return next_id("ROLL", [film.get("MaVachRoll") for film in films if isinstance(film, dict)], width=6)
-
-def next_id(prefix, values, width=3):
-    max_number = 0
-    for value in values:
-        text = as_text(value)
-        if text.startswith(prefix) and text[len(prefix):].isdigit():
-            max_number = max(max_number, int(text[len(prefix):]))
-    return f"{prefix}{max_number + 1:0{width}d}"
-
-# ==================== FILMS HELPER ====================
 def load_films():
-    return read_json(FILMS_PATH, [])
+    return fetch_all("SELECT * FROM CHI_TIET_FILM ORDER BY MaChiTietFilm")
+
 
 def save_films(films):
-    write_json(FILMS_PATH, films)
+    for film in films:
+        query = """
+            MERGE CHI_TIET_FILM AS target
+            USING (SELECT ? AS MaChiTietFilm, ? AS MaDH, ? AS MaDV, ? AS TenFilm,
+                          ? AS KieuFilm, ? AS MaVachRoll, ? AS PhuThu, ? AS ThanhTien,
+                          ? AS TrangThaiXuLy, ? AS LinkAnhChiTiet, ? AS NhanAmBan) AS source
+            ON target.MaChiTietFilm = source.MaChiTietFilm
+            WHEN MATCHED THEN
+                UPDATE SET MaDH = source.MaDH, MaDV = source.MaDV, TenFilm = source.TenFilm,
+                           KieuFilm = source.KieuFilm, MaVachRoll = source.MaVachRoll,
+                           PhuThu = source.PhuThu, ThanhTien = source.ThanhTien,
+                           TrangThaiXuLy = source.TrangThaiXuLy,
+                           LinkAnhChiTiet = source.LinkAnhChiTiet, NhanAmBan = source.NhanAmBan
+            WHEN NOT MATCHED THEN
+                INSERT (MaChiTietFilm, MaDH, MaDV, TenFilm, KieuFilm, MaVachRoll,
+                        PhuThu, ThanhTien, TrangThaiXuLy, LinkAnhChiTiet, NhanAmBan)
+                VALUES (source.MaChiTietFilm, source.MaDH, source.MaDV, source.TenFilm,
+                        source.KieuFilm, source.MaVachRoll, source.PhuThu, source.ThanhTien,
+                        source.TrangThaiXuLy, source.LinkAnhChiTiet, source.NhanAmBan);
+        """
+        execute_query(query, (
+            film.get("MaChiTietFilm"),
+            film.get("MaDH"),
+            film.get("MaDV"),
+            film.get("TenFilm"),
+            film.get("KieuFilm"),
+            film.get("MaVachRoll"),
+            film.get("PhuThu", 0),
+            film.get("ThanhTien", 0),
+            film.get("TrangThaiXuLy", "Chờ tráng"),
+            film.get("LinkAnhChiTiet"),
+            film.get("NhanAmBan", 0)
+        ))
 
-def get_films_by_order(order_id: str):
-    all_films = load_films()
-    return [film for film in all_films if isinstance(film, dict) and film.get("MaDH") == order_id]
+
+def get_films_by_order(order_id):
+    return fetch_all("SELECT * FROM CHI_TIET_FILM WHERE MaDH = ?", (order_id,))
+
+
+def load_chi_tiet_dvct():
+    return fetch_all("SELECT * FROM CHI_TIET_DV_CONG_THEM")
+
+
+def save_chi_tiet_dvct(chi_tiet_list):
+    for item in chi_tiet_list:
+        query = """
+            IF NOT EXISTS (SELECT 1 FROM CHI_TIET_DV_CONG_THEM WHERE MaChiTietFilm = ? AND MaDVCT = ?)
+            BEGIN
+                INSERT INTO CHI_TIET_DV_CONG_THEM (MaChiTietFilm, MaDVCT)
+                VALUES (?, ?)
+            END
+        """
+        execute_query(query, (
+            item.get("MaChiTietFilm"),
+            item.get("MaDVCT"),
+            item.get("MaChiTietFilm"),
+            item.get("MaDVCT")
+        ))
+
+
+def add_chi_tiet_dvct(ma_chi_tiet_film, ma_dvct):
+    query = """
+        IF NOT EXISTS (SELECT 1 FROM CHI_TIET_DV_CONG_THEM WHERE MaChiTietFilm = ? AND MaDVCT = ?)
+        BEGIN
+            INSERT INTO CHI_TIET_DV_CONG_THEM (MaChiTietFilm, MaDVCT)
+            VALUES (?, ?)
+        END
+    """
+    execute_query(query, (ma_chi_tiet_film, ma_dvct, ma_chi_tiet_film, ma_dvct))
+    return True
+
+
+def remove_chi_tiet_dvct(ma_chi_tiet_film, ma_dvct):
+    query = "DELETE FROM CHI_TIET_DV_CONG_THEM WHERE MaChiTietFilm = ? AND MaDVCT = ?"
+    execute_query(query, (ma_chi_tiet_film, ma_dvct))
+    return True
+
+
+def get_chi_tiet_dvct_by_film(ma_chi_tiet_film):
+    results = fetch_all("SELECT MaDVCT FROM CHI_TIET_DV_CONG_THEM WHERE MaChiTietFilm = ?", (ma_chi_tiet_film,))
+    return [r.get("MaDVCT") for r in results]
+
+
+def generate_order_id():
+    return next_id("DH", "DON_HANG", "MaDH")
+
+
+def generate_film_id():
+    return next_id("CTF", "CHI_TIET_FILM", "MaChiTietFilm")
+
+
+def generate_barcode():
+    return next_id("ROLL", "CHI_TIET_FILM", "MaVachRoll", width=6)
