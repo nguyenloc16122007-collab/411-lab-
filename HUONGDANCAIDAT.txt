@@ -81,18 +81,391 @@ class DatabaseConfig:
 
 5. IMPORT DỮ LIỆU MẪU
 ================================================================================
-Để có dữ liệu test ban đầu, bạn chạy file data_import.py. Trong Terminal của
-PyCharm, gõ lệnh:
+mở sql, tại 411plusLAB, tạo query mới, copy file nội dung sau để tạo bảng và nạp dữ liệu ban đầu
+-- 1. bảng khach hang
+create table KHACH_HANG
+(
+	MaKH varchar(20) not null primary key,
+	HoTen nvarchar(100) not null,
+	SoDienThoai varchar(15) not null unique,
+	Email varchar(100),
+	MatKhau varchar(100) not null,
+	DiaChi nvarchar(200),
+	constraint CHK_MatKhau_Length check (len(MatKhau) >= 6)
+)
 
-python data_import.py
+-- 2. bảng nhan vien
+create table NHAN_VIEN
+(
+	MaNV varchar(20) not null primary key,
+	TenNV nvarchar(100) not null,
+	ChucVu nvarchar(50) not null,
+	TenDangNhap varchar(50) not null unique,
+	MatKhau varchar(100) not null,
+	constraint CHK_ChucVu check (ChucVu in (N'Quản trị viên', N'Nhân viên tiếp nhận', N'Kỹ thuật viên'))
+)
 
-Script này sẽ đọc toàn bộ dữ liệu từ thư mục db_test/ (gồm customers.json,
-staffs.json, dich_vu.json, dich_vu_cong_them.json, voucher.json, don_hang.json,
-chi_tiet_film.json, chi_tiet_dv_cong_them.json) và import vào SQL Server.
-Nếu có lỗi foreign key, script sẽ tự động bỏ qua các bản ghi không hợp lệ.
+-- 3. bảng dich vu
+create table DICH_VU
+(
+	MaDV varchar(20) not null primary key,
+	TenDV nvarchar(100) not null,
+	LoaiHoaChat varchar(50) not null,
+	KhoFilm varchar(50) not null,
+	GiaGoc int not null,
+	constraint CHK_GiaGoc check (GiaGoc >= 0)
+)
 
-Sau khi import thành công, bạn sẽ thấy thông báo "Import completed successfully!"
+-- 4. bảng dich vu cong them
+create table DICH_VU_CONG_THEM
+(
+	MaDVCT varchar(20) not null primary key,
+	TenDVCT nvarchar(100) not null,
+	GiaCongThem int not null,
+	constraint CHK_GiaCongThem check (GiaCongThem >= 0)
+)
 
+-- 5. bảng voucher
+create table VOUCHER
+(
+	MaVoucher varchar(20) not null primary key,
+	TenVoucher nvarchar(100) not null,
+	LoaiGiamGia nvarchar(20) not null,
+	GiaTriGiam int not null,
+	NgayBatDau date not null,
+	NgayKetThuc date not null,
+	SoLuongDaSuDung int default 0,
+	SoLuongSuDungToiDa int not null default 0,
+	constraint CHK_LoaiGiamGia check (LoaiGiamGia in (N'Phần trăm', N'Số tiền')),
+	constraint CHK_GiaTriGiam check (GiaTriGiam > 0),
+	constraint CHK_SoLuongDaSuDung check (SoLuongDaSuDung >= 0),
+	constraint CHK_SoLuongSuDungToiDa check (SoLuongSuDungToiDa >= 0),
+	constraint CHK_NgayKetThuc check (NgayKetThuc >= NgayBatDau),
+	constraint CHK_SoLuongSuDung check (SoLuongDaSuDung <= SoLuongSuDungToiDa)
+)
+
+-- 6. bảng don hang
+create table DON_HANG
+(
+	MaDH varchar(20) not null primary key,
+	MaKH varchar(20) not null,
+	MaNV varchar(20) null,
+	HinhThucGuiFilm nvarchar(30) not null,
+	NgayNhan datetime not null default getdate(),
+	NgayHoanThanh datetime null,
+	NgayBanGiao datetime null,
+	MaVoucher varchar(20) null,
+	TamTinh int not null default 0,
+	GiamGia int not null default 0,
+	TongTien int not null default 0,
+	TrangThaiThanhToan nvarchar(30) not null default N'Chưa thanh toán',
+	HinhThucThanhToan nvarchar(30) null,
+	LinkThuMucHinhAnh varchar(500) null,
+	TrangThaiDH nvarchar(30) not null default N'Chờ tiếp nhận',
+
+	constraint CHK_DON_HANG_HinhThucGuiFilm check (HinhThucGuiFilm in (N'Gửi tại lab', N'Gửi qua ship')),
+	constraint CHK_DON_HANG_TamTinh check (TamTinh >= 0),
+	constraint CHK_DON_HANG_GiamGia check (GiamGia >= 0),
+	constraint CHK_DON_HANG_TongTien check (TongTien >= 0),
+	constraint CHK_DON_HANG_TrangThaiThanhToan check (TrangThaiThanhToan in (N'Chưa thanh toán', N'Đã thanh toán')),
+	constraint CHK_DON_HANG_HinhThucThanhToan check (HinhThucThanhToan is null or HinhThucThanhToan in (N'Tiền mặt', N'Chuyển khoản')),
+	constraint CHK_DON_HANG_TrangThaiDH check (TrangThaiDH in (N'Chờ tiếp nhận', N'Đang xử lý', N'Đã hoàn thành', N'Đã lưu kho', N'Đã hủy')),
+
+	constraint FK_DON_HANG_KHACH_HANG foreign key (MaKH) references KHACH_HANG(MaKH),
+	constraint FK_DON_HANG_NHAN_VIEN foreign key (MaNV) references NHAN_VIEN(MaNV),
+	constraint FK_DON_HANG_VOUCHER foreign key (MaVoucher) references VOUCHER(MaVoucher)
+)
+
+-- 7. bảng chi tiet film
+create table CHI_TIET_FILM
+(
+	MaChiTietFilm varchar(20) not null primary key,
+	MaDH varchar(20) not null,
+	MaDV varchar(20) not null,
+	TenFilm nvarchar(100) not null,
+	KieuFilm varchar(20) not null,
+	MaVachRoll varchar(50) not null unique,
+	PhuThu int null default 0,
+	ThanhTien int not null default 0,
+	TrangThaiXuLy nvarchar(20) not null default N'Chờ tráng',
+	LinkAnhChiTiet varchar(500) null,
+	NhanAmBan bit not null default 0,
+
+	constraint CHK_CHI_TIET_FILM_PhuThu check (PhuThu >= 0),
+	constraint CHK_CHI_TIET_FILM_ThanhTien check (ThanhTien >= 0),
+	constraint CHK_CHI_TIET_FILM_TrangThaiXuLy check (TrangThaiXuLy in (N'Chờ tráng', N'Đang tráng', N'Đang scan', N'Hoàn thành')),
+
+	constraint FK_CHI_TIET_FILM_DON_HANG foreign key (MaDH) references DON_HANG(MaDH),
+	constraint FK_CHI_TIET_FILM_DICH_VU foreign key (MaDV) references DICH_VU(MaDV)
+)
+
+-- 8. bảng chi tiet dich vu cong them
+create table CHI_TIET_DV_CONG_THEM
+(
+	MaChiTietFilm varchar(20) not null,
+	MaDVCT varchar(20) not null,
+
+	primary key (MaChiTietFilm, MaDVCT),
+	constraint FK_CTDVCT_CHI_TIET_FILM foreign key (MaChiTietFilm) references CHI_TIET_FILM(MaChiTietFilm),
+	constraint FK_CTDVCT_DICH_VU_CONG_THEM foreign key (MaDVCT) references DICH_VU_CONG_THEM(MaDVCT)
+)
+
+--- chèn dữ liệu
+-- 1. Khách hàng
+insert KHACH_HANG values
+('KH001', N'Nguyễn Minh Anh', '0901234501', 'minhanh01@gmail.com', 'Minhanh123', N'12 Nguyễn Huệ, Quận 1, TP.HCM'),
+('KH002', N'Trần Gia Hân', '0901234502', 'giahan02@gmail.com', 'GiaHan02', N'125 Nguyễn Trãi, Quận 5, TP.HCM'),
+('KH003', N'Lê Quốc Bảo', '0901234503', 'quocbao03@gmail.com', 'BaoQuoc992', null),
+('KH004', N'Phạm Thảo Vy', '0901234504', 'thaovy04@gmail.com', 'VyVyThao', N'18 Trần Hưng Đạo, Quy Nhơn, Bình Định'),
+('KH005', N'Đặng Hoàng Nam', '0901234505', 'hoangnam05@gmail.com', 'NamDangkhong5', N'52 Phan Chu Trinh, Đà Nẵng'),
+('KH006', N'Võ Thanh Bình', '0901234506', 'thanhbinh06@gmail.com', 'BinhKate', N'91 Võ Văn Kiệt, TP. Thủ Đức, TP.HCM'),
+('KH007', N'Bùi Hải Đăng', '0901234507', 'haidang07@gmail.com', 'DangLight', null),
+('KH008', N'Ngô Khánh Linh', '0901234508', 'khanhlinh08@gmail.com', 'PhungKhanhLinhgiuamotvan', N'36 Nguyễn Văn Linh, Hải Châu, Đà Nẵng'),
+('KH009', N'Lý Minh Tâm', '0901234509', 'minhtam09@gmail.com', 'AnhTraiVuotNganChongGai', N'86 Đường 30 Tháng 4, Quận Ninh Kiều, TP. Cần Thơ'),
+('KH010', N'Đỗ Nhật Anh', '0901234510', 'nhatanh10@gmail.com', 'BuiTruongLinh', N'75 Hùng Vương, Huế'),
+('KH011', N'Nguyễn Quốc Hưng', '0901234511', 'quochung11@gmail.com', 'ChuyenTuyenQuang', N'64 Điện Biên Phủ, Bình Thạnh, TP.HCM'),
+('KH013', N'Lê Minh Phúc', '0901234513', 'minhphuc13@gmail.com', 'BachKhoaHaNoi', N'120 Lý Thường Kiệt, Hà Nội'),
+('KH014', N'Phạm Gia Bảo', '0901234514', 'giabao14@gmail.com', 'DoiTuyenViet', N'45 Trần Phú, TP. Nha Trang, Khánh Hòa'),
+('KH015', N'Đặng Thành Đạt', '0901234515', 'thanhdat15@gmail.com', 'DatTie', N'88 Phạm Văn Đồng, Gò Vấp, TP.HCM'),
+('KH016', N'Võ Hoàng Long', '0901234516', 'hoanglong16@gmail.com', 'DuongFynn12', N'19 Trần Hưng Đạo, Ninh Kiều, Cần Thơ'),
+('KH017', N'Bùi Minh Quân', '0901234517', 'minhquan17@gmail.com', 'RollRoycePhanTom', N'103 Nguyễn Tất Thành, Đà Nẵng'),
+('KH018', N'Ngô Quốc Thịnh', '0901234518', 'quocthinh18@gmail.com', 'HaiPhongHaNoi', N'95 Lạch Tray, Quận Ngô Quyền, TP. Hải Phòng'),
+('KH019', N'Lý Anh Tú', '0901234519', 'anhtu19@gmail.com', 'AtusDieuNhi', N'67 Lê Duẩn, TP. Buôn Ma Thuột, Đắk Lắk'),
+('KH020', N'Đỗ Thanh Phong', '0901234520', 'thanhphong20@gmail.com', 'PhongThanh201', N'210 Nguyễn Huệ, Quận 1, TP.HCM'),
+('KH023', N'Hoàng Trung Hiếu', '0828879936', 'hieutrung99@gmail.com', 'TrungHieu99@', N'209/10A Cao Thắng, Phường Bàn Cờ, TPHCM'),
+('KH024', N'Huỳnh Lập', '0986520587', 'laphuynh@gmail.com', 'ChuyenmaLapke', N'11 Nguyễn Thái Bình, Phường Sài Gòn, TPHCM'),
+('KH025', N'Hoàng Bùi', '0398767822', 'hoangbui99@gmail.com', '123456', N'78 30 tháng 4, phường Thắng Nhì')
+
+-- 2. Nhân viên
+insert NHAN_VIEN values
+('NV001', N'Nguyễn Minh Khoa', N'Nhân viên tiếp nhận', 'tiepnhan01', 'tn@001'),
+('NV002', N'Trần Gia Hân', N'Nhân viên tiếp nhận', 'tiepnhan02', 'tn@002'),
+('NV003', N'Lê Quốc Bảo', N'Nhân viên tiếp nhận', 'tiepnhan03', 'tn@003'),
+('NV004', N'Phạm Thảo Vy', N'Nhân viên tiếp nhận', 'tiepnhan04', 'tn@004'),
+('NV005', N'Đặng Hoàng Nam', N'Nhân viên tiếp nhận', 'tiepnhan05', 'tn@005'),
+('NV006', N'Võ Thanh Bình', N'Nhân viên tiếp nhận', 'tiepnhan06', 'tn@006'),
+('NV007', N'Bùi Hải Đăng', N'Nhân viên tiếp nhận', 'tiepnhan07', 'tn@007'),
+('NV008', N'Ngô Khánh Linh', N'Nhân viên tiếp nhận', 'tiepnhan08', 'tn@008'),
+('NV009', N'Lý Minh Tâm', N'Nhân viên tiếp nhận', 'tiepnhan09', 'tn@009'),
+('NV010', N'Đỗ Nhật Anh', N'Nhân viên tiếp nhận', 'tiepnhan10', 'tn@010'),
+('NV011', N'Nguyễn Quốc Hưng', N'Kỹ thuật viên', 'kythuat01', 'kt@001'),
+('NV012', N'Trần Văn Đức', N'Kỹ thuật viên', 'kythuat02', 'kt@002'),
+('NV014', N'Phạm Gia Bảo', N'Kỹ thuật viên', 'kythuat04', 'kt@004'),
+('NV015', N'Đặng Thành Đạt', N'Kỹ thuật viên', 'kythuat05', 'kt@005'),
+('NV016', N'Võ Hoàng Long', N'Kỹ thuật viên', 'kythuat06', 'kt@006'),
+('NV017', N'Bùi Minh Quân', N'Kỹ thuật viên', 'kythuat07', 'kt@007'),
+('NV018', N'Ngô Quốc Thịnh', N'Kỹ thuật viên', 'kythuat08', 'kt@008'),
+('NV021', N'Nguyễn Thành Công', N'Quản trị viên', 'quantri01', 'qt@001'),
+('NV022', N'Trần Minh Chiến', N'Quản trị viên', 'quantri02', 'qt@002'),
+('NV023', N'Nguyễn Nam Bảo Ngân', N'Quản trị viên', 'quantri03', 'qt@003')
+
+-- 3. Dịch vụ
+insert DICH_VU values
+('DV001', N'Tráng thường', 'C-41', '35mm', 40000),
+('DV002', N'Tráng & Scan', 'C-41', '35mm', 70000),
+('DV003', N'Chỉ Scan', 'C-41', '35mm', 50000),
+('DV004', N'Tráng thường', 'C-41', '120', 45000),
+('DV005', N'Tráng & Scan', 'C-41', '120', 80000),
+('DV006', N'Chỉ Scan', 'C-41', '120', 55000),
+('DV007', N'Tráng thường', 'B&W', '35mm', 50000),
+('DV008', N'Tráng & Scan', 'B&W', '35mm', 85000),
+('DV009', N'Chỉ Scan', 'B&W', '35mm', 50000),
+('DV010', N'Tráng thường', 'B&W', '120', 55000),
+('DV011', N'Tráng & Scan', 'B&W', '120', 95000),
+('DV012', N'Tráng thường', 'ECN-2', '35mm', 60000),
+('DV013', N'Tráng & Scan', 'ECN-2', '35mm', 90000),
+('DV014', N'Tráng & Scan', 'C-41', '110', 75000)
+
+-- 4. Dịch vụ cộng thêm
+insert DICH_VU_CONG_THEM values
+('DVCT01', N'Push 1 stop', 20000),
+('DVCT02', N'Push 2 stop', 30000),
+('DVCT03', N'Pull 1 stop', 20000),
+('DVCT04', N'Scan độ phân giải cao', 40000),
+('DVCT05', N'Xử lý khẩn (lấy trong 24h)', 50000),
+('DVCT06', N'Scan kèm viền film', 15000),
+('DVCT07', N'Xuất file TIFF chất lượng cao', 25000),
+('DVCT08', N'Chỉnh màu theo yêu cầu', 30000)
+
+-- 5. Voucher
+insert VOUCHER values
+('VC001', N'Chào mừng khách hàng mới', N'Phần trăm', 10, '2026-01-01', '2026-12-31', 49, 100),
+('VC002', N'Giảm giá mùa hè', N'Số tiền', 30000, '2026-06-01', '2026-08-31', 21, 50),
+('VC003', N'Ưu đãi khách hàng thân thiết', N'Phần trăm', 15, '2026-03-01', '2026-09-30', 30, 80),
+('VC004', N'Flash sale cuối tuần', N'Số tiền', 50000, '2026-07-01', '2026-07-07', 10, 30),
+('VC005', N'Tri ân 411+ Lab', N'Phần trăm', 20, '2025-11-01', '2025-12-31', 100, 100),
+('VC006', N'Ưu đãi lễ Quốc khánh 2/9', N'Số tiền', 25000, '2026-09-01', '2026-09-05', 0, 40),
+('VC007', N'Giảm giá đơn tráng B&W', N'Phần trăm', 12, '2026-05-15', '2026-10-15', 8, 25),
+('VC008', N'Giảm giá sinh viên UEL', N'Phần trăm', 8, '2026-02-01', '2026-11-30', 62, 150)
+
+-- 6. Đơn hàng
+insert DON_HANG values
+('DH001', 'KH004', 'NV001', N'Gửi qua ship', '2026-06-17 00:00:00', '2026-06-18 00:00:00', '2026-07-08 22:13:29', null, 280000, 0, 280000, N'Đã thanh toán', N'Tiền mặt', 'https://drive.google.com/drive/folders/mock_DH001', N'Đã lưu kho'),
+('DH002', 'KH015', 'NV010', N'Gửi qua ship', '2026-07-23 00:00:00', '2026-07-24 00:00:00', null, 'VC003', 365000, 54750, 310250, N'Đã thanh toán', N'Chuyển khoản', 'https://drive.google.com/drive/folders/mock_DH002', N'Đã hoàn thành'),
+('DH003', 'KH015', 'NV009', N'Gửi tại lab', '2026-07-31 00:00:00', null, null, 'VC001', 250000, 25000, 225000, N'Chưa thanh toán', null, null, N'Đang xử lý'),
+('DH004', 'KH004', 'NV007', N'Gửi qua ship', '2026-07-01 00:00:00', null, null, null, 285000, 0, 285000, N'Chưa thanh toán', null, null, N'Đã hủy'),
+('DH005', 'KH009', 'NV009', N'Gửi tại lab', '2026-07-15 00:00:00', null, null, null, 275000, 0, 275000, N'Chưa thanh toán', null, null, N'Đang xử lý'),
+('DH006', 'KH008', 'NV009', N'Gửi qua ship', '2026-07-19 00:00:00', '2026-07-21 00:00:00', null, 'VC003', 275000, 41250, 233750, N'Đã thanh toán', N'Chuyển khoản', 'https://drive.google.com/drive/folders/mock_DH006', N'Đã lưu kho'),
+('DH007', 'KH013', 'NV010', N'Gửi qua ship', '2026-07-05 00:00:00', null, null, null, 215000, 0, 215000, N'Chưa thanh toán', null, null, N'Đang xử lý'),
+('DH008', 'KH017', 'NV010', N'Gửi tại lab', '2026-06-11 00:00:00', null, null, 'VC008', 250000, 20000, 230000, N'Chưa thanh toán', null, null, N'Đang xử lý'),
+('DH009', 'KH003', 'NV009', N'Gửi tại lab', '2026-06-10 00:00:00', null, null, 'VC007', 340000, 340000, 0, N'Chưa thanh toán', null, null, N'Đã hủy'),
+('DH010', 'KH003', 'NV006', N'Gửi tại lab', '2026-07-09 00:00:00', '2026-07-10 00:00:00', null, 'VC001', 350000, 35000, 315000, N'Đã thanh toán', N'Tiền mặt', 'https://drive.google.com/drive/folders/mock_DH010', N'Đã lưu kho'),
+('DH011', 'KH019', 'NV010', N'Gửi qua ship', '2026-06-17 00:00:00', null, null, null, 320000, 0, 320000, N'Chưa thanh toán', null, null, N'Đang xử lý'),
+('DH012', 'KH004', 'NV004', N'Gửi tại lab', '2026-06-14 00:00:00', '2026-06-16 00:00:00', null, 'VC007', 315000, 37800, 277200, N'Đã thanh toán', N'Tiền mặt', 'https://drive.google.com/drive/folders/mock_DH012', N'Đã lưu kho'),
+('DH013', 'KH016', 'NV004', N'Gửi qua ship', '2026-07-29 00:00:00', '2026-07-30 00:00:00', null, 'VC001', 240000, 24000, 216000, N'Đã thanh toán', N'Chuyển khoản', 'https://drive.google.com/drive/folders/mock_DH013', N'Đã hoàn thành'),
+('DH014', 'KH011', 'NV001', N'Gửi tại lab', '2026-07-09 00:00:00', null, null, 'VC008', 260000, 20800, 239200, N'Chưa thanh toán', null, null, N'Đang xử lý'),
+('DH015', 'KH019', 'NV010', N'Gửi tại lab', '2026-07-11 00:00:00', '2026-07-13 00:00:00', null, 'VC003', 385000, 57750, 327250, N'Đã thanh toán', N'Chuyển khoản', 'https://drive.google.com/drive/folders/mock_DH015', N'Đã hoàn thành'),
+('DH016', 'KH003', 'NV009', N'Gửi tại lab', '2026-07-04 00:00:00', null, null, 'VC001', 395000, 39500, 355500, N'Chưa thanh toán', null, null, N'Đang xử lý'),
+('DH017', 'KH004', 'NV002', N'Gửi tại lab', '2026-06-19 00:00:00', null, null, 'VC002', 315000, 30000, 285000, N'Chưa thanh toán', null, null, N'Đang xử lý'),
+('DH018', 'KH005', 'NV005', N'Gửi tại lab', '2026-07-19 00:00:00', null, null, 'VC008', 245000, 19600, 225400, N'Chưa thanh toán', null, null, N'Đang xử lý'),
+('DH019', 'KH010', 'NV006', N'Gửi tại lab', '2026-07-29 00:00:00', null, null, null, 310000, 0, 310000, N'Chưa thanh toán', null, null, N'Đang xử lý'),
+('DH020', 'KH009', 'NV003', N'Gửi tại lab', '2026-06-26 00:00:00', '2026-06-28 00:00:00', null, 'VC002', 285000, 30000, 255000, N'Đã thanh toán', N'Tiền mặt', 'https://drive.google.com/drive/folders/mock_DH020', N'Đã hoàn thành'),
+('DH021', 'KH018', 'NV006', N'Gửi tại lab', '2026-06-09 00:00:00', null, null, 'VC001', 360000, 36000, 324000, N'Chưa thanh toán', null, null, N'Đang xử lý'),
+('DH023', 'KH013', 'NV009', N'Gửi tại lab', '2026-06-21 00:00:00', null, null, null, 260000, 0, 260000, N'Chưa thanh toán', null, null, N'Đang xử lý'),
+('DH024', 'KH003', 'NV004', N'Gửi qua ship', '2026-06-16 00:00:00', '2026-06-17 00:00:00', null, 'VC001', 350000, 35000, 315000, N'Đã thanh toán', N'Tiền mặt', 'https://drive.google.com/drive/folders/mock_DH024', N'Đã hoàn thành'),
+('DH025', 'KH004', 'NV007', N'Gửi tại lab', '2026-06-13 00:00:00', null, null, 'VC008', 390000, 390000, 0, N'Chưa thanh toán', null, null, N'Đã hủy'),
+('DH026', 'KH018', 'NV008', N'Gửi tại lab', '2026-07-19 00:00:00', null, null, 'VC007', 405000, 48600, 356400, N'Chưa thanh toán', null, null, N'Đang xử lý'),
+('DH027', 'KH011', 'NV009', N'Gửi tại lab', '2026-06-10 00:00:00', '2026-06-11 00:00:00', null, null, 235000, 0, 235000, N'Đã thanh toán', N'Chuyển khoản', 'https://drive.google.com/drive/folders/mock_DH027', N'Đã hoàn thành'),
+('DH028', 'KH019', 'NV007', N'Gửi qua ship', '2026-06-02 00:00:00', null, null, 'VC008', 350000, 28000, 322000, N'Đã thanh toán', N'Chuyển khoản', null, N'Đang xử lý'),
+('DH029', 'KH005', 'NV010', N'Gửi tại lab', '2026-07-30 00:00:00', null, null, 'VC008', 340000, 27200, 312800, N'Chưa thanh toán', null, null, N'Đang xử lý'),
+('DH030', 'KH011', 'NV007', N'Gửi qua ship', '2026-07-20 00:00:00', null, null, 'VC003', 320000, 48000, 272000, N'Chưa thanh toán', null, null, N'Đang xử lý'),
+('DH037', 'KH023', 'NV001', N'Gửi tại lab', '2026-07-09 00:38:54', '2026-07-09 00:40:30', '2026-07-09 00:40:59', null, 40000, 0, 40000, N'Đã thanh toán', N'Chuyển khoản', 'https://drive.google.com/drive/folders/1V7A6uQfFfDWNJeo-qcuY-NvFSLWeGnk-?usp=drive_link', N'Đã lưu kho'),
+('DH038', 'KH024', 'NV002', N'Gửi tại lab', '2026-07-09 09:12:32', '2026-07-09 09:16:28', '2026-07-09 09:16:49', 'VC008', 175000, 14000, 161000, N'Đã thanh toán', N'Chuyển khoản', 'https://drive.google.com/drive/folders/1023dSmEK3ot_wMUHMqBtM4MRfoHVQO7Y?usp=drive_link', N'Đã lưu kho'),
+('DH039', 'KH024', 'NV003', N'Gửi tại lab', '2026-07-09 09:23:25', '2026-07-09 09:24:10', '2026-07-09 09:24:24', 'VC001', 95000, 9500, 85500, N'Đã thanh toán', N'Tiền mặt', 'https://drive.google.com/drive/folders/1YtzfmocsdPn2llDT0W33qgvu4WzRVSCY?usp=drive_link', N'Đã lưu kho'),
+('DH040', 'KH025', null, N'Gửi tại lab', '2026-07-09 10:05:04', null, null, 'VC002', 265000, 30000, 235000, N'Chưa thanh toán', null, null, N'Chờ tiếp nhận')
+
+-- 7. Chi tiết film
+insert CHI_TIET_FILM values
+('CTF001', 'DH001', 'DV012', N'Kodak Vision3 250D', '35mm', 'ROLL542417', 0, 110000, N'Hoàn thành', 'https://images.411lab.vn/scans/DH001_CTF001.jpg', 0),
+('CTF002', 'DH001', 'DV001', N'Fujicolor C200', '35mm', 'ROLL343962', 0, 120000, N'Hoàn thành', 'https://images.411lab.vn/scans/DH001_CTF002.jpg', 0),
+('CTF003', 'DH001', 'DV009', N'Kodak Vision3 250D', '35mm', 'ROLL539898', 0, 50000, N'Hoàn thành', 'https://images.411lab.vn/scans/DH001_CTF003.jpg', 0),
+('CTF004', 'DH002', 'DV005', N'Fujicolor C200', '120', 'ROLL900581', 0, 80000, N'Hoàn thành', 'https://images.411lab.vn/scans/DH002_CTF004.jpg', 1),
+('CTF005', 'DH002', 'DV002', N'Ilford HP5 Plus', '35mm', 'ROLL201414', 0, 115000, N'Hoàn thành', 'https://images.411lab.vn/scans/DH002_CTF005.jpg', 1),
+('CTF006', 'DH002', 'DV014', N'Kodak Vision3 250D', '110', 'ROLL377370', 15000, 90000, N'Hoàn thành', 'https://images.411lab.vn/scans/DH002_CTF006.jpg', 0),
+('CTF007', 'DH003', 'DV009', N'Kodak Vision3 250D', '35mm', 'ROLL479201', 15000, 85000, N'Chờ tráng', null, 0),
+('CTF008', 'DH003', 'DV012', N'Kodak Gold 200', '35mm', 'ROLL793384', 0, 60000, N'Chờ tráng', null, 0),
+('CTF009', 'DH003', 'DV013', N'Kodak Gold 200', '35mm', 'ROLL996865', 15000, 105000, N'Chờ tráng', null, 0),
+('CTF010', 'DH004', 'DV006', N'Ultramax 400', '120', 'ROLL472528', 0, 55000, N'Chờ tráng', null, 0),
+('CTF011', 'DH004', 'DV011', N'Kodak Gold 200', '120', 'ROLL738720', 15000, 110000, N'Chờ tráng', null, 0),
+('CTF012', 'DH004', 'DV009', N'Fujicolor C200', '35mm', 'ROLL584714', 0, 120000, N'Chờ tráng', null, 1),
+('CTF013', 'DH005', 'DV001', N'Ilford HP5 Plus', '35mm', 'ROLL380746', 15000, 55000, N'Đang tráng', null, 0),
+('CTF014', 'DH005', 'DV004', N'Fujicolor C200', '120', 'ROLL787277', 15000, 115000, N'Đang tráng', null, 1),
+('CTF015', 'DH005', 'DV007', N'Fujicolor C200', '35mm', 'ROLL377746', 5000, 105000, N'Đang tráng', null, 0),
+('CTF016', 'DH006', 'DV004', N'Kodak Vision3 250D', '120', 'ROLL617488', 0, 45000, N'Hoàn thành', 'https://images.411lab.vn/scans/DH006_CTF016.jpg', 0),
+('CTF017', 'DH006', 'DV013', N'Kodak Gold 200', '35mm', 'ROLL260265', 0, 90000, N'Hoàn thành', 'https://images.411lab.vn/scans/DH006_CTF017.jpg', 0),
+('CTF018', 'DH006', 'DV013', N'Kodak Vision3 250D', '35mm', 'ROLL166613', 5000, 140000, N'Hoàn thành', 'https://images.411lab.vn/scans/DH006_CTF018.jpg', 1),
+('CTF019', 'DH007', 'DV009', N'Ultramax 400', '35mm', 'ROLL216970', 15000, 85000, N'Đang tráng', null, 1),
+('CTF020', 'DH007', 'DV007', N'Ilford HP5 Plus', '35mm', 'ROLL103402', 0, 50000, N'Đang tráng', null, 1),
+('CTF021', 'DH007', 'DV009', N'Kodak Vision3 250D', '35mm', 'ROLL211579', 0, 80000, N'Đang tráng', null, 1),
+('CTF022', 'DH008', 'DV006', N'Kodak Gold 200', '120', 'ROLL217301', 5000, 60000, N'Đang tráng', null, 1),
+('CTF023', 'DH008', 'DV014', N'Fujicolor C200', '110', 'ROLL160738', 15000, 90000, N'Đang tráng', null, 0),
+('CTF024', 'DH008', 'DV010', N'Kodak Gold 200', '120', 'ROLL867460', 0, 70000, N'Đang tráng', null, 1),
+('CTF025', 'DH009', 'DV009', N'Ultramax 400', '35mm', 'ROLL653306', 0, 125000, N'Chờ tráng', null, 1),
+('CTF026', 'DH009', 'DV004', N'Ultramax 400', '120', 'ROLL518373', 0, 45000, N'Chờ tráng', null, 1),
+('CTF027', 'DH009', 'DV008', N'Kodak Gold 200', '35mm', 'ROLL359947', 5000, 170000, N'Chờ tráng', null, 0),
+('CTF028', 'DH010', 'DV002', N'Fujicolor C200', '35mm', 'ROLL170674', 0, 70000, N'Hoàn thành', 'https://images.411lab.vn/scans/DH010_CTF028.jpg', 0),
+('CTF029', 'DH010', 'DV014', N'Kodak Gold 200', '110', 'ROLL639131', 15000, 90000, N'Hoàn thành', 'https://images.411lab.vn/scans/DH010_CTF029.jpg', 0),
+('CTF030', 'DH010', 'DV005', N'Fujicolor C200', '120', 'ROLL665427', 5000, 160000, N'Hoàn thành', 'https://images.411lab.vn/scans/DH010_CTF030.jpg', 0),
+('CTF031', 'DH011', 'DV007', N'Kodak Gold 200', '35mm', 'ROLL201639', 0, 115000, N'Chờ tráng', null, 1),
+('CTF032', 'DH011', 'DV006', N'Ilford HP5 Plus', '120', 'ROLL589710', 5000, 60000, N'Chờ tráng', null, 0),
+('CTF033', 'DH011', 'DV011', N'Kodak Gold 200', '120', 'ROLL522179', 0, 145000, N'Chờ tráng', null, 1),
+('CTF034', 'DH012', 'DV003', N'Ilford HP5 Plus', '35mm', 'ROLL361941', 15000, 130000, N'Hoàn thành', 'https://images.411lab.vn/scans/DH012_CTF034.jpg', 0),
+('CTF035', 'DH012', 'DV008', N'Kodak Gold 200', '35mm', 'ROLL783823', 0, 115000, N'Hoàn thành', 'https://images.411lab.vn/scans/DH012_CTF035.jpg', 0),
+('CTF036', 'DH012', 'DV002', N'Fujicolor C200', '35mm', 'ROLL526156', 0, 70000, N'Hoàn thành', 'https://images.411lab.vn/scans/DH012_CTF036.jpg', 1),
+('CTF037', 'DH013', 'DV007', N'Ilford HP5 Plus', '35mm', 'ROLL399105', 15000, 65000, N'Hoàn thành', 'https://images.411lab.vn/scans/DH013_CTF037.jpg', 1),
+('CTF038', 'DH013', 'DV012', N'Fujicolor C200', '35mm', 'ROLL299122', 5000, 115000, N'Hoàn thành', 'https://images.411lab.vn/scans/DH013_CTF038.jpg', 1),
+('CTF039', 'DH013', 'DV004', N'Kodak Vision3 250D', '120', 'ROLL871476', 0, 60000, N'Hoàn thành', 'https://images.411lab.vn/scans/DH013_CTF039.jpg', 0),
+('CTF040', 'DH014', 'DV014', N'Kodak Gold 200', '110', 'ROLL632496', 0, 75000, N'Chờ tráng', null, 0),
+('CTF041', 'DH014', 'DV014', N'Kodak Gold 200', '110', 'ROLL723939', 0, 75000, N'Chờ tráng', null, 0),
+('CTF042', 'DH014', 'DV011', N'Ilford HP5 Plus', '120', 'ROLL225710', 0, 95000, N'Chờ tráng', null, 0),
+('CTF043', 'DH015', 'DV004', N'Fujicolor C200', '120', 'ROLL378517', 15000, 125000, N'Hoàn thành', 'https://images.411lab.vn/scans/DH015_CTF043.jpg', 1),
+('CTF044', 'DH015', 'DV003', N'Ilford HP5 Plus', '35mm', 'ROLL431535', 15000, 145000, N'Hoàn thành', 'https://images.411lab.vn/scans/DH015_CTF044.jpg', 0),
+('CTF045', 'DH015', 'DV001', N'Kodak Vision3 250D', '35mm', 'ROLL690341', 5000, 115000, N'Hoàn thành', 'https://images.411lab.vn/scans/DH015_CTF045.jpg', 0),
+('CTF046', 'DH016', 'DV004', N'Ultramax 400', '120', 'ROLL265409', 15000, 130000, N'Đang scan', null, 1),
+('CTF047', 'DH016', 'DV014', N'Kodak Vision3 250D', '110', 'ROLL946305', 15000, 90000, N'Đang scan', null, 0),
+('CTF048', 'DH016', 'DV011', N'Kodak Gold 200', '120', 'ROLL240814', 15000, 150000, N'Đang scan', null, 1),
+('CTF049', 'DH017', 'DV011', N'Kodak Vision3 250D', '120', 'ROLL612262', 15000, 150000, N'Đang scan', null, 1),
+('CTF050', 'DH017', 'DV014', N'Kodak Gold 200', '110', 'ROLL765095', 0, 75000, N'Đang scan', null, 1),
+('CTF051', 'DH017', 'DV014', N'Kodak Gold 200', '110', 'ROLL103717', 15000, 90000, N'Đang scan', null, 1),
+('CTF052', 'DH018', 'DV012', N'Kodak Vision3 250D', '35mm', 'ROLL110139', 5000, 65000, N'Chờ tráng', null, 0),
+('CTF053', 'DH018', 'DV002', N'Kodak Vision3 250D', '35mm', 'ROLL137778', 0, 95000, N'Chờ tráng', null, 1),
+('CTF054', 'DH018', 'DV010', N'Ilford HP5 Plus', '120', 'ROLL233636', 0, 85000, N'Chờ tráng', null, 0),
+('CTF055', 'DH019', 'DV002', N'Kodak Vision3 250D', '35mm', 'ROLL526117', 15000, 85000, N'Đang tráng', null, 0),
+('CTF056', 'DH019', 'DV004', N'Fujicolor C200', '120', 'ROLL532322', 0, 90000, N'Đang tráng', null, 0),
+('CTF057', 'DH019', 'DV003', N'Ilford HP5 Plus', '35mm', 'ROLL941204', 15000, 135000, N'Đang tráng', null, 0),
+('CTF058', 'DH020', 'DV014', N'Ultramax 400', '110', 'ROLL420015', 5000, 80000, N'Hoàn thành', 'https://images.411lab.vn/scans/DH020_CTF058.jpg', 0),
+('CTF059', 'DH020', 'DV004', N'Fujicolor C200', '120', 'ROLL517821', 0, 65000, N'Hoàn thành', 'https://images.411lab.vn/scans/DH020_CTF059.jpg', 1),
+('CTF060', 'DH020', 'DV005', N'Ultramax 400', '120', 'ROLL468203', 0, 80000, N'Hoàn thành', 'https://images.411lab.vn/scans/DH020_CTF060.jpg', 1),
+('CTF061', 'DH021', 'DV002', N'Ultramax 400', '35mm', 'ROLL863934', 5000, 140000, N'Đang scan', null, 1),
+('CTF062', 'DH021', 'DV007', N'Ilford HP5 Plus', '35mm', 'ROLL704596', 0, 125000, N'Đang scan', null, 0),
+('CTF063', 'DH021', 'DV005', N'Ilford HP5 Plus', '120', 'ROLL101773', 0, 95000, N'Đang scan', null, 0),
+('CTF067', 'DH023', 'DV010', N'Ilford HP5 Plus', '120', 'ROLL563246', 15000, 70000, N'Đang scan', null, 1),
+('CTF068', 'DH023', 'DV011', N'Kodak Vision3 250D', '120', 'ROLL596171', 0, 95000, N'Đang scan', null, 0),
+('CTF069', 'DH023', 'DV011', N'Ultramax 400', '120', 'ROLL640490', 0, 95000, N'Đang scan', null, 1),
+('CTF070', 'DH024', 'DV004', N'Kodak Vision3 250D', '120', 'ROLL991014', 5000, 95000, N'Hoàn thành', 'https://images.411lab.vn/scans/DH024_CTF070.jpg', 0),
+('CTF071', 'DH024', 'DV008', N'Kodak Vision3 250D', '35mm', 'ROLL303880', 5000, 165000, N'Hoàn thành', 'https://images.411lab.vn/scans/DH024_CTF071.jpg', 1),
+('CTF072', 'DH024', 'DV008', N'Fujicolor C200', '35mm', 'ROLL254739', 5000, 90000, N'Hoàn thành', 'https://images.411lab.vn/scans/DH024_CTF072.jpg', 0),
+('CTF073', 'DH025', 'DV008', N'Kodak Vision3 250D', '35mm', 'ROLL361303', 0, 110000, N'Chờ tráng', null, 0),
+('CTF074', 'DH025', 'DV008', N'Ilford HP5 Plus', '35mm', 'ROLL800005', 0, 165000, N'Chờ tráng', null, 1),
+('CTF075', 'DH025', 'DV013', N'Kodak Vision3 250D', '35mm', 'ROLL954596', 5000, 115000, N'Chờ tráng', null, 1),
+('CTF076', 'DH026', 'DV005', N'Ultramax 400', '120', 'ROLL903013', 0, 125000, N'Chờ tráng', null, 1),
+('CTF077', 'DH026', 'DV011', N'Ultramax 400', '120', 'ROLL561239', 0, 170000, N'Chờ tráng', null, 0),
+('CTF078', 'DH026', 'DV012', N'Fujicolor C200', '35mm', 'ROLL384913', 15000, 110000, N'Chờ tráng', null, 1),
+('CTF079', 'DH027', 'DV003', N'Kodak Gold 200', '35mm', 'ROLL535020', 0, 65000, N'Hoàn thành', 'https://images.411lab.vn/scans/DH027_CTF079.jpg', 0),
+('CTF080', 'DH027', 'DV003', N'Kodak Vision3 250D', '35mm', 'ROLL115021', 5000, 125000, N'Hoàn thành', 'https://images.411lab.vn/scans/DH027_CTF080.jpg', 1),
+('CTF081', 'DH027', 'DV008', N'Ilford HP5 Plus', '35mm', 'ROLL415022', 15000, 140000, N'Hoàn thành', 'https://images.411lab.vn/scans/DH027_CTF081.jpg', 0),
+('CTF082', 'DH028', 'DV001', N'Fujicolor C200', '35mm', 'ROLL712023', 0, 110000, N'Đang tráng', null, 0),
+('CTF083', 'DH028', 'DV004', N'Kodak Gold 200', '120', 'ROLL912024', 0, 85000, N'Đang tráng', null, 1),
+('CTF084', 'DH028', 'DV009', N'Ultramax 400', '35mm', 'ROLL212025', 15000, 135000, N'Đang tráng', null, 0),
+('CTF085', 'DH029', 'DV012', N'Kodak Vision3 250D', '35mm', 'ROLL315026', 5000, 95000, N'Đang scan', null, 1),
+('CTF086', 'DH029', 'DV014', N'Kodak Gold 200', '110', 'ROLL515027', 0, 75000, N'Đang scan', null, 0),
+('CTF087', 'DH029', 'DV011', N'Ilford HP5 Plus', '120', 'ROLL615028', 15000, 155000, N'Đang scan', null, 1),
+('CTF088', 'DH030', 'DV005', N'Fujicolor C200', '120', 'ROLL812029', 0, 90000, N'Chờ tráng', null, 0),
+('CTF089', 'DH030', 'DV002', N'Ultramax 400', '35mm', 'ROLL912030', 5000, 120000, N'Chờ tráng', null, 1),
+('CTF090', 'DH030', 'DV006', N'Kodak Vision3 250D', '120', 'ROLL112031', 15000, 160000, N'Chờ tráng', null, 0),
+('CTF099', 'DH037', 'DV001', N'Fomapan 100', '35mm', 'ROLL996874', 0, 40000, N'Hoàn thành', 'https://drive.google.com/drive/folders/1V7A6uQfFfDWNJeo-qcuY-NvFSLWeGnk-?usp=drive_link', 0),
+('CTF100', 'DH038', 'DV002', N'Kodak Gold 200', '35mm', 'ROLL996875', 0, 115000, N'Hoàn thành', 'https://drive.google.com/drive/folders/1o9Mupztj8iPYfirsCQb72tFKAAkdDvBX?usp=drive_link', 0),
+('CTF101', 'DH038', 'DV003', N'Fuji C200', '35mm', 'ROLL996876', 0, 46000, N'Hoàn thành', 'https://drive.google.com/drive/folders/1YtzfmocsdPn2llDT0W33qgvu4WzRVSCY?usp=drive_link', 0),
+('CTF102', 'DH039', 'DV001', N'Kodak Gold 200', '35mm', 'ROLL996877', 0, 85500, N'Hoàn thành', 'https://drive.google.com/drive/folders/1YtzfmocsdPn2llDT0W33qgvu4WzRVSCY?usp=drive_link', 1),
+('CTF103', 'DH040', 'DV002', N'Kodak Gold 200', '35mm', 'ROLL996878', 0, 97547, N'Chờ tráng', null, 1),
+('CTF104', 'DH040', 'DV005', N'Fomapan 100', '120', 'ROLL996879', 0, 137453, N'Chờ tráng', null, 1)
+
+-- 8. Chi tiết dịch vụ cộng thêm
+insert CHI_TIET_DV_CONG_THEM values
+('CTF001', 'DVCT04'),
+('CTF001', 'DVCT06'),
+('CTF002', 'DVCT05'),
+('CTF005', 'DVCT01'),
+('CTF009', 'DVCT06'),
+('CTF011', 'DVCT02'),
+('CTF014', 'DVCT07'),
+('CTF018', 'DVCT04'),
+('CTF018', 'DVCT06'),
+('CTF027', 'DVCT04'),
+('CTF030', 'DVCT01'),
+('CTF034', 'DVCT07'),
+('CTF043', 'DVCT03'),
+('CTF045', 'DVCT06'),
+('CTF046', 'DVCT04'),
+('CTF048', 'DVCT02'),
+('CTF100', 'DVCT04'),
+('CTF100', 'DVCT06'),
+('CTF102', 'DVCT04'),
+('CTF102', 'DVCT06'),
+('CTF103', 'DVCT04'),
+('CTF104', 'DVCT05'),
+('CTF104', 'DVCT07')
+
+-- kiểm tra bảng đã tạo
+select*from DON_HANG
+select*from CHI_TIET_DV_CONG_THEM
+select*from CHI_TIET_FILM
+
+select*from DICH_VU
+select*from DICH_VU_CONG_THEM
+select*from KHACH_HANG
+select*from NHAN_VIEN
+select*from voucher
 
 6. CHẠY HỆ THỐNG
 ================================================================================
@@ -182,41 +555,12 @@ Kiểm tra:
 - Firewall có chặn port 1433 không?
 - Đã cài ODBC Driver 17 chưa?
 
-Lỗi 4: The INSERT statement conflicted with the FOREIGN KEY constraint
-Cách fix: Dữ liệu import không đồng bộ. Chạy lại data_import.py
-
 Lỗi 5: HY010 ... function sequence error
 Cách fix: Lỗi cursor trong pyodbc. Đóng và mở lại ứng dụng.
 
-
 10. KIỂM TRA KẾT NỐI
 ================================================================================
-Tạo file test_db.py trong thư mục dự án với nội dung:
-
-import data_store
-
-def test():
-    try:
-        customers = data_store.load_customers()
-        print(f"✅ Kết nối thành công! Có {len(customers)} khách hàng")
-
-        services = data_store.load_services()
-        print(f"✅ Có {len(services.get('services', []))} dịch vụ")
-
-        orders = data_store.load_orders()
-        print(f"✅ Có {len(orders.get('orders', []))} đơn hàng")
-
-        print("\n🎉 Hệ thống đã sẵn sàng!")
-    except Exception as e:
-        print(f"❌ Lỗi: {e}")
-        import traceback
-        traceback.print_exc()
-
-if __name__ == "__main__":
-    test()
-
-Chạy test: python test_db.py
-
+Chạy test: python testConnection.py
 
 11. HƯỚNG DẪN SỬ DỤNG NHANH
 ================================================================================

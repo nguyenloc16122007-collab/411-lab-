@@ -32,7 +32,6 @@ from PyQt6.QtWidgets import (
 import data_store
 from ui_utils import apply_main_window_size, open_window_with_geometry
 
-
 BASE_DIR = Path(__file__).resolve().parent
 UI_DIR = BASE_DIR / "ui"
 
@@ -745,7 +744,8 @@ class AdminWindow(QMainWindow):
         self.fix_sidebar_background()
 
     def polish_sidebar_buttons(self):
-        nav_buttons = ["pushButtonOverview", "pushButtonHR", "pushButtonService", "btnSubService", "btnVoucher", "btnCustomer"]
+        nav_buttons = ["pushButtonOverview", "pushButtonHR", "pushButtonService", "btnSubService", "btnVoucher",
+                       "btnCustomer"]
         normal_style = """
             QPushButton {
                 background-color: transparent;
@@ -956,10 +956,10 @@ class AdminWindow(QMainWindow):
         self.customer_refresh_btn.setObjectName("customer_refresh_btn")
 
         for button in (
-            self.customer_add_btn,
-            self.customer_edit_btn,
-            self.customer_delete_btn,
-            self.customer_refresh_btn,
+                self.customer_add_btn,
+                self.customer_edit_btn,
+                self.customer_delete_btn,
+                self.customer_refresh_btn,
         ):
             button.setMinimumHeight(36)
             action_layout.addWidget(button)
@@ -1022,7 +1022,8 @@ class AdminWindow(QMainWindow):
         self.customers_raw = data_store.load_customers()
 
     def setup_tables(self):
-        for table_name in ("table_recent_orders", "hr_table", "service_table", "tableSubServices", "tableVouchers", "customer_table"):
+        for table_name in ("table_recent_orders", "hr_table", "service_table", "tableSubServices", "tableVouchers",
+                           "customer_table"):
             table = getattr(self, table_name, None)
             if table is None:
                 continue
@@ -1282,7 +1283,8 @@ class AdminWindow(QMainWindow):
         return raw
 
     def next_customer_id(self):
-        return data_store.next_id("KH", [customer.get("MaKH") for customer in self.customers_raw if isinstance(customer, dict)])
+        return data_store.next_id("KH", [customer.get("MaKH") for customer in self.customers_raw if
+                                         isinstance(customer, dict)])
 
     def customer_order_counts(self):
         counts = {}
@@ -1479,38 +1481,24 @@ class AdminWindow(QMainWindow):
         has_orders, order_list = self.check_customer_has_orders(customer_id)
 
         if has_orders:
-            orders_str = ", ".join(order_list[:5])
-            if len(order_list) > 5:
-                orders_str += f", ... và {len(order_list) - 5} đơn khác"
+            orders_str = ", ".join(order_list[:3])
+            if len(order_list) > 3:
+                orders_str += f", ... và {len(order_list) - 3} đơn khác"
 
-            reply = QMessageBox.question(
+            QMessageBox.warning(
                 self,
-                "Xóa khách hàng và tất cả dữ liệu",
-                f"Khách hàng {customer_name} có {len(order_list)} đơn hàng.\n"
+                "Không thể xóa khách hàng",
+                f"Khách hàng '{customer_name}' đang có {len(order_list)} đơn hàng.\n"
                 f"Đơn hàng: {orders_str}\n\n"
-                "Hành động này sẽ xóa TẤT CẢ:\n"
-                "✅ Đơn hàng của khách hàng\n"
-                "✅ Film trong đơn hàng\n"
-                "✅ Dịch vụ cộng thêm của film\n\n"
-                "Bạn có chắc chắn muốn tiếp tục?",
-                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
+                "Vui lòng xóa tất cả đơn hàng của khách hàng này trước khi xóa."
             )
+            return
 
-            if reply == QMessageBox.StandardButton.No:
-                return
-
-            # XÓA TẤT CẢ ĐƠN HÀNG VÀ DỮ LIỆU LIÊN QUAN
-            try:
-                self.delete_customer_orders(customer_id)
-            except Exception as e:
-                QMessageBox.critical(self, "Lỗi xóa dữ liệu", str(e))
-                return
-
-        # XÁC NHẬN XÓA KHÁCH HÀNG LẦN CUỐI
+        # XÁC NHẬN XÓA KHÁCH HÀNG
         reply = QMessageBox.question(
             self,
             "Xóa khách hàng",
-            f"Bạn có chắc chắn muốn xóa khách hàng {customer_name}?\n"
+            f"Bạn có chắc chắn muốn xóa khách hàng '{customer_name}'?\n"
             "Hành động này KHÔNG THỂ HOÀN TÁC!",
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
         )
@@ -1530,7 +1518,7 @@ class AdminWindow(QMainWindow):
             QMessageBox.information(
                 self,
                 "Xóa thành công",
-                f"Đã xóa khách hàng {customer_name} và tất cả dữ liệu liên quan."
+                f"Đã xóa khách hàng '{customer_name}'."
             )
 
         except Exception as e:
@@ -1539,61 +1527,11 @@ class AdminWindow(QMainWindow):
                 QMessageBox.warning(
                     self,
                     "Không thể xóa khách hàng",
-                    f"Khách hàng {customer_name} vẫn còn dữ liệu liên quan.\n"
-                    "Vui lòng thử lại."
+                    f"Khách hàng '{customer_name}' vẫn còn dữ liệu liên quan.\n"
+                    "Vui lòng xóa tất cả dữ liệu liên quan trước khi xóa."
                 )
             else:
                 QMessageBox.critical(self, "Lỗi xóa khách hàng", error_msg)
-
-    def delete_customer_orders(self, customer_id):
-        """Xóa tất cả đơn hàng và dữ liệu liên quan của khách hàng"""
-
-        # 1. LẤY DANH SÁCH MÃ ĐƠN CỦA KHÁCH HÀNG
-        orders_data = data_store.load_orders()
-        orders = orders_data.get("orders", [])
-
-        order_ids = []
-        for order in orders:
-            if isinstance(order, dict) and order.get("MaKH") == customer_id:
-                order_ids.append(order.get("MaDH"))
-
-        if not order_ids:
-            return
-
-        print(f"Bắt đầu xóa {len(order_ids)} đơn hàng của khách hàng {customer_id}")
-
-        # 2. LẤY DANH SÁCH MÃ CHI TIẾT FILM
-        film_ids = []
-        all_films = data_store.load_films()
-        for film in all_films:
-            if isinstance(film, dict) and film.get("MaDH") in order_ids:
-                film_ids.append(film.get("MaChiTietFilm"))
-
-        print(f"Tìm thấy {len(film_ids)} film cần xóa")
-
-        # 3. XÓA CHI_TIET_DV_CONG_THEM (DVCT của Film) - THỨ TỰ 1
-        if film_ids:
-            deleted_count = 0
-            for film_id in film_ids:
-                query = "DELETE FROM CHI_TIET_DV_CONG_THEM WHERE MaChiTietFilm = ?"
-                data_store.execute_query(query, (film_id,))
-                deleted_count += 1
-            print(f"Đã xóa {deleted_count} DVCT")
-
-        # 4. XÓA CHI_TIET_FILM (Film) - THỨ TỰ 2
-        all_films = [f for f in all_films if f.get("MaDH") not in order_ids]
-        data_store.save_films(all_films)
-        print(f"Đã xóa {len(film_ids)} film")
-
-        # 5. XÓA DON_HANG (Đơn hàng) - THỨ TỰ 3
-        orders = [o for o in orders if o.get("MaKH") != customer_id]
-        orders_data["orders"] = orders
-        data_store.save_orders(orders_data)
-        print(f"Đã xóa {len(order_ids)} đơn hàng")
-
-        self.orders_data = orders_data
-
-        print(f"✅ Đã xóa thành công tất cả dữ liệu của khách hàng {customer_id}")
 
     def edit_selected_service(self):
         if not self.selected_service_id:
@@ -1685,7 +1623,7 @@ class AdminWindow(QMainWindow):
         customer_address_map = {c.get("MaKH"): c.get("DiaChi", "") for c in customers if isinstance(c, dict)}
 
         customer_id = order.get("MaKH")
-        lines =  [
+        lines = [
             f"Mã đơn: {as_text(order.get('MaDH'))}",
             f"Khách hàng: {customer_name_map.get(customer_id, 'Không rõ')}",
             f"SĐT: {customer_phone_map.get(customer_id, 'Không rõ')}",
@@ -1731,7 +1669,8 @@ class AdminWindow(QMainWindow):
         return "\n".join(lines)
 
     def order_image_reference(self, order: dict) -> str:
-        for key in ("drive_link", "LinkThuMucHinhAnh", "link_thu_muc_hinh_anh", "image_folder_link", "folder_link", "link_anh"):
+        for key in ("drive_link", "LinkThuMucHinhAnh", "link_thu_muc_hinh_anh", "image_folder_link", "folder_link",
+                    "link_anh"):
             value = as_text(order.get(key)).strip()
             if value:
                 return value
@@ -1820,7 +1759,7 @@ class AdminWindow(QMainWindow):
             self.selected_staff_id = ""
             self.update_hr_action_buttons()
             return
-        staff=self.hr_rows[row]
+        staff = self.hr_rows[row]
         self.selected_staff_id = as_text(staff.get("MaNV"))
         self.update_hr_action_buttons()
 
@@ -2413,7 +2352,8 @@ class AdminWindow(QMainWindow):
         self.selected_voucher_code = as_text(voucher.get("MaVoucher"))
         self.set_label_text("lblVoucherIDValue", as_text(voucher.get("MaVoucher")))
         self.set_label_text("lblVoucherNameValue", as_text(voucher.get("TenVoucher")))
-        self.set_label_text("lblVoucherValueInput", f"{voucher.get('GiaTriGiam', '')} - {voucher.get('LoaiGiamGia', '')}")
+        self.set_label_text("lblVoucherValueInput",
+                            f"{voucher.get('GiaTriGiam', '')} - {voucher.get('LoaiGiamGia', '')}")
         self.set_text_edit("txtVoucherDescription", self.voucher_description(voucher))
         self.set_date_edit("dateEditStartDate", as_text(voucher.get("NgayBatDau")))
         self.set_date_edit("dateEditEndDate", as_text(voucher.get("NgayKetThuc")))
@@ -2906,17 +2846,14 @@ class AdminWindow(QMainWindow):
             if isinstance(film, dict) and film.get("MaDH") == order_id:
                 film_ids.append(film.get("MaChiTietFilm"))
 
-        # 2. XÓA CHI_TIET_DV_CONG_THEM
         if film_ids:
             for film_id in film_ids:
                 query = "DELETE FROM CHI_TIET_DV_CONG_THEM WHERE MaChiTietFilm = ?"
                 data_store.execute_query(query, (film_id,))
 
-        # 3. XÓA CHI_TIET_FILM
         all_films = [f for f in all_films if f.get("MaDH") != order_id]
         data_store.save_films(all_films)
 
-        # 4. XÓA DON_HANG
         orders_data = data_store.load_orders()
         orders = orders_data.get("orders", [])
         orders = [o for o in orders if o.get("MaDH") != order_id]
@@ -2936,11 +2873,6 @@ class AdminWindow(QMainWindow):
         dvct = data_store.load_chi_tiet_dvct()
         film_ids = [f.get("MaChiTietFilm") for f in films]
         dvcts = [d for d in dvct if d.get("MaChiTietFilm") in film_ids]
-
-        print(f"Khách hàng {customer_id}:")
-        print(f"  - {len(order_ids)} đơn hàng")
-        print(f"  - {len(films)} film")
-        print(f"  - {len(dvcts)} DVCT")
 
         return {
             "orders": len(order_ids),

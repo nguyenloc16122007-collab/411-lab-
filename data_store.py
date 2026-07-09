@@ -481,6 +481,13 @@ def save_chi_tiet_dvct(chi_tiet_list):
 
 
 def add_chi_tiet_dvct(ma_chi_tiet_film, ma_dvct):
+    check_query = "SELECT COUNT(*) FROM CHI_TIET_FILM WHERE MaChiTietFilm = ?"
+    result = fetch_one(check_query, (ma_chi_tiet_film,))
+
+    if result is None or list(result.values())[0] == 0:
+        print(f"Film {ma_chi_tiet_film} không tồn tại, bỏ qua thêm DVCT")
+        return False
+
     query = """
         IF NOT EXISTS (SELECT 1 FROM CHI_TIET_DV_CONG_THEM WHERE MaChiTietFilm = ? AND MaDVCT = ?)
         BEGIN
@@ -490,7 +497,6 @@ def add_chi_tiet_dvct(ma_chi_tiet_film, ma_dvct):
     """
     execute_query(query, (ma_chi_tiet_film, ma_dvct, ma_chi_tiet_film, ma_dvct))
     return True
-
 
 def remove_chi_tiet_dvct(ma_chi_tiet_film, ma_dvct):
     query = "DELETE FROM CHI_TIET_DV_CONG_THEM WHERE MaChiTietFilm = ? AND MaDVCT = ?"

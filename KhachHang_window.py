@@ -58,6 +58,7 @@ class KhachHangWindow(QMainWindow):
         self.current_discount = 0
         self.current_total = 0
         self.film_rolls = []
+        self.is_processing = False
 
         ui_path = UI_DIR / "KhachHang.ui"
         uic.loadUi(ui_path, self)
@@ -323,21 +324,16 @@ class KhachHangWindow(QMainWindow):
 
         self.extra_services = data_store.load_extra_services()
         self.vouchers = data_store.load_vouchers()
-        self.populate_service_combo()
-        self.bind_extra_service_checkboxes()
 
-    def populate_service_combo(self):
-        if not hasattr(self, "comboBoxDichVu"):
-            return
-
-        self.comboBoxDichVu.clear()
+    def populate_service_combo_widget(self, combo):
+        combo.clear()
         for service in self.services:
             if isinstance(service, dict):
                 ten_dv = service.get('TenDV', 'Không rõ')
                 gia = service.get('GiaGoc', 0)
                 kho_film = service.get('KhoFilm', '')
                 label = f"{ten_dv} - {kho_film} - {money(gia)}"
-                self.comboBoxDichVu.addItem(label, service)
+                combo.addItem(label, service)
 
     def bind_extra_service_checkboxes(self):
         for checkbox_name in ("checkBoxPush", "checkBoxPull", "checkBoxScan", "checkBoxXuLyKhan"):
@@ -346,26 +342,31 @@ class KhachHangWindow(QMainWindow):
                 checkbox.hide()
 
     def setup_film_roll_controls(self):
-        if not hasattr(self, "verticalLayout_2"):
+        if not hasattr(self, "scrollAreaFilm"):
             return
 
         self.film_rolls = []
 
-        if hasattr(self, "widgetCuonFilm1"):
-            layout = self.verticalLayout_2
-            if layout is not None:
-                layout.removeWidget(self.widgetCuonFilm1)
-            self.widgetCuonFilm1.setParent(None)
-            self.widgetCuonFilm1.deleteLater()
-            delattr(self, "widgetCuonFilm1")
+        scroll_widget = self.scrollAreaFilm.widget()
+        if scroll_widget is None:
+            return
+
+        layout = scroll_widget.layout()
+        if layout is None:
+            layout = QVBoxLayout(scroll_widget)
+            scroll_widget.setLayout(layout)
+
+        while layout.count():
+            item = layout.takeAt(0)
+            if item.widget():
+                item.widget().deleteLater()
 
         first_roll = self.create_film_roll_widget(1)
         self.film_rolls.append(first_roll)
-        self.verticalLayout_2.addWidget(first_roll["widget"])
+        layout.addWidget(first_roll["widget"])
         self.connect_roll_signals(first_roll)
 
-        if hasattr(self, "scrollAreaFilm"):
-            self.scrollAreaFilm.setWidgetResizable(True)
+        self.scrollAreaFilm.setWidgetResizable(True)
 
     def make_extra_service_checkbox(self, service):
         name = service.get("TenDVCT", "Không rõ")
@@ -385,7 +386,6 @@ class KhachHangWindow(QMainWindow):
         layout.setContentsMargins(10, 8, 10, 8)
         layout.setSpacing(10)
 
-        # HEADER
         header_layout = QHBoxLayout()
         title = QLabel(f"Cuộn film #{index}")
         title.setStyleSheet("color: #6B4F3F; background: transparent; border: none; font-weight: 700; font-size: 11pt;")
@@ -410,7 +410,6 @@ class KhachHangWindow(QMainWindow):
         header_layout.addWidget(remove_button)
         layout.addLayout(header_layout)
 
-        # FORM DỊCH VỤ
         grid = QGridLayout()
         grid.setHorizontalSpacing(12)
         grid.setVerticalSpacing(8)
@@ -425,7 +424,30 @@ class KhachHangWindow(QMainWindow):
         self.populate_service_combo_widget(service_combo)
 
         film_combo = QComboBox()
-        film_combo.addItems(["35mm", "120", "110"])
+        # DANH SÁCH FILM ĐÚNG VỚI DỮ LIỆU TRONG JSON
+        film_combo.addItems([
+            "Kodak Gold 200",
+            "Fuji C200",
+            "Fujicolor C200",
+            "Fomapan 100",
+            "Ilford HP5 Plus",
+            "Kodak Vision3 250D",
+            "Ultramax 400",
+            "Fomapan 200",
+            "Fujichrome Velvia 50",
+            "Fujicolor Pro 400H",
+            "Fujicolor Superia X-TRA 400",
+            "Ilford Delta 100",
+            "Ilford Delta 400",
+            "Ilford FP4 Plus",
+            "Kodak Ektar 100",
+            "Kodak Portra 400",
+            "Kodak Portra 800",
+            "Kodak T-Max 100",
+            "Kodak Tri-X 400",
+            "Lomography Color 400",
+            "Kodak Color Plus 200"
+        ])
 
         quantity_spin = QSpinBox()
         quantity_spin.setMinimum(1)
@@ -506,16 +528,6 @@ class KhachHangWindow(QMainWindow):
         self.update_roll_total(roll)
         return roll
 
-    def populate_service_combo_widget(self, combo):
-        combo.clear()
-        for service in self.services:
-            if isinstance(service, dict):
-                ten_dv = service.get('TenDV', 'Không rõ')
-                gia = service.get('GiaGoc', 0)
-                kho_film = service.get('KhoFilm', '')
-                label = f"{ten_dv} - {kho_film} - {money(gia)}"
-                combo.addItem(label, service)
-
     def update_roll_total(self, roll):
         """Cập nhật tổng tiền cho một cuộn film"""
         service = self.roll_service(roll)
@@ -566,12 +578,21 @@ class KhachHangWindow(QMainWindow):
         self.update_totals()
 
     def add_film_roll(self):
-        if not hasattr(self, "verticalLayout_2"):
+        if not hasattr(self, "scrollAreaFilm"):
             return
-        roll = self.create_film_roll_widget(len(self.film_rolls) + 1)
 
+        scroll_widget = self.scrollAreaFilm.widget()
+        if scroll_widget is None:
+            return
+
+        layout = scroll_widget.layout()
+        if layout is None:
+            layout = QVBoxLayout(scroll_widget)
+            scroll_widget.setLayout(layout)
+
+        roll = self.create_film_roll_widget(len(self.film_rolls) + 1)
         self.film_rolls.append(roll)
-        self.verticalLayout_2.addWidget(roll["widget"])
+        layout.addWidget(roll["widget"])
         self.connect_roll_signals(roll)
         self.update_roll_titles()
         self.update_totals()
@@ -580,9 +601,35 @@ class KhachHangWindow(QMainWindow):
         if roll not in self.film_rolls or len(self.film_rolls) <= 1:
             return
 
+        try:
+            service_combo = roll.get("service_combo")
+            if service_combo is not None:
+                service_combo.currentIndexChanged.disconnect()
+
+            quantity_spin = roll.get("quantity_spin")
+            if quantity_spin is not None:
+                quantity_spin.valueChanged.disconnect()
+
+            for checkbox in roll.get("extra_checkboxes", []):
+                if checkbox is not None:
+                    checkbox.toggled.disconnect()
+
+            no_extra = roll.get("no_extra_checkbox")
+            if no_extra is not None:
+                no_extra.toggled.disconnect()
+
+            remove_button = roll.get("remove_button")
+            if remove_button is not None:
+                remove_button.clicked.disconnect()
+        except:
+            pass
         self.film_rolls.remove(roll)
-        roll["widget"].setParent(None)
-        roll["widget"].deleteLater()
+
+        widget = roll.get("widget")
+        if widget is not None:
+            widget.setParent(None)
+            widget.deleteLater()
+
         self.update_roll_titles()
         self.selected_voucher = None
         self.update_totals()
@@ -655,6 +702,39 @@ class KhachHangWindow(QMainWindow):
     def roll_film_name(self, roll):
         combo = roll.get("film_combo")
         return combo.currentText().strip() if combo is not None else ""
+
+    def roll_film_type(self, roll):
+        combo = roll.get("film_combo")
+        if combo is None:
+            return "35mm"
+        film_name = combo.currentText().strip()
+
+        # MAP CHÍNH XÁC LOẠI FILM THEO TÊN
+        film_type_map = {
+            "Kodak Gold 200": "35mm",
+            "Fuji C200": "35mm",
+            "Fujicolor C200": "35mm",
+            "Fomapan 100": "120",
+            "Ilford HP5 Plus": "35mm",
+            "Kodak Vision3 250D": "35mm",
+            "Ultramax 400": "35mm",
+            "Fomapan 200": "120",
+            "Fujichrome Velvia 50": "35mm",
+            "Fujicolor Pro 400H": "35mm",
+            "Fujicolor Superia X-TRA 400": "35mm",
+            "Ilford Delta 100": "35mm",
+            "Ilford Delta 400": "35mm",
+            "Ilford FP4 Plus": "35mm",
+            "Kodak Ektar 100": "35mm",
+            "Kodak Portra 400": "35mm",
+            "Kodak Portra 800": "35mm",
+            "Kodak T-Max 100": "35mm",
+            "Kodak Tri-X 400": "35mm",
+            "Lomography Color 400": "35mm",
+            "Kodak Color Plus 200": "35mm"
+        }
+
+        return film_type_map.get(film_name, "35mm")
 
     def roll_total(self, roll):
         service = self.roll_service(roll)
@@ -857,11 +937,19 @@ class KhachHangWindow(QMainWindow):
                 radio.toggled.connect(self.update_negative_delivery_options)
 
     def create_order(self):
+        # CHỐNG CLICK NHIỀU LẦN
+        if self.is_processing:
+            return
+        self.is_processing = True
+
         try:
+            # KIỂM TRA CÓ FILM ROLL KHÔNG
             if not self.film_rolls:
                 QMessageBox.warning(self, "Gửi film", "Chưa có cuộn film nào. Vui lòng thêm cuộn film.")
+                self.is_processing = False
                 return
 
+            # KIỂM TRA CÓ DỊCH VỤ KHÔNG
             has_service = False
             for roll in self.film_rolls:
                 service = self.roll_service(roll)
@@ -871,6 +959,7 @@ class KhachHangWindow(QMainWindow):
 
             if not has_service:
                 QMessageBox.warning(self, "Gửi film", "Vui lòng chọn dịch vụ cho ít nhất một cuộn film.")
+                self.is_processing = False
                 return
 
             customer_name = self.field_text("lineEditHoVaTen")
@@ -879,6 +968,7 @@ class KhachHangWindow(QMainWindow):
 
             if not customer_name or not customer_phone:
                 QMessageBox.warning(self, "Gửi film", "Vui lòng nhập họ tên và số điện thoại.")
+                self.is_processing = False
                 return
 
             if self.receive_negative() and not customer_address:
@@ -888,28 +978,24 @@ class KhachHangWindow(QMainWindow):
                     "Vui lòng nhập địa chỉ để nhận lại âm bản."
                 )
                 self.lineEditDiaChi.setFocus()
+                self.is_processing = False
                 return
 
             self.update_totals()
 
-            orders_data = self.load_orders()
-            if not isinstance(orders_data, dict):
-                orders_data = {"orders": []}
-
-            orders = orders_data.get("orders", [])
-            if not isinstance(orders, list):
-                orders = []
-                orders_data["orders"] = orders
-
-            order_id = self.next_order_id(orders)
-            films = self.build_order_films(order_id, orders)
+            # TẠO FILMS TRƯỚC ĐỂ LẤY DỮ LIỆU
+            films = self.build_order_films_data()
 
             if not films:
                 QMessageBox.warning(self, "Gửi film", "Không có cuộn film nào để gửi.")
+                self.is_processing = False
                 return
 
+            # TẠO ĐƠN HÀNG
+            order_id = self.next_order_id()
             now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
+            # LƯU ĐƠN HÀNG TRƯỚC
             order = {
                 "MaDH": str(order_id),
                 "MaKH": str(self.current_customer_id) if self.current_customer_id else None,
@@ -926,11 +1012,32 @@ class KhachHangWindow(QMainWindow):
                 "HinhThucThanhToan": None,
                 "LinkThuMucHinhAnh": None,
                 "TrangThaiDH": "Chờ tiếp nhận",
-                "films": films,
             }
 
+            # LƯU ĐƠN HÀNG VÀO DATABASE
+            orders_data = self.load_orders()
+            if not isinstance(orders_data, dict):
+                orders_data = {"orders": []}
+            orders = orders_data.get("orders", [])
+            if not isinstance(orders, list):
+                orders = []
             orders.append(order)
+            orders_data["orders"] = orders
             data_store.save_orders(orders_data)
+
+            # SAU KHI ĐƠN HÀNG ĐÃ ĐƯỢC LƯU, MỚI LƯU FILMS
+            for film in films:
+                film["MaDH"] = str(order_id)
+                data_store.save_films([film])
+
+                # LƯU DỊCH VỤ CỘNG THÊM
+                extra_ids = film.get("_extra_ids", [])
+                for extra_id in extra_ids:
+                    if extra_id:
+                        try:
+                            data_store.add_chi_tiet_dvct(film["MaChiTietFilm"], extra_id)
+                        except Exception as e:
+                            print(f"Lỗi thêm DVCT cho film {film['MaChiTietFilm']}: {e}")
 
             self.increment_selected_voucher_usage()
 
@@ -939,10 +1046,13 @@ class KhachHangWindow(QMainWindow):
 
             QMessageBox.information(
                 self,
-                "Gửi film",
-                f"Đã gửi yêu cầu {order_id}. Lab sẽ xác nhận tiếp nhận sau khi nhận film."
+                "Gửi film thành công",
+                f"Đã gửi yêu cầu {order_id}. Lab sẽ xác nhận tiếp nhận sau khi nhận film.\n\n"
+                f"Tổng tiền: {money(self.current_total)}"
             )
-            self.reset_form(clear_customer=False)
+
+            # RESET FORM SAU KHI GỬI THÀNH CÔNG
+            self.reset_form(clear_customer=True)
 
         except Exception as e:
             import traceback
@@ -952,6 +1062,73 @@ class KhachHangWindow(QMainWindow):
                 "Lỗi gửi film",
                 f"Có lỗi xảy ra khi gửi film:\n{str(e)}"
             )
+        finally:
+            self.is_processing = False
+
+    def build_order_films_data(self):
+        """Tạo dữ liệu films mà không lưu vào database"""
+        try:
+            # LẤY DANH SÁCH FILM HIỆN CÓ ĐỂ TÍNH ID
+            all_films = data_store.load_films()
+            existing_films = all_films if isinstance(all_films, list) else []
+
+            first_film_number = self.next_number(existing_films, "MaChiTietFilm", "CTF")
+            first_barcode_number = self.next_number(existing_films, "MaVachRoll", "ROLL")
+            raw_films = []
+
+            for roll in self.film_rolls:
+                service = self.roll_service(roll)
+                if service is None or not isinstance(service, dict):
+                    continue
+
+                extras = self.roll_extra_services(roll)
+                if not isinstance(extras, list):
+                    extras = []
+
+                service_price = service.get("GiaGoc", 0)
+                extra_price = sum(item.get("GiaCongThem", 0) for item in extras if isinstance(item, dict))
+                unit_price = service_price + extra_price
+
+                extra_ids = [item.get("MaDVCT", "") for item in extras if isinstance(item, dict) and item.get("MaDVCT")]
+
+                for _ in range(self.roll_quantity(roll)):
+                    raw_films.append({
+                        "TenFilm": self.roll_film_name(roll) or "Film chưa đặt tên",
+                        "KieuFilm": self.roll_film_type(roll),
+                        "MaDV": service.get("MaDV", ""),
+                        "raw_price": unit_price,
+                        "extra_ids": extra_ids
+                    })
+
+            if not raw_films:
+                return []
+
+            prices = self.discounted_film_prices([film["raw_price"] for film in raw_films])
+            films = []
+
+            for index, raw_film in enumerate(raw_films):
+                ma_chi_tiet_film = f"CTF{first_film_number + index:03d}"
+                films.append({
+                    "MaChiTietFilm": ma_chi_tiet_film,
+                    "MaDH": "",  # Sẽ được gán sau khi có order_id
+                    "MaDV": raw_film.get("MaDV", ""),
+                    "TenFilm": raw_film.get("TenFilm", "Film chưa đặt tên"),
+                    "KieuFilm": raw_film.get("KieuFilm", ""),
+                    "MaVachRoll": f"ROLL{first_barcode_number + index:03d}",
+                    "PhuThu": 0,
+                    "ThanhTien": prices[index] if index < len(prices) else 0,
+                    "TrangThaiXuLy": "Chờ tráng",
+                    "LinkAnhChiTiet": None,
+                    "NhanAmBan": 1 if self.receive_negative() else 0,
+                    "_extra_ids": raw_film.get("extra_ids", [])
+                })
+
+            return films
+        except Exception as e:
+            print(f"Lỗi build_order_films_data: {e}")
+            import traceback
+            traceback.print_exc()
+            return []
 
     def load_orders(self):
         try:
@@ -1004,84 +1181,6 @@ class KhachHangWindow(QMainWindow):
             return self.radioButtonCo.isChecked()
         return False
 
-    def build_order_films(self, order_id, orders):
-        try:
-            existing_films = []
-            for order in orders:
-                if isinstance(order, dict):
-                    films = order.get("films", [])
-                    if isinstance(films, list):
-                        existing_films.extend([f for f in films if isinstance(f, dict)])
-
-            first_film_number = self.next_number(existing_films, "MaChiTietFilm", "CTF")
-            first_barcode_number = self.next_number(existing_films, "MaVachRoll", "ROLL")
-            raw_films = []
-            film_extra_data = []
-
-            for roll in self.film_rolls:
-                service = self.roll_service(roll)
-                if service is None or not isinstance(service, dict):
-                    continue
-
-                extras = self.roll_extra_services(roll)
-                if not isinstance(extras, list):
-                    extras = []
-
-                service_price = service.get("GiaGoc", 0)
-                extra_price = sum(item.get("GiaCongThem", 0) for item in extras if isinstance(item, dict))
-                unit_price = service_price + extra_price
-
-                extra_ids = [item.get("MaDVCT", "") for item in extras if isinstance(item, dict) and item.get("MaDVCT")]
-
-                for _ in range(self.roll_quantity(roll)):
-                    raw_films.append({
-                        "TenFilm": self.roll_film_name(roll) or "Film chưa đặt tên",
-                        "KieuFilm": service.get("KhoFilm", ""),
-                        "MaDV": service.get("MaDV", ""),
-                        "raw_price": unit_price,
-                        "extra_ids": extra_ids
-                    })
-
-            if not raw_films:
-                return []
-
-            prices = self.discounted_film_prices([film["raw_price"] for film in raw_films])
-            films = []
-
-            for index, raw_film in enumerate(raw_films):
-                ma_chi_tiet_film = f"CTF{first_film_number + index:03d}"
-                films.append({
-                    "MaChiTietFilm": ma_chi_tiet_film,
-                    "MaDH": order_id,
-                    "MaDV": raw_film.get("MaDV", ""),
-                    "TenFilm": raw_film.get("TenFilm", "Film chưa đặt tên"),
-                    "KieuFilm": raw_film.get("KieuFilm", ""),
-                    "MaVachRoll": f"ROLL{first_barcode_number + index:03d}",
-                    "PhuThu": 0,
-                    "ThanhTien": prices[index] if index < len(prices) else 0,
-                    "TrangThaiXuLy": "Chờ tráng",
-                    "LinkAnhChiTiet": None,
-                    "NhanAmBan": 1 if self.receive_negative() else 0
-                })
-
-                extra_ids = raw_film.get("extra_ids", [])
-                for extra_id in extra_ids:
-                    if extra_id:
-                        film_extra_data.append({
-                            "MaChiTietFilm": ma_chi_tiet_film,
-                            "MaDVCT": extra_id
-                        })
-
-            for extra_item in film_extra_data:
-                data_store.add_chi_tiet_dvct(extra_item["MaChiTietFilm"], extra_item["MaDVCT"])
-
-            return films
-        except Exception as e:
-            print(f"Lỗi build_order_films: {e}")
-            import traceback
-            traceback.print_exc()
-            return []
-
     def discounted_film_prices(self, raw_prices):
         if not raw_prices or not isinstance(raw_prices, list):
             return []
@@ -1097,7 +1196,10 @@ class KhachHangWindow(QMainWindow):
                 discounts[index % len(discounts)] += 1
         return [max(0, price - discounts[index]) for index, price in enumerate(raw_prices)]
 
-    def next_order_id(self, orders):
+    def next_order_id(self):
+        """Tạo mã đơn hàng mới"""
+        orders_data = self.load_orders()
+        orders = orders_data.get("orders", [])
         if not isinstance(orders, list):
             orders = []
 
@@ -1119,14 +1221,6 @@ class KhachHangWindow(QMainWindow):
             return "DH001"
 
         return f"DH{max_number + 1:03d}"
-
-    def next_film_id(self, orders):
-        films = [film for order in orders for film in order.get("films", []) if isinstance(film, dict)]
-        return f"CTF{self.next_number(films, 'MaChiTietFilm', 'CTF'):03d}"
-
-    def next_barcode(self, orders):
-        films = [film for order in orders for film in order.get("films", []) if isinstance(film, dict)]
-        return f"ROLL{self.next_number(films, 'MaVachRoll', 'ROLL'):03d}"
 
     def next_number(self, items, field_name, prefix):
         max_number = 0
@@ -1158,41 +1252,78 @@ class KhachHangWindow(QMainWindow):
         data_store.execute_query(query, (voucher_code,))
 
     def reset_form(self, clear_customer=True):
-        if clear_customer:
-            self.setup_customer_form()
+        try:
+            # GIỮ LẠI THÔNG TIN KHÁCH HÀNG NẾU CẦN
+            if clear_customer:
+                self.setup_customer_form()
 
-        if hasattr(self, "lineEditVoucherGiamGia"):
-            self.lineEditVoucherGiamGia.clear()
-        if hasattr(self, "textEditGhiChu"):
-            self.textEditGhiChu.clear()
-        if hasattr(self, "spinBoxSoluong"):
-            self.spinBoxSoluong.setValue(1)
-        if hasattr(self, "comboBoxDichVu") and self.comboBoxDichVu.count() > 0:
-            self.comboBoxDichVu.setCurrentIndex(0)
-        if hasattr(self, "comboBoxLoaiFilm") and self.comboBoxLoaiFilm.count() > 0:
-            self.comboBoxLoaiFilm.setCurrentIndex(0)
-        if hasattr(self, "checkBoxKhong"):
-            self.checkBoxKhong.setChecked(True)
-        if self.film_rolls:
-            for checkbox in self.film_rolls[0].get("extra_checkboxes", []):
-                checkbox.setChecked(False)
-        if hasattr(self, "radioButtonKhong"):
-            self.radioButtonKhong.setChecked(True)
-        if hasattr(self, "radioButtonMangDenLab"):
-            self.radioButtonMangDenLab.setChecked(True)
-        if hasattr(self, "radioButtonNhanTructIep"):
-            self.radioButtonNhanTructIep.setChecked(True)
-        self.remove_extra_film_rolls()
-        self.selected_voucher = None
-        self.update_negative_delivery_options()
-        self.update_totals()
+            # XÓA VOUCHER
+            if hasattr(self, "lineEditVoucherGiamGia"):
+                self.lineEditVoucherGiamGia.clear()
+            if hasattr(self, "textEditGhiChu"):
+                self.textEditGhiChu.clear()
+
+            # RESET RADIO BUTTONS
+            if hasattr(self, "radioButtonKhong"):
+                self.radioButtonKhong.setChecked(True)
+            if hasattr(self, "radioButtonMangDenLab"):
+                self.radioButtonMangDenLab.setChecked(True)
+            if hasattr(self, "radioButtonNhanTructIep"):
+                self.radioButtonNhanTructIep.setChecked(True)
+
+            # XÓA TẤT CẢ FILM ROLLS NGOẠI TRỪ ROLL ĐẦU TIÊN
+            self.remove_all_extra_film_rolls()
+
+            # RESET COMBOBOX CỦA ROLL ĐẦU TIÊN
+            if self.film_rolls:
+                first_roll = self.film_rolls[0]
+                service_combo = first_roll.get("service_combo")
+                if service_combo is not None and service_combo.count() > 0:
+                    service_combo.setCurrentIndex(0)
+
+                film_combo = first_roll.get("film_combo")
+                if film_combo is not None and film_combo.count() > 0:
+                    film_combo.setCurrentIndex(0)
+
+                quantity_spin = first_roll.get("quantity_spin")
+                if quantity_spin is not None:
+                    quantity_spin.setValue(1)
+
+                for checkbox in first_roll.get("extra_checkboxes", []):
+                    checkbox.setChecked(False)
+                no_extra = first_roll.get("no_extra_checkbox")
+                if no_extra is not None:
+                    no_extra.setChecked(True)
+
+            self.selected_voucher = None
+            self.update_negative_delivery_options()
+            self.update_totals()
+
+        except Exception as e:
+            print(f"Lỗi reset_form: {e}")
+            import traceback
+            traceback.print_exc()
+
+    def remove_all_extra_film_rolls(self):
+        """Xóa tất cả film rolls ngoại trừ roll đầu tiên"""
+        if len(self.film_rolls) <= 1:
+            return
+
+        for roll in list(self.film_rolls[1:]):
+            try:
+                widget = roll.get("widget")
+                if widget is not None:
+                    widget.setParent(None)
+                    widget.deleteLater()
+            except:
+                pass
+            self.film_rolls.remove(roll)
+
+        self.update_roll_titles()
 
     def remove_extra_film_rolls(self):
-        for roll in list(self.film_rolls[1:]):
-            self.film_rolls.remove(roll)
-            roll["widget"].setParent(None)
-            roll["widget"].deleteLater()
-        self.update_roll_titles()
+        """Xóa tất cả film rolls ngoại trừ roll đầu tiên (giữ nguyên để tương thích)"""
+        self.remove_all_extra_film_rolls()
 
     def logout(self):
         from login_window import LoginWindow
