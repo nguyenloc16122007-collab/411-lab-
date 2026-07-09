@@ -16,10 +16,6 @@
         "MaDVCT": "DVCT01"
     },
     {
-        "MaChiTietFilm": "CTF006",
-        "MaDVCT": "DVCT04"
-    },
-    {
         "MaChiTietFilm": "CTF009",
         "MaDVCT": "DVCT06"
     },
@@ -38,10 +34,6 @@
     {
         "MaChiTietFilm": "CTF018",
         "MaDVCT": "DVCT06"
-    },
-    {
-        "MaChiTietFilm": "CTF023",
-        "MaDVCT": "DVCT05"
     },
     {
         "MaChiTietFilm": "CTF027",
@@ -85,6 +77,22 @@
     },
     {
         "MaChiTietFilm": "CTF097",
+        "MaDVCT": "DVCT06"
+    },
+    {
+        "MaChiTietFilm": "CTF100",
+        "MaDVCT": "DVCT04"
+    },
+    {
+        "MaChiTietFilm": "CTF100",
+        "MaDVCT": "DVCT06"
+    },
+    {
+        "MaChiTietFilm": "CTF102",
+        "MaDVCT": "DVCT04"
+    },
+    {
+        "MaChiTietFilm": "CTF102",
         "MaDVCT": "DVCT06"
     }
 ]

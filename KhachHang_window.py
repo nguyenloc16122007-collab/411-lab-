@@ -1009,7 +1009,6 @@ class KhachHangWindow(QMainWindow):
 
             self.update_totals()
 
-            # LOAD ORDERS
             orders_data = self.load_orders()
             if not isinstance(orders_data, dict):
                 orders_data = {"orders": []}
@@ -1019,35 +1018,29 @@ class KhachHangWindow(QMainWindow):
                 orders = []
                 orders_data["orders"] = orders
 
-            # IN RA DEBUG ĐỂ KIỂM TRA
-            print(f"DEBUG: So luong don hang hien co: {len(orders)}")
-            for o in orders:
-                print(f"  - {o.get('MaDH')}")
-
-            # TẠO MÃ ĐƠN HÀNG
             order_id = self.next_order_id(orders)
-            print(f"DEBUG: Ma don moi: {order_id}")
-
-            # TẠO FILMS
             films = self.build_order_films(order_id, orders)
 
             if not films:
                 QMessageBox.warning(self, "Gửi film", "Không có cuộn film nào để gửi.")
                 return
 
-            # TẠO ORDER
+            # ===> CHUYỂN DATETIME THÀNH STRING <===
+            now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+            # ===> ĐẢM BẢO TẤT CẢ GIÁ TRỊ LÀ STRING HOẶC None <===
             order = {
-                "MaDH": order_id,
-                "MaKH": self.current_customer_id,
+                "MaDH": str(order_id),
+                "MaKH": str(self.current_customer_id) if self.current_customer_id else None,
                 "MaNV": None,
-                "HinhThucGuiFilm": self.selected_delivery_type(),
-                "NgayNhan": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+                "HinhThucGuiFilm": str(self.selected_delivery_type()),
+                "NgayNhan": now,
                 "NgayHoanThanh": None,
                 "NgayBanGiao": None,
-                "MaVoucher": self.selected_voucher["code"] if self.selected_voucher else None,
-                "TamTinh": self.current_subtotal,
-                "GiamGia": self.current_discount,
-                "TongTien": self.current_total,
+                "MaVoucher": str(self.selected_voucher["code"]) if self.selected_voucher else None,
+                "TamTinh": int(self.current_subtotal),
+                "GiamGia": int(self.current_discount),
+                "TongTien": int(self.current_total),
                 "TrangThaiThanhToan": "Chưa thanh toán",
                 "HinhThucThanhToan": None,
                 "LinkThuMucHinhAnh": None,
@@ -1055,18 +1048,10 @@ class KhachHangWindow(QMainWindow):
                 "films": films,
             }
 
-            # THÊM VÀO DANH SÁCH
             orders.append(order)
 
-            # LƯU DỮ LIỆU
+            # ===> GỌI SAVE ORDERS <===
             data_store.save_orders(orders_data)
-
-            # KIỂM TRA LƯU THÀNH CÔNG
-            check_data = data_store.load_orders()
-            check_orders = check_data.get("orders", []) if isinstance(check_data, dict) else []
-            print(f"DEBUG: Sau khi luu, so luong don hang: {len(check_orders)}")
-            for o in check_orders:
-                print(f"  - {o.get('MaDH')}")
 
             self.increment_selected_voucher_usage()
 
@@ -1210,7 +1195,6 @@ class KhachHangWindow(QMainWindow):
                             "MaDVCT": extra_id
                         })
 
-            # Lưu CHI_TIET_DV_CONG_THEM
             for extra_item in film_extra_data:
                 data_store.add_chi_tiet_dvct(extra_item["MaChiTietFilm"], extra_item["MaDVCT"])
 

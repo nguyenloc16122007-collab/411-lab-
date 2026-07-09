@@ -1,6 +1,6 @@
 import json
 from pathlib import Path
-# Bỏ import sql_sync - để sau
+from datetime import datetime, date
 
 BASE_DIR = Path(__file__).resolve().parent
 DB_DIR = BASE_DIR / "db_test"
@@ -14,6 +14,7 @@ FILMS_PATH = DB_DIR / "chi_tiet_film.json"
 VOUCHERS_PATH = DB_DIR / "voucher.json"
 CHI_TIET_DVCT_PATH = DB_DIR / "chi_tiet_dv_cong_them.json"
 
+# ==================== HÀM ĐỌC/GHI JSON ====================
 def read_json(path: Path, default):
     try:
         with path.open("r", encoding="utf-8") as file:
@@ -106,28 +107,11 @@ def load_vouchers():
 def save_vouchers(vouchers):
     write_json(VOUCHERS_PATH, vouchers)
 
-# ==================== ACCOUNTS ====================
-def load_accounts():
-    return {"employees": load_staffs()}
-
-def save_accounts(data):
-    employees = data.get("employees", []) if isinstance(data, dict) else []
-    raw_staffs = []
-    for employee in employees:
-        if isinstance(employee, dict):
-            raw_staffs.append({
-                "MaNV": as_text(employee.get("MaNV") or employee.get("id")),
-                "TenNV": as_text(employee.get("TenNV") or employee.get("name")),
-                "TenDangNhap": as_text(employee.get("TenDangNhap") or employee.get("username")),
-                "MatKhau": as_text(employee.get("MatKhau") or employee.get("password")),
-                "ChucVu": as_text(employee.get("ChucVu") or employee.get("role") or "Nhân viên tiếp nhận"),
-            })
-    save_staffs(raw_staffs)
-
 # ==================== ORDERS & FILMS ====================
 def load_orders():
     raw_orders = read_json(ORDERS_PATH, [])
     raw_films = read_json(FILMS_PATH, [])
+
     if not isinstance(raw_orders, list):
         raw_orders = []
     if not isinstance(raw_films, list):
@@ -136,17 +120,20 @@ def load_orders():
     films_by_order = {}
     for film in raw_films:
         if isinstance(film, dict):
-            order_id = as_text(film.get("MaDH"))
-            if order_id not in films_by_order:
-                films_by_order[order_id] = []
-            films_by_order[order_id].append(film)
+            order_id = film.get("MaDH")
+            if order_id:
+                if order_id not in films_by_order:
+                    films_by_order[order_id] = []
+                films_by_order[order_id].append(film)
 
     orders = []
     for order in raw_orders:
         if isinstance(order, dict):
             order_copy = dict(order)
-            order_copy["films"] = films_by_order.get(as_text(order.get("MaDH")), [])
+            order_id = order.get("MaDH")
+            order_copy["films"] = films_by_order.get(order_id, [])
             orders.append(order_copy)
+
     return {"orders": orders}
 
 def save_orders(data):
@@ -154,6 +141,7 @@ def save_orders(data):
         orders = data.get("orders", [])
     else:
         orders = data
+
     if not isinstance(orders, list):
         orders = []
 
@@ -162,14 +150,32 @@ def save_orders(data):
 
     for order in orders:
         if isinstance(order, dict):
-            order_copy = {k: v for k, v in order.items() if k != "films"}
+            order_copy = {}
+            for k, v in order.items():
+                if k == "films":
+                    continue
+                if isinstance(v, datetime):
+                    order_copy[k] = v.strftime("%Y-%m-%d %H:%M:%S")
+                elif isinstance(v, date):
+                    order_copy[k] = v.strftime("%Y-%m-%d")
+                else:
+                    order_copy[k] = v
             raw_orders.append(order_copy)
 
         films = order.get("films", [])
         if isinstance(films, list):
             for film in films:
                 if isinstance(film, dict):
-                    film_copy = dict(film)
+                    film_copy = {}
+                    for k, v in film.items():
+                        if isinstance(v, datetime):
+                            film_copy[k] = v.strftime("%Y-%m-%d %H:%M:%S")
+                        elif isinstance(v, date):
+                            film_copy[k] = v.strftime("%Y-%m-%d")
+                        else:
+                            film_copy[k] = v
+                    if not film_copy.get("MaDH") and order.get("MaDH"):
+                        film_copy["MaDH"] = order.get("MaDH")
                     raw_films.append(film_copy)
 
     write_json(ORDERS_PATH, raw_orders)
@@ -233,14 +239,11 @@ def next_id(prefix, values, width=3):
 
 # ==================== FILMS HELPER ====================
 def load_films():
-    """Load danh sách films từ file JSON"""
     return read_json(FILMS_PATH, [])
 
 def save_films(films):
-    """Save danh sách films vào file JSON"""
     write_json(FILMS_PATH, films)
 
 def get_films_by_order(order_id: str):
-    """Lấy films theo mã đơn hàng"""
     all_films = load_films()
     return [film for film in all_films if isinstance(film, dict) and film.get("MaDH") == order_id]

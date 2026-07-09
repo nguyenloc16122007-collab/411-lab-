@@ -1,196 +1,336 @@
-import sys
-from pathlib import Path
+# migrate_data.py
 import json
+from pathlib import Path
 
-BASE_DIR = Path(__file__).resolve().parent
-PROJECT_DIR = BASE_DIR.parent
-DB_TEST_DIR = PROJECT_DIR / "db_test"
+BASE_DIR = Path(__file__).resolve().parent.parent
+DB_DIR = BASE_DIR / "db_test"
 
-sys.path.insert(0, str(BASE_DIR))
+import sys
 
-from sql_config import load_json_to_sql_table, test_connection, get_connection
+sys.path.insert(0, str(BASE_DIR / "connectSQL"))
+from sql_config import get_connection, test_connection
 
 
-def migrate_all_data():
-    print("=" * 50)
-    print("BAT DAU NAP DU LIEU TU JSON VAO SQL SERVER")
-    print("=" * 50)
+def clear_all_data(cursor):
+    """Xóa dữ liệu theo đúng thứ tự (con trước, cha sau)"""
+    print("\n📦 Đang xóa dữ liệu cũ...")
 
-    if not test_connection():
-        print("Khong the ket noi den SQL Server. Dung qua trinh.")
-        return False
+    cursor.execute("DELETE FROM CHI_TIET_DV_CONG_THEM")
+    cursor.execute("DELETE FROM CHI_TIET_FILM")
+    cursor.execute("DELETE FROM DON_HANG")
+    cursor.execute("DELETE FROM VOUCHER")
+    cursor.execute("DELETE FROM DICH_VU_CONG_THEM")
+    cursor.execute("DELETE FROM DICH_VU")
+    cursor.execute("DELETE FROM NHAN_VIEN")
+    cursor.execute("DELETE FROM KHACH_HANG")
 
-    # 1. cac bang khong co foreign key
-    mappings = [
-        ("customers.json", "KHACH_HANG", ["MaKH", "HoTen", "SoDienThoai", "Email", "MatKhau", "DiaChi"]),
-        ("staffs.json", "NHAN_VIEN", ["MaNV", "TenNV", "ChucVu", "TenDangNhap", "MatKhau"]),
-        ("dich_vu.json", "DICH_VU", ["MaDV", "TenDV", "LoaiHoaChat", "KhoFilm", "GiaGoc"]),
-        ("dich_vu_cong_them.json", "DICH_VU_CONG_THEM", ["MaDVCT", "TenDVCT", "GiaCongThem"]),
-        ("voucher.json", "VOUCHER", ["MaVoucher", "TenVoucher", "LoaiGiamGia", "GiaTriGiam", "NgayBatDau", "NgayKetThuc", "SoLuongDaSuDung", "SoLuongSuDungToiDa"]),
-    ]
-
-    success = 0
-    for json_file, table_name, columns in mappings:
-        print(f"Dang nap: {json_file} -> {table_name}")
-        if load_json_to_sql_table(DB_TEST_DIR / json_file, table_name, columns, clear_table=True):
-            success += 1
-
-    # 2. nap don hang va film
-    print("\nDang nap: don_hang.json -> DON_HANG")
-    print("Dang nap: chi_tiet_film.json -> CHI_TIET_FILM")
-
-    try:
-        with open(DB_TEST_DIR / "don_hang.json", 'r', encoding='utf-8') as f:
-            orders = json.load(f)
-        with open(DB_TEST_DIR / "chi_tiet_film.json", 'r', encoding='utf-8') as f:
-            films = json.load(f)
-
-        conn = get_connection()
-        if conn:
-            cursor = conn.cursor()
-
-            # xoa du lieu cu
-            cursor.execute("delete from CHI_TIET_DV_CONG_THEM")
-            cursor.execute("delete from CHI_TIET_FILM")
-            cursor.execute("delete from DON_HANG")
-
-            # lay danh sach nhan vien hop le
-            cursor.execute("select MaNV from NHAN_VIEN")
-            valid_staffs = [row[0] for row in cursor.fetchall()]
-
-            # lay danh sach voucher hop le
-            cursor.execute("select MaVoucher from VOUCHER")
-            valid_vouchers = [row[0] for row in cursor.fetchall()]
-
-            # insert DON_HANG
-            for order in orders:
-                # xu ly MaNV
-                ma_nv = order.get("MaNV")
-                if ma_nv == "" or ma_nv is None:
-                    ma_nv = None
-                elif ma_nv not in valid_staffs:
-                    print(f"Canh bao: Nhan vien '{ma_nv}' khong ton tai, chuyen thanh NULL cho don {order.get('MaDH')}")
-                    ma_nv = None
-
-                # xu ly MaVoucher
-                ma_voucher = order.get("MaVoucher")
-                if ma_voucher == "" or ma_voucher is None:
-                    ma_voucher = None
-                elif ma_voucher not in valid_vouchers:
-                    print(f"Canh bao: Voucher '{ma_voucher}' khong ton tai, chuyen thanh NULL cho don {order.get('MaDH')}")
-                    ma_voucher = None
-
-                # xu ly HinhThucThanhToan
-                hinh_thuc_thanh_toan = order.get("HinhThucThanhToan")
-                if hinh_thuc_thanh_toan == "" or hinh_thuc_thanh_toan is None:
-                    hinh_thuc_thanh_toan = None
-
-                # xu ly NgayNhan
-                ngay_nhan = order.get("NgayNhan")
-                if ngay_nhan == "" or ngay_nhan is None:
-                    ngay_nhan = order.get("NgayTaoDon") or "2026-01-01 00:00:00"
-
-                cursor.execute("""
-                    insert into DON_HANG (
-                        MaDH, MaKH, MaNV, HinhThucGuiFilm, NgayNhan,
-                        NgayHoanThanh, NgayBanGiao, MaVoucher, TamTinh, GiamGia,
-                        TongTien, TrangThaiThanhToan, HinhThucThanhToan,
-                        LinkThuMucHinhAnh, TrangThaiDH
-                    ) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """, (
-                    order.get("MaDH"),
-                    order.get("MaKH"),
-                    ma_nv,
-                    order.get("HinhThucGuiFilm", "Gửi tại lab"),
-                    ngay_nhan,
-                    order.get("NgayHoanThanh"),
-                    order.get("NgayBanGiao"),
-                    ma_voucher,
-                    order.get("TamTinh", 0),
-                    order.get("GiamGia", 0),
-                    order.get("TongTien", 0),
-                    order.get("TrangThaiThanhToan", "Chưa thanh toán"),
-                    hinh_thuc_thanh_toan,
-                    order.get("LinkThuMucHinhAnh"),
-                    order.get("TrangThaiDH", "Chờ tiếp nhận")
-                ))
-
-            # insert CHI_TIET_FILM
-            for film in films:
-                cursor.execute("""
-                    insert into CHI_TIET_FILM (
-                        MaChiTietFilm, MaDH, MaDV, TenFilm, KieuFilm,
-                        MaVachRoll, PhuThu, ThanhTien, TrangThaiXuLy,
-                        LinkAnhChiTiet, NhanAmBan
-                    ) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """, (
-                    film.get("MaChiTietFilm"),
-                    film.get("MaDH"),
-                    film.get("MaDV"),
-                    film.get("TenFilm", ""),
-                    film.get("KieuFilm", ""),
-                    film.get("MaVachRoll"),
-                    film.get("PhuThu", 0),
-                    film.get("ThanhTien", 0),
-                    film.get("TrangThaiXuLy", "Chờ tráng"),
-                    film.get("LinkAnhChiTiet"),
-                    film.get("NhanAmBan", 0)
-                ))
-
-            conn.commit()
-            print("Da nap DON_HANG va CHI_TIET_FILM thanh cong!")
-            success += 2
-            cursor.close()
-            conn.close()
-    except Exception as e:
-        print(f"Loi khi nap don hang/film: {e}")
-        import traceback
-        traceback.print_exc()
-        return False
-
-    # 3. nap CHI_TIET_DV_CONG_THEM sau cung
-    print("\nDang nap: chi_tiet_dv_cong_them.json -> CHI_TIET_DV_CONG_THEM")
-
-    try:
-        with open(DB_TEST_DIR / "chi_tiet_dv_cong_them.json", 'r', encoding='utf-8') as f:
-            dvct_data = json.load(f)
-
-        conn = get_connection()
-        if conn:
-            cursor = conn.cursor()
-
-            # xoa du lieu cu
-            cursor.execute("delete from CHI_TIET_DV_CONG_THEM")
-
-            valid_count = 0
-            for item in dvct_data:
-                ma_film = item.get("MaChiTietFilm")
-                # kiem tra film ton tai
-                cursor.execute("select count(*) from CHI_TIET_FILM where MaChiTietFilm = ?", ma_film)
-                count = cursor.fetchone()[0]
-
-                if count > 0:
-                    cursor.execute(
-                        "insert into CHI_TIET_DV_CONG_THEM (MaChiTietFilm, MaDVCT) values (?, ?)",
-                        (ma_film, item.get("MaDVCT"))
-                    )
-                    valid_count += 1
-                else:
-                    print(f"Bo qua: Film {ma_film} khong ton tai")
-
-            conn.commit()
-            cursor.close()
-            conn.close()
-            print(f"Da nap {valid_count} ban ghi vao CHI_TIET_DV_CONG_THEM")
-            success += 1
-    except Exception as e:
-        print(f"Loi khi nap CHI_TIET_DV_CONG_THEM: {e}")
-
-    print("\n" + "=" * 50)
-    print(f"HOAN TAT! Da nap {success}/8 bang du lieu.")
-    print("=" * 50)
+    print("✅ Đã xóa sạch dữ liệu cũ")
     return True
 
 
+def migrate_all():
+    """Migrate toàn bộ dữ liệu từ JSON lên SQL Server"""
+    print("=" * 60)
+    print("🚀 MIGRATE DỮ LIỆU LÊN SQL SERVER")
+    print("=" * 60)
+    print(f"📁 Thư mục JSON: {DB_DIR}")
+
+    if not test_connection():
+        print("❌ Không kết nối được SQL Server!")
+        return False
+
+    conn = get_connection()
+    cursor = conn.cursor()
+
+    try:
+        # Xóa dữ liệu cũ
+        clear_all_data(cursor)
+        conn.commit()
+
+        # ==================== 1. KHACH_HANG ====================
+        print("\n📦 Đang nạp KHACH_HANG...")
+        with open(DB_DIR / "customers.json", 'r', encoding='utf-8') as f:
+            customers = json.load(f)
+        for c in customers:
+            cursor.execute("""
+                INSERT INTO KHACH_HANG (MaKH, HoTen, SoDienThoai, Email, MatKhau, DiaChi)
+                VALUES (?, ?, ?, ?, ?, ?)
+            """, (
+                c.get('MaKH', ''), c.get('HoTen', ''), c.get('SoDienThoai', ''),
+                c.get('Email', ''), c.get('MatKhau', ''), c.get('DiaChi', '')
+            ))
+        conn.commit()
+        print(f"✅ Đã nạp {len(customers)} khách hàng")
+
+        # ==================== 2. NHAN_VIEN ====================
+        print("\n📦 Đang nạp NHAN_VIEN...")
+        with open(DB_DIR / "staffs.json", 'r', encoding='utf-8') as f:
+            staffs = json.load(f)
+        for s in staffs:
+            cursor.execute("""
+                INSERT INTO NHAN_VIEN (MaNV, TenNV, ChucVu, TenDangNhap, MatKhau)
+                VALUES (?, ?, ?, ?, ?)
+            """, (
+                s.get('MaNV', ''), s.get('TenNV', ''), s.get('ChucVu', 'Nhân viên tiếp nhận'),
+                s.get('TenDangNhap', ''), s.get('MatKhau', '')
+            ))
+        conn.commit()
+        print(f"✅ Đã nạp {len(staffs)} nhân viên")
+
+        # ==================== 3. DICH_VU ====================
+        print("\n📦 Đang nạp DICH_VU...")
+        with open(DB_DIR / "dich_vu.json", 'r', encoding='utf-8') as f:
+            services = json.load(f)
+
+        # Lưu danh sách MaDV hợp lệ
+        valid_service_ids = []
+        for s in services:
+            ma_dv = s.get('MaDV', '')
+            if ma_dv:
+                valid_service_ids.append(ma_dv)
+                cursor.execute("""
+                    INSERT INTO DICH_VU (MaDV, TenDV, LoaiHoaChat, KhoFilm, GiaGoc)
+                    VALUES (?, ?, ?, ?, ?)
+                """, (
+                    ma_dv,
+                    s.get('TenDV', ''),
+                    s.get('LoaiHoaChat', ''),
+                    s.get('KhoFilm', ''),
+                    s.get('GiaGoc', 0)
+                ))
+        conn.commit()
+        print(f"✅ Đã nạp {len(services)} dịch vụ")
+        print(f"📌 Danh sách MaDV hợp lệ: {valid_service_ids}")
+
+        # ==================== 4. DICH_VU_CONG_THEM ====================
+        print("\n📦 Đang nạp DICH_VU_CONG_THEM...")
+        with open(DB_DIR / "dich_vu_cong_them.json", 'r', encoding='utf-8') as f:
+            extras = json.load(f)
+
+        valid_extra_ids = []
+        for e in extras:
+            ma_dvct = e.get('MaDVCT', '')
+            if ma_dvct:
+                valid_extra_ids.append(ma_dvct)
+                cursor.execute("""
+                    INSERT INTO DICH_VU_CONG_THEM (MaDVCT, TenDVCT, GiaCongThem)
+                    VALUES (?, ?, ?)
+                """, (
+                    ma_dvct,
+                    e.get('TenDVCT', ''),
+                    e.get('GiaCongThem', 0)
+                ))
+        conn.commit()
+        print(f"✅ Đã nạp {len(extras)} dịch vụ cộng thêm")
+
+        # ==================== 5. VOUCHER ====================
+        print("\n📦 Đang nạp VOUCHER...")
+        with open(DB_DIR / "voucher.json", 'r', encoding='utf-8') as f:
+            vouchers = json.load(f)
+
+        voucher_codes = []
+        for v in vouchers:
+            ma_voucher = v.get('MaVoucher', '')
+            if ma_voucher:
+                voucher_codes.append(ma_voucher)
+                cursor.execute("""
+                    INSERT INTO VOUCHER (MaVoucher, TenVoucher, LoaiGiamGia, GiaTriGiam, 
+                                         NgayBatDau, NgayKetThuc, SoLuongDaSuDung, SoLuongSuDungToiDa)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                """, (
+                    ma_voucher,
+                    v.get('TenVoucher', ''),
+                    v.get('LoaiGiamGia', 'Phần trăm'),
+                    v.get('GiaTriGiam', 0),
+                    v.get('NgayBatDau', '2024-01-01'),
+                    v.get('NgayKetThuc', '2025-12-31'),
+                    v.get('SoLuongDaSuDung', 0),
+                    v.get('SoLuongSuDungToiDa', 100)
+                ))
+        conn.commit()
+        print(f"✅ Đã nạp {len(vouchers)} voucher")
+
+        # ==================== 6. DON_HANG ====================
+        print("\n📦 Đang nạp DON_HANG...")
+        with open(DB_DIR / "don_hang.json", 'r', encoding='utf-8') as f:
+            orders = json.load(f)
+
+        # Lấy danh sách MaKH hợp lệ
+        cursor.execute("SELECT MaKH FROM KHACH_HANG")
+        valid_customer_ids = [row[0] for row in cursor.fetchall()]
+
+        # Lấy danh sách MaNV hợp lệ
+        cursor.execute("SELECT MaNV FROM NHAN_VIEN")
+        valid_staff_ids = [row[0] for row in cursor.fetchall()]
+
+        skipped_orders = 0
+        for o in orders:
+            ma_kh = o.get('MaKH', '')
+            ma_nv = o.get('MaNV', '')
+            ma_voucher = o.get('MaVoucher')
+
+            # KIỂM TRA KHÁCH HÀNG
+            if ma_kh and ma_kh not in valid_customer_ids:
+                print(f"⚠️ Khách hàng '{ma_kh}' không tồn tại, bỏ qua đơn {o.get('MaDH')}")
+                skipped_orders += 1
+                continue
+
+            # KIỂM TRA NHÂN VIÊN
+            if ma_nv and ma_nv not in valid_staff_ids:
+                print(f"⚠️ Nhân viên '{ma_nv}' không tồn tại, set NULL cho đơn {o.get('MaDH')}")
+                ma_nv = None
+
+            # KIỂM TRA VOUCHER
+            if ma_voucher and ma_voucher not in voucher_codes:
+                print(f"⚠️ Voucher '{ma_voucher}' không tồn tại, set NULL cho đơn {o.get('MaDH')}")
+                ma_voucher = None
+
+            try:
+                cursor.execute("""
+                    INSERT INTO DON_HANG (MaDH, MaKH, MaNV, HinhThucGuiFilm, NgayNhan,
+                                         NgayHoanThanh, NgayBanGiao, MaVoucher, TamTinh, GiamGia,
+                                         TongTien, TrangThaiThanhToan, HinhThucThanhToan,
+                                         LinkThuMucHinhAnh, TrangThaiDH)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """, (
+                    o.get('MaDH', ''), ma_kh, ma_nv,
+                    o.get('HinhThucGuiFilm', 'Gửi tại lab'), o.get('NgayNhan', ''),
+                    o.get('NgayHoanThanh', None), o.get('NgayBanGiao', None),
+                    ma_voucher, o.get('TamTinh', 0), o.get('GiamGia', 0),
+                    o.get('TongTien', 0), o.get('TrangThaiThanhToan', 'Chưa thanh toán'),
+                    o.get('HinhThucThanhToan', None), o.get('LinkThuMucHinhAnh', None),
+                    o.get('TrangThaiDH', 'Chờ tiếp nhận')
+                ))
+            except Exception as e:
+                print(f"❌ Lỗi insert đơn {o.get('MaDH')}: {e}")
+                skipped_orders += 1
+
+        conn.commit()
+        print(f"✅ Đã nạp {len(orders) - skipped_orders} đơn hàng (bỏ qua {skipped_orders} đơn bị lỗi)")
+
+        # ==================== 7. CHI_TIET_FILM ====================
+        print("\n📦 Đang nạp CHI_TIET_FILM...")
+        with open(DB_DIR / "chi_tiet_film.json", 'r', encoding='utf-8') as f:
+            films = json.load(f)
+
+        # Lấy danh sách MaDH hợp lệ từ DON_HANG
+        cursor.execute("SELECT MaDH FROM DON_HANG")
+        valid_order_ids = [row[0] for row in cursor.fetchall()]
+
+        skipped_films = 0
+        for f in films:
+            ma_dh = f.get('MaDH', '')
+            ma_dv = f.get('MaDV', '')
+
+            # KIỂM TRA ĐƠN HÀNG
+            if ma_dh not in valid_order_ids:
+                print(f"⚠️ Đơn hàng '{ma_dh}' không tồn tại, bỏ qua film {f.get('MaChiTietFilm')}")
+                skipped_films += 1
+                continue
+
+            # KIỂM TRA DỊCH VỤ
+            if ma_dv not in valid_service_ids:
+                print(f"⚠️ Dịch vụ '{ma_dv}' không tồn tại, bỏ qua film {f.get('MaChiTietFilm')}")
+                skipped_films += 1
+                continue
+
+            try:
+                cursor.execute("""
+                    INSERT INTO CHI_TIET_FILM (MaChiTietFilm, MaDH, MaDV, TenFilm, KieuFilm,
+                                              MaVachRoll, PhuThu, ThanhTien, TrangThaiXuLy,
+                                              LinkAnhChiTiet, NhanAmBan)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """, (
+                    f.get('MaChiTietFilm', ''), ma_dh, ma_dv,
+                    f.get('TenFilm', ''), f.get('KieuFilm', ''), f.get('MaVachRoll', ''),
+                    f.get('PhuThu', 0), f.get('ThanhTien', 0), f.get('TrangThaiXuLy', 'Chờ tráng'),
+                    f.get('LinkAnhChiTiet', None), f.get('NhanAmBan', 0)
+                ))
+            except Exception as e:
+                print(f"❌ Lỗi insert film {f.get('MaChiTietFilm')}: {e}")
+                skipped_films += 1
+
+        conn.commit()
+        print(f"✅ Đã nạp {len(films) - skipped_films} film (bỏ qua {skipped_films} film bị lỗi)")
+
+        # ==================== 8. CHI_TIET_DV_CONG_THEM ====================
+        print("\n📦 Đang nạp CHI_TIET_DV_CONG_THEM...")
+        dvct_path = DB_DIR / "chi_tiet_dv_cong_them.json"
+        if dvct_path.exists():
+            with open(dvct_path, 'r', encoding='utf-8') as f:
+                dvct_list = json.load(f)
+
+            # Lấy danh sách MaChiTietFilm hợp lệ
+            cursor.execute("SELECT MaChiTietFilm FROM CHI_TIET_FILM")
+            valid_film_ids = [row[0] for row in cursor.fetchall()]
+
+            skipped_dvct = 0
+            for d in dvct_list:
+                ma_film = d.get('MaChiTietFilm', '')
+                ma_dvct = d.get('MaDVCT', '')
+
+                if ma_film not in valid_film_ids:
+                    print(f"⚠️ Film '{ma_film}' không tồn tại, bỏ qua DVCT {ma_dvct}")
+                    skipped_dvct += 1
+                    continue
+                if ma_dvct not in valid_extra_ids:
+                    print(f"⚠️ DVCT '{ma_dvct}' không tồn tại, bỏ qua cho film {ma_film}")
+                    skipped_dvct += 1
+                    continue
+
+                try:
+                    cursor.execute("""
+                        INSERT INTO CHI_TIET_DV_CONG_THEM (MaChiTietFilm, MaDVCT)
+                        VALUES (?, ?)
+                    """, (ma_film, ma_dvct))
+                except Exception as e:
+                    print(f"❌ Lỗi insert DVCT: {e}")
+                    skipped_dvct += 1
+
+            conn.commit()
+            print(f"✅ Đã nạp {len(dvct_list) - skipped_dvct} chi tiết DVCT (bỏ qua {skipped_dvct} bị lỗi)")
+        else:
+            print("⚠️ Không tìm thấy chi_tiet_dv_cong_them.json - Bỏ qua")
+
+        print("\n" + "=" * 60)
+        print("✅ MIGRATE HOÀN TẤT!")
+        print("=" * 60)
+
+        # Thống kê
+        cursor.execute("""
+            SELECT 
+                (SELECT COUNT(*) FROM KHACH_HANG) as customers,
+                (SELECT COUNT(*) FROM NHAN_VIEN) as staffs,
+                (SELECT COUNT(*) FROM DICH_VU) as services,
+                (SELECT COUNT(*) FROM DICH_VU_CONG_THEM) as extra,
+                (SELECT COUNT(*) FROM VOUCHER) as vouchers,
+                (SELECT COUNT(*) FROM DON_HANG) as orders,
+                (SELECT COUNT(*) FROM CHI_TIET_FILM) as films,
+                (SELECT COUNT(*) FROM CHI_TIET_DV_CONG_THEM) as dvct
+        """)
+        row = cursor.fetchone()
+        print("\n📊 THỐNG KÊ DỮ LIỆU TRONG SQL:")
+        print(f"   Khách hàng: {row[0]}")
+        print(f"   Nhân viên: {row[1]}")
+        print(f"   Dịch vụ: {row[2]}")
+        print(f"   DV cộng thêm: {row[3]}")
+        print(f"   Voucher: {row[4]}")
+        print(f"   Đơn hàng: {row[5]}")
+        print(f"   Film: {row[6]}")
+        print(f"   Chi tiết DVCT: {row[7]}")
+
+        return True
+
+    except Exception as e:
+        conn.rollback()
+        print(f"❌ Lỗi: {e}")
+        import traceback
+        traceback.print_exc()
+        return False
+    finally:
+        cursor.close()
+        conn.close()
+
+
 if __name__ == "__main__":
-    migrate_all_data()
+    migrate_all()

@@ -1728,21 +1728,24 @@ class StaffWindow(QMainWindow):
 
     def collect_order_drive_links(self, order: dict) -> str:
         links = []
+        seen = set()
 
-        # LẤY LINK TỪ ORDER
-        order_link = as_text(order.get("LinkThuMucHinhAnh") or order.get("drive_link")).strip()
-        if order_link:
+        # LẤY LINK TỪ ORDER (CHỈ LinkThuMucHinhAnh)
+        order_link = as_text(order.get("LinkThuMucHinhAnh")).strip()
+        if order_link and order_link not in seen:
+            seen.add(order_link)
             links.append(order_link)
 
         # LẤY LINK TỪ FILMS
         for film in order_films(order):
             if not isinstance(film, dict):
                 continue
-            drive_link = as_text(film.get("LinkAnhChiTiet") or film.get("drive_link")).strip()
-            if drive_link and drive_link not in links:
+            drive_link = as_text(film.get("LinkAnhChiTiet")).strip()
+            if drive_link and drive_link not in seen:
+                seen.add(drive_link)
                 links.append(drive_link)
 
-        return self.sanitize_drive_links("\n".join(links))
+        return "\n".join(links)
 
     def sanitize_drive_links(self, text: str) -> str:
         links = []
@@ -1783,11 +1786,10 @@ class StaffWindow(QMainWindow):
                 continue
 
             # CHỈ LẤY ĐƠN CÓ TRẠNG THÁI "Đã hoàn thành" HOẶC "Đã lưu kho"
-            # NHƯNG CHƯA CÓ NGÀY BÀN GIAO HOẶC CHƯA CÓ LINK ẢNH ĐẦY ĐỦ
             if order.get("TrangThaiDH") not in ["Đã hoàn thành", "Đã lưu kho"]:
                 continue
 
-            # NẾU ĐÃ CÓ NGÀY BÀN GIAO VÀ LINK ẢNH, KHÔNG HIỂN THỊ NỮA (ĐÃ BÀN GIAO XONG)
+            # NẾU ĐÃ CÓ NGÀY BÀN GIAO VÀ LINK ẢNH, KHÔNG HIỂN THỊ NỮA
             if order.get("NgayBanGiao") and order.get("LinkThuMucHinhAnh"):
                 continue
 
@@ -1979,8 +1981,6 @@ class StaffWindow(QMainWindow):
 
             # CẬP NHẬT LINK VÀO ĐƠN HÀNG
             order["LinkThuMucHinhAnh"] = folder_path
-            # CẬP NHẬT CẢ drive_link ĐỂ ĐỒNG BỘ
-            order["drive_link"] = folder_path
             updated = True
             break
 
@@ -2121,7 +2121,6 @@ class StaffWindow(QMainWindow):
 
             # CẬP NHẬT TẤT CẢ THÔNG TIN
             order["LinkThuMucHinhAnh"] = delivery_link
-            order["drive_link"] = delivery_link
             order["HinhThucThanhToan"] = payment_method
             order["TrangThaiThanhToan"] = payment_status
             order["TrangThaiDH"] = "Đã lưu kho"
