@@ -6,6 +6,7 @@ from PyQt6.QtGui import QPixmap
 from PyQt6.QtWidgets import QMainWindow, QMessageBox, QLineEdit, QToolButton
 
 import data_store
+from ui_background import apply_film_background
 from ui_utils import apply_auth_window_size, open_window_with_geometry
 
 
@@ -71,6 +72,7 @@ class LoginWindow(QMainWindow):
             raise FileNotFoundError(login_ui_path)
 
         uic.loadUi(str(login_ui_path), self)
+        apply_film_background(self, transparent=["frame_2"])
         apply_auth_window_size(self)
 
         self.setWindowTitle("411+ Lab - Đăng nhập")
