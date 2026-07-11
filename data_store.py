@@ -208,6 +208,15 @@ def save_services(services_data):
     else:
         services = services_data
 
+    current_ids = [s.get("MaDV") for s in services if s.get("MaDV")]
+
+    if current_ids:
+        placeholders = ",".join("?" * len(current_ids))
+        delete_query = f"DELETE FROM DICH_VU WHERE MaDV NOT IN ({placeholders})"
+        execute_query(delete_query, current_ids)
+    else:
+        execute_query("DELETE FROM DICH_VU")
+
     for service in services:
         query = """
             MERGE DICH_VU AS target
@@ -227,7 +236,6 @@ def save_services(services_data):
             service.get("KhoFilm"),
             service.get("GiaGoc", 0)
         ))
-
 
 def load_extra_services():
     return fetch_all("SELECT * FROM DICH_VU_CONG_THEM ORDER BY MaDVCT")
@@ -481,6 +489,13 @@ def save_chi_tiet_dvct(chi_tiet_list):
 
 
 def add_chi_tiet_dvct(ma_chi_tiet_film, ma_dvct):
+    check_query = "SELECT COUNT(*) FROM CHI_TIET_FILM WHERE MaChiTietFilm = ?"
+    result = fetch_one(check_query, (ma_chi_tiet_film,))
+
+    if result is None or list(result.values())[0] == 0:
+        print(f"Film {ma_chi_tiet_film} không tồn tại, bỏ qua thêm DVCT")
+        return False
+
     query = """
         IF NOT EXISTS (SELECT 1 FROM CHI_TIET_DV_CONG_THEM WHERE MaChiTietFilm = ? AND MaDVCT = ?)
         BEGIN
@@ -490,7 +505,6 @@ def add_chi_tiet_dvct(ma_chi_tiet_film, ma_dvct):
     """
     execute_query(query, (ma_chi_tiet_film, ma_dvct, ma_chi_tiet_film, ma_dvct))
     return True
-
 
 def remove_chi_tiet_dvct(ma_chi_tiet_film, ma_dvct):
     query = "DELETE FROM CHI_TIET_DV_CONG_THEM WHERE MaChiTietFilm = ? AND MaDVCT = ?"
